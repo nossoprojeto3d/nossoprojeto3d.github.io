@@ -1,0 +1,74 @@
+---
+// Política de privacidade (29/11/2026). É o endereço informado ao Google no login do painel
+// do catálogo (projeto "Catalogo Login" no Google Cloud): não mude o caminho /privacidade/.
+// Se mudar o que coletamos (login, banco, medição), atualize o texto e a data.
+import Pagina from "../layouts/Pagina.astro";
+import { LINKS, TELEFONE, whatsapp } from "../data/links";
+
+const ATUALIZADA = "29 de novembro de 2026";
+const EMAIL = "nossoprojeto3d@gmail.com";
+---
+<Pagina titulo="Política de privacidade · Nosso Projeto 3D" descricao="Quais dados a Nosso Projeto 3D coleta no site, nos catálogos e no painel das lojas, para que usa e como pedir para apagar.">
+  <article class="politica">
+    <div class="container">
+      <span class="etiqueta">Atualizada em {ATUALIZADA}</span>
+      <h1>Política de privacidade</h1>
+      <p class="lead">Esta página explica, em linguagem simples, quais dados a Nosso Projeto 3D coleta, para que usa e como você pode pedir para ver ou apagar os seus dados. Ela vale para este site, para os catálogos publicados em nossoprojeto3d.com.br (o nosso e os das lojas parceiras) e para o painel em que cada loja edita o próprio catálogo.</p>
+
+      <h2>Quem somos</h2>
+      <p>Nosso Projeto 3D, empresa de impressão 3D de Goiânia (GO). Somos responsáveis pelo tratamento dos dados descritos aqui. Contato: <a href={`mailto:${EMAIL}`}>{EMAIL}</a> ou WhatsApp <a href={whatsapp("rodapeContato")} data-link="whatsapp.rodapeContato" target="_blank" rel="noopener noreferrer">{TELEFONE}</a>.</p>
+
+      <h2>Quem compra pelos catálogos</h2>
+      <ul>
+        <li>Não é preciso criar conta nem fazer login para ver os catálogos ou montar um pedido.</li>
+        <li>A sacola fica guardada só no seu navegador. Não recebemos esses dados.</li>
+        <li>O pedido é enviado por você, pelo WhatsApp, direto para a loja. A conversa a partir daí é entre você e a loja, e segue as regras do WhatsApp.</li>
+        <li>Nos catálogos das lojas parceiras não usamos Google Analytics nem cookies de medição.</li>
+      </ul>
+
+      <h2>Medição de visitas (só nas páginas da Nosso Projeto 3D)</h2>
+      <p>No nosso site e no nosso catálogo usamos o Google Analytics para saber quantas pessoas visitam e quais páginas e botões são mais usados. Ele só é carregado se você clicar em "Aceitar" no aviso de cookies, e não é carregado para quem usa a opção "Não rastrear" do navegador. Não enviamos nome, telefone, preços nem valores de pedido. A sua escolha fica salva no navegador e pode ser desfeita apagando os dados do site.</p>
+
+      <h2>Donos de loja: login com Google no painel</h2>
+      <p>O painel em que cada loja edita o próprio catálogo usa o login com Google. Ao entrar, recebemos do Google apenas:</p>
+      <ul>
+        <li>o seu nome;</li>
+        <li>o seu e-mail;</li>
+        <li>a sua foto de perfil.</li>
+      </ul>
+      <p>Usamos esses dados só para identificar quem é o dono de cada loja, liberar o acesso ao painel certo e registrar quem fez cada alteração no catálogo. Não temos acesso à sua senha do Google, aos seus e-mails, contatos, arquivos nem a nada além do nome, e-mail e foto. Não vendemos nem compartilhamos esses dados com ninguém para fins de propaganda.</p>
+      <p>O uso que fazemos dos dados recebidos das APIs do Google segue a <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Política de dados do usuário dos serviços de API do Google</a>, incluindo os requisitos de uso limitado.</p>
+
+      <h2>Onde os dados ficam</h2>
+      <ul>
+        <li><strong>Cadastro do painel</strong> (nome, e-mail, foto e a situação do acesso): no Supabase, serviço de banco de dados que contratamos.</li>
+        <li><strong>Conteúdo do catálogo</strong> (produtos, fotos, textos, WhatsApp e Instagram da loja): no GitHub, que hospeda os sites. Esse conteúdo é público, porque é o próprio catálogo que os clientes veem.</li>
+      </ul>
+
+      <h2>Por quanto tempo guardamos</h2>
+      <p>O cadastro do painel fica guardado enquanto a loja usar o catálogo. Quando a loja deixa de usar, ou quando você pede, apagamos o cadastro e o catálogo da loja.</p>
+
+      <h2>Os seus direitos</h2>
+      <p>Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir para saber quais dados temos sobre você, corrigir, apagar ou deixar de usar o login a qualquer momento. Basta falar com a gente pelo e-mail ou pelo WhatsApp acima. Você também pode tirar o acesso do nosso app na sua conta Google, em <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Conexões de terceiros</a>.</p>
+
+      <h2>Mudanças nesta política</h2>
+      <p>Se mudarmos o que coletamos ou como usamos, atualizamos esta página e a data no topo.</p>
+
+      <p class="voltar"><a href={LINKS.catalogo.site} data-link="catalogo.site" target="_blank" rel="noopener noreferrer">Ver o catálogo</a></p>
+    </div>
+  </article>
+</Pagina>
+
+<style>
+  .politica{padding:clamp(48px,8vw,112px) 0;}
+  .politica .container{max-width:72ch;}
+  h1{margin:16px 0 0;font-size:var(--fs-h2);font-weight:800;line-height:1.05;}
+  .lead{margin:20px 0 0;font-size:var(--fs-lead);line-height:1.6;color:var(--body);}
+  h2{margin:40px 0 0;font-size:clamp(20px,2.4vw,26px);font-weight:700;line-height:1.2;}
+  p,li{font-size:17px;line-height:1.65;color:var(--body);}
+  p{margin:12px 0 0;}
+  ul{margin:12px 0 0;padding-left:22px;}
+  li+li{margin-top:6px;}
+  a{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;}
+  .voltar{margin-top:40px;}
+</style>
