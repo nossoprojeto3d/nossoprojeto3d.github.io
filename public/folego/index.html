@@ -37,7 +37,9 @@
 .demo-bar button{background:#fff;color:#5B21B6;font-weight:700;border-radius:99px;padding:6px 16px;min-height:40px;position:relative}.demo-bar button::after{content:'';position:absolute;inset:-4px}
 body.demo{padding-top:calc(48px + env(safe-area-inset-top))}
 body.demo .app{min-height:calc(100vh - 48px)}
-html,body{margin:0;overflow-x:hidden}
+html,body{margin:0;overflow-x:hidden;touch-action:manipulation}
+button,a,input,select,label,.item,.row{touch-action:manipulation}
+html{background:var(--card);overscroll-behavior-y:none}
 @supports (overflow:clip){html,body{overflow-x:clip}}
 body{background:var(--bg);color:var(--txt);font-family:var(--fonte);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -148,6 +150,9 @@ main{padding:24px 28px 60px;min-width:0}
 @media (min-width:761px){.cartoes{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}}
 .cartoes .imp,.cartoes .novo-cc{min-height:116px;border-radius:16px}
 .cartoes .novo-cc{display:grid;place-items:center}
+.cat{border-radius:12px}.cat.on{background:var(--card-2);margin:4px -10px;padding:0 10px 6px}
+.rank{grid-template-columns:34px minmax(0,1fr) auto 18px}.rank .bar{grid-column:2/4}.rank .seta{width:16px;height:16px;color:var(--txt-2);transition:transform .2s}.rank .seta svg{width:16px;height:16px}.cat.on .seta{transform:rotate(90deg)}
+.cat-sem .nm{color:var(--am,#8A6100)}.compras .tx:first-child{border-top:0}
 .chip-in{background:var(--card-2);box-shadow:none}.chip-in.on{background:var(--escuro)}
 #prev:empty{display:none}
 .cc{border-radius:16px;padding:14px;color:#fff;min-height:116px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;position:relative;overflow:hidden;transition:transform .15s,opacity .15s}
@@ -639,16 +644,16 @@ function editarCategoria(nomeAtual,cb){
 }
 
 /* ===== CARTÃO ===== */
-var cartaoSel=null;let previa=null,filtroCat=null,abaTx='todas';
+var cartaoSel=null;let previa=null,filtroCat=undefined,abaTx='todas';
 function tCartao(){
   const m=S.meses[mesAtual],id=mesAtual;
   if(!cartoes().length){$('#main').innerHTML=`<div class="conteudo estreito">${cabMes()}<section class="card" style="text-align:center"><p>Nenhum cartão cadastrado.</p><button class="btn pri" id="ccNovo">+ Adicionar cartão</button></section></div>`;ligarCab();$('#ccNovo').onclick=()=>editarCartao(null);return}
   cartaoSel=cartaoSel&&cartao(cartaoSel)?cartaoSel:cartoes()[0].id;
   const k=cartao(cartaoSel),its=m.contas.filter(c=>c.grupo===k.id),tot=sum(its),imp=its.some(c=>c.origem==='fatura');
   const sem=its.filter(c=>c.categoria===SEM),porCat={},qtd={};its.forEach(c=>{porCat[c.categoria]=r2((porCat[c.categoria]||0)+c.valor);qtd[c.categoria]=(qtd[c.categoria]||0)+1});
-  const rank=Object.entries(porCat).filter(([,v])=>v>0).sort((a,b)=>(a[0]===SEM)-(b[0]===SEM)||b[1]-a[1]),mx=rank[0]?.[1]||1,pos=r2(sum(its.filter(c=>c.valor>0)));
+  const rank=Object.entries(porCat).filter(([,v])=>v>0).sort((a,b)=>(b[0]===SEM)-(a[0]===SEM)||b[1]-a[1]),mx=rank[0]?.[1]||1,pos=r2(sum(its.filter(c=>c.valor>0)));
   const ord=c=>(c.data||'').split('/').reverse().join('');
-  let lista=its.slice().sort((a,b)=>ord(b).localeCompare(ord(a)));if(abaTx==='sem')lista=sem;if(filtroCat)lista=lista.filter(c=>c.categoria===filtroCat);
+  const aberta=filtroCat===undefined?(sem.length?SEM:null):filtroCat;
   const limiteP=k.limite?tot/k.limite*100:0;
   $('#main').innerHTML=`<div class="conteudo">${cabMes()}<div class="painel">
    <div class="cartoes s4">${cartoes().map(c=>{const tt=totCartao(m,c.id),n=m.contas.filter(x=>x.grupo===c.id),im=n.some(x=>x.origem==='fatura');
@@ -657,20 +662,17 @@ function tCartao(){
     <button class="novo-cc" id="ccNovo">+ Adicionar cartão</button></div>
    <div id="prev" class="s4"></div>
    ${sem.length?`<div class="alerta s4"><span style="font-size:22px">⚠️</span><span><b>${sem.length} ${sem.length===1?'compra sem categoria':'compras sem categoria'}</b><span class="n m">${fmt(sum(sem))}</span> · toque para escolher</span><button class="btn" id="catAgora">Categorizar</button></div>`:imp?`<div class="alerta s4" style="background:var(--verde-bg)"><span style="font-size:22px">✅</span><span><b>Todas as compras têm categoria</b></span></div>`:''}
-   <section class="card s2" style="align-self:start"><div class="ch"><h3>Onde gastei mais</h3><button class="lnk" id="editCC">Editar cartão</button></div><div class="sub" style="margin:-6px 0 6px">${esc(k.nome)} · <span class="n m">${fmt(tot)}</span>${k.limite?` · <span class="${limiteP>100?'neg':''}">${Math.round(limiteP)}% do limite de ${fmt0(k.limite)}</span>`:''}</div>
-     ${rank.length?rank.map(([c,v])=>`<button class="row rank ${filtroCat===c?'on':''}" data-fcat="${esc(c)}"><span class="ic" style="background:${cc(c)}1f">${ic(c)}</span><span style="min-width:0"><span class="nm">${esc(c)}</span> <span class="sub">${qtd[c]} ${qtd[c]===1?'compra':'compras'}</span></span><span class="v n m">${fmt0(v)}<small>${pct(v,pos)}%</small></span><div class="bar"><b style="width:${v/mx*100}%;background:${cc(c)}"></b></div></button>`).join('')+`<p class="sub" style="margin:8px 0 0">Toque numa categoria para ver as compras dela.</p>`:'<p class="sub">Importe a fatura para ver onde você gastou.</p>'}
-   </section>
-   <section class="card s2" style="padding:14px 18px 4px"><div class="ch"><h3>Compras</h3></div><div class="chips">${`<button class="chip ${abaTx==='todas'&&!filtroCat?'on':''}" data-aba="todas">Todas (${its.length})</button><button class="chip ${abaTx==='sem'?'on':''}" data-aba="sem">Sem categoria (${sem.length})</button>${filtroCat?`<button class="chip on" data-aba="limpar">${ic(filtroCat)} ${esc(filtroCat)} ✕</button>`:''}`.replace(/class="chip /g,'class="chip chip-in ')}</div>
-     <div style="margin-top:6px">${lista.length?lista.map(c=>`<div class="tx" data-tx="${c.id}"><button class="abrir" style="min-width:0;text-align:left"><div class="nm">${esc(tituloLoja(c.nome))}${c.parcela?` <span class="sub">${c.parcela.n}/${c.parcela.de}</span>`:''}</div><div class="ds">${c.data||'prevista'}${c.valor<0?' · estorno':''}</div></button><span class="v n m ${c.valor<0?'pos':''}">${c.valor<0?'+'+fmt(-c.valor):fmt(c.valor)}</span>
-      <button class="pick ${c.categoria===SEM?'semcat':''}" data-pick="${c.id}">${c.categoria===SEM?'Escolher categoria':`${ic(c.categoria)} ${esc(c.categoria)}`} ▾</button></div>`).join(''):`<p class="sub" style="padding:10px 0">${abaTx==='sem'?'Nenhuma compra sem categoria. 🎉':'Nada lançado neste cartão.'}</p>`}
-     <button class="add" id="novoIt">+ Adicionar compra</button></div></section>
+   <section class="card s4"><div class="ch"><h3>Onde gastei</h3><button class="lnk" id="editCC">Editar cartão</button></div><div class="sub" style="margin:-6px 0 6px">${esc(k.nome)} · <span class="n m">${fmt(tot)}</span>${k.limite?` · <span class="${limiteP>100?'neg':''}">${Math.round(limiteP)}% do limite de ${fmt0(k.limite)}</span>`:''}</div>
+     ${rank.length?rank.map(([c,v])=>{const ab=aberta===c,cs=its.filter(x=>x.categoria===c).sort((x,y)=>y.valor-x.valor);return `<div class="cat ${ab?'on':''} ${c===SEM?'cat-sem':''}"><button class="row rank" data-fcat="${esc(c)}" aria-expanded="${ab}"><span class="ic" style="background:${cc(c)}1f">${ic(c)}</span><span style="min-width:0"><span class="nm">${c===SEM?'Sem categoria':esc(c)}</span> <span class="sub">${qtd[c]} ${qtd[c]===1?'compra':'compras'}</span></span><span class="v n m">${fmt0(v)}<small>${pct(v,pos)}%</small></span><span class="seta" aria-hidden="true">${SVG.dir}</span><div class="bar"><b style="width:${v/mx*100}%;background:${cc(c)}"></b></div></button>
+      ${ab?`<div class="compras">${c===SEM?'<p class="sub" style="margin:4px 0 6px">Escolha a categoria de cada uma. O app lembra a loja nas próximas faturas.</p>':''}${cs.map(x=>`<div class="tx" data-tx="${x.id}"><button class="abrir" style="min-width:0;text-align:left"><div class="nm">${esc(tituloLoja(x.nome))}${x.parcela?` <span class="sub">${x.parcela.n}/${x.parcela.de}</span>`:''}</div><div class="ds">${x.data||'prevista'}${x.valor<0?' · estorno':''}</div></button><span class="v n m ${x.valor<0?'pos':''}">${x.valor<0?'+'+fmt(-x.valor):fmt(x.valor)}</span>
+       <button class="pick ${x.categoria===SEM?'semcat':''}" data-pick="${x.id}">${x.categoria===SEM?'Escolher categoria':`${ic(x.categoria)} ${esc(x.categoria)}`} ▾</button></div>`).join('')}</div>`:''}</div>`}).join('')+`<p class="sub" style="margin:10px 0 0">Toque numa categoria para ver o que compõe o valor.</p>`:`<p class="sub">${its.length?'Nada lançado neste cartão.':'Importe a fatura para ver onde você gastou.'}</p>`}
+     <button class="add" id="novoIt">+ Adicionar compra</button></section>
   </div></div>`;
   ligarCab();
-  $$('[data-cc]').forEach(b=>b.onclick=()=>{if(b.dataset.cc===cartaoSel){editarCartao(cartaoSel);return}cartaoSel=b.dataset.cc;filtroCat=null;abaTx='todas';previa=null;tCartao()});
+  $$('[data-cc]').forEach(b=>b.onclick=()=>{if(b.dataset.cc===cartaoSel){editarCartao(cartaoSel);return}cartaoSel=b.dataset.cc;filtroCat=undefined;previa=null;tCartao()});
   $('#ccNovo').onclick=()=>editarCartao(null);$('#editCC').onclick=()=>editarCartao(k.id);
-  if($('#catAgora'))$('#catAgora').onclick=()=>{abaTx='sem';filtroCat=null;tCartao();$('.tx')?.scrollIntoView({block:'center'})};
-  $$('[data-fcat]').forEach(b=>b.onclick=()=>{filtroCat=filtroCat===b.dataset.fcat?null:b.dataset.fcat;abaTx='todas';tCartao()});
-  $$('[data-aba]').forEach(b=>b.onclick=()=>{const a=b.dataset.aba;if(a==='limpar'){filtroCat=null}else{abaTx=a;filtroCat=null}tCartao()});
+  if($('#catAgora'))$('#catAgora').onclick=()=>{filtroCat=SEM;tCartao();$('.cat-sem')?.scrollIntoView({block:'start',behavior:'smooth'})};
+  $$('[data-fcat]').forEach(b=>b.onclick=()=>{const c=b.dataset.fcat;filtroCat=aberta===c?null:c;const y=b.getBoundingClientRect().top;tCartao();const n=document.querySelector(`[data-fcat="${CSS.escape(c)}"]`);if(n)scrollBy(0,n.getBoundingClientRect().top-y)});
   $$('[data-pick]').forEach(b=>b.onclick=()=>{const c=m.contas.find(x=>x.id===b.dataset.pick);escolherCategoria(c.categoria,nv=>{c.categoria=nv;c.revisado=true;lembrarLoja(c.nome,nv);salvar();tCartao();toast(`${tituloLoja(c.nome)} → ${nv}`)})});
   $$('.tx .abrir').forEach(b=>b.onclick=()=>editarConta(m,b.closest('.tx').dataset.tx,tCartao));
   $('#novoIt').onclick=()=>editarConta(m,null,tCartao,{nome:'',valor:0,bloco:k.bloco,grupo:k.id,categoria:SEM,status:'previsto'});
@@ -737,7 +739,7 @@ function mostrarPrevia(){
     if(!S.meses[mid]){const u=mesesOrd().filter(i=>i<mid).pop();if(u){let x=u;while(x<mid)x=abrirMes(x)}else S.meses[mid]={renda:{...S.config.renda},contas:[],pagas:{},fechado:false}}
     const m=S.meses[mid];m.contas=m.contas.filter(c=>c.grupo!==k.id);m.pagas[k.id]=false;
     for(const it of p.itens)m.contas.push({id:uid(),nome:it.descricao,valor:it.valor,bloco:k.bloco,grupo:k.id,categoria:it.categoria,parcela:it.parcela,data:`${String(it.dia).padStart(2,'0')}/${String(it.mes).padStart(2,'0')}`,origem:'fatura',status:'previsto',revisado:it.categoria!==SEM});
-    previa=null;mesAtual=mid;cartaoSel=k.id;abaTx='todas';filtroCat=null;salvar();tCartao();scrollTo(0,0);toast(`Fatura do ${k.nome} lançada em ${mesNome(mid)}`)};
+    previa=null;mesAtual=mid;cartaoSel=k.id;abaTx='todas';filtroCat=undefined;salvar();tCartao();scrollTo(0,0);toast(`Fatura do ${k.nome} lançada em ${mesNome(mid)}`)};
 }
 
 /* lista de meses em pt-BR (substitui o campo de mês nativo) */
@@ -812,7 +814,7 @@ function tRelatorio(){
   const x2=`${stTag(s2a,`Casa ${pg.casa}%`)}${stTag(s2b,`Carro ${pg.carro}%`)}${stTag(s2c,`Cartões ${pg.cartoes}%`)} ${maiorG[1]>maiorG[2]?`${maiorG[0]} passa do saudável: é o maior ponto de melhora.`:'Tudo dentro dos limites.'}`;
   // 3 cartões por categoria
   const cartIts=m.contas.filter(c=>c.grupo!=='fixo'),pc={};cartIts.forEach(c=>pc[c.categoria]=r2((pc[c.categoria]||0)+c.valor));
-  const topC=Object.entries(pc).filter(([,v])=>v>0).sort((a,b)=>(a[0]===SEM)-(b[0]===SEM)||b[1]-a[1]).slice(0,7),mx3=topC[0]?.[1]||1;
+  const topC=Object.entries(pc).filter(([,v])=>v>0).sort((a,b)=>(b[0]===SEM)-(a[0]===SEM)||b[1]-a[1]).slice(0,7),mx3=topC[0]?.[1]||1;
   const fora=r2((pc['Alimentação']||0)+(pc['Delivery']||0)),pf=t.renda?fora/t.renda*100:0,s3=cartIts.some(c=>c.origem==='fatura')?nota(pf<=L.comerFora?'ok':pf<=L.comerFora*1.6?'at':'no'):'sd';
   const nDel=cartIts.filter(c=>c.categoria==='Delivery').length,nFora=cartIts.filter(c=>['Alimentação','Delivery'].includes(c.categoria)).length;
   const g3=topC.length?`<svg class="chart" viewBox="0 0 ${CW} ${topC.length*26+4}" role="img" aria-label="Gastos do cartão por categoria">${topC.map(([c,v],k)=>`<text x="0" y="${k*26+16}">${esc(c.length>14?c.slice(0,13)+'…':c)}</text><rect x="112" y="${k*26+5}" width="${Math.max(3,v/mx3*(CW-190))}" height="15" rx="4" fill="${cc(c)}"/><text x="${118+v/mx3*(CW-190)}" y="${k*26+17}" class="m" style="font-weight:700;fill:var(--txt)">${fmt0(v)}</text>`).join('')}</svg>`:'<p class="sub">Sem compras de cartão neste mês.</p>';
@@ -897,8 +899,8 @@ function tAjustes(){
 
 
 /* ===== modo demonstração: dados fictícios em memória ===== */
-function entrarDemo(){if(!demo)Sreal=S;demo=true;S=normalizar(gerarDemo());mesAtual=null;filtroC='todas';cartaoSel=null;filtroCat=null;abaTx='todas';ir('inicio');toast('Demonstração aberta')}
-function sairDemo(){demo=false;S=ls.get(LS);if(S)S=normalizar(S);Sreal=null;mesAtual=null;cartaoSel=null;filtroCat=null;passo=1;ir('inicio');toast('Você voltou para os seus dados')}
+function entrarDemo(){if(!demo)Sreal=S;demo=true;S=normalizar(gerarDemo());mesAtual=null;filtroC='todas';cartaoSel=null;filtroCat=undefined;abaTx='todas';ir('inicio');toast('Demonstração aberta')}
+function sairDemo(){demo=false;S=ls.get(LS);if(S)S=normalizar(S);Sreal=null;mesAtual=null;cartaoSel=null;filtroCat=undefined;passo=1;ir('inicio');toast('Você voltou para os seus dados')}
 $('#sairDemo').onclick=sairDemo;
 function gerarDemo(){
   let semente=7;const rnd=()=>{semente=(semente*16807)%2147483647;return(semente-1)/2147483646};
