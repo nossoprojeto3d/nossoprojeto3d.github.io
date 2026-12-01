@@ -94,12 +94,12 @@ Usado pelo `/conferir-site`, no build (`npm run build` e `npx astro preview`), n
 
 ## Bot do WhatsApp do Nossos Achadinhos (app de computador)
 
-O botão de envio do Achadinhos dispara sozinho nos grupos pelo **chip provisório** (já comprado e dentro dos grupos). **Sem servidor e sem nuvem com cartão** (Oracle pediu CNPJ; Google Cloud testado e apagado em 26/11/2026). O WhatsApp roda no computador como aparelho conectado do chip (até 4 por número). Pasta `achadinhos-robo/` (Evolution + Docker) e a ponte `achadinhos-ml/src/robo.js` ficaram só como referência.
+O botão de envio do Achadinhos dispara sozinho nos grupos pelo **chip provisório** (já comprado e dentro dos grupos). **Sem servidor e sem nuvem com cartão** (Oracle pediu CNPJ; Google Cloud testado e apagado em 26/11/2026). **Isso muda na semana de 8/12/2026**: o robô vai para um servidor pago 24 h (ver "Próxima evolução" no fim). O WhatsApp roda no computador como aparelho conectado do chip (até 4 por número). Pasta `achadinhos-robo/` (Evolution + Docker) e a ponte `achadinhos-ml/src/robo.js` ficaram só como referência.
 
 **Como funciona (27/11/2026)**
-- `achadinhos-robo-local/`: `nucleo.mjs` (ações `status`, `qr`, `grupos`, `enviar` só para `…@g.us`, até 10 mensagens, 1 a 3 s entre elas, `desconectar`; erros em português), `whatsapp.mjs` (Baileys 7.0.0-rc14; prévia do link montada à mão, seguindo o redirecionamento do meli.la e convertendo o og:image com sharp, porque o Baileys não segue para outro domínio), testes em `test/` (`npm test`).
+- `achadinhos-robo-local/`: `nucleo.mjs` (ações `status`, `qr`, `grupos`, `enviar` só para `…@g.us`, até 10 mensagens, 1 a 3 s entre elas, `desconectar`; erros em português), `whatsapp.mjs` (Baileys 7.0.0, identidade `Browsers.macOS('Chrome')`: em 1/12/2026 o WhatsApp passou a fechar a conexão antes do QR com `'Desktop'` (erro 428) e a recusar o rc14 (405), o que aparecia como "o WhatsApp não mandou o QR Code"; prévia do link montada à mão, seguindo o redirecionamento do meli.la e convertendo o og:image com sharp, porque o Baileys não segue para outro domínio), testes em `test/` (`npm test`).
 - **App de Mac pronto e em uso** (Electron 45.3.0, `app/main.mjs`): abre https://nossoprojeto3d.com.br/achadinhos/ numa janela; `app/preload.cjs` expõe `window.ACHADINHOS_APP.robo(corpo)` por IPC (sem porta; o main confere que a página é do site). Como carrega o site, **visual e textos mudam só publicando o site**; novo build só quando mudar `app/`, `nucleo.mjs` ou `whatsapp.mjs`. O Mac não dorme durante envio, fechar no meio pede confirmação, sem internet mostra `app/offline.html`, links de fora abrem no navegador. Sessão do chip em `~/Library/Application Support/Nossos Achadinhos/sessao`.
-- Gerar o Mac: `npm run mac` → `dist/Nossos Achadinhos-1.0.0-arm64.dmg` (ad-hoc, `hardenedRuntime: false`, senão o sharp não carrega). Teste contra o localhost: `npm run app:teste`. O npm novo bloqueia os scripts de instalação: depois do `npm install`, rodar `node node_modules/electron/install.js`.
+- Gerar o Mac: `npm run mac` → `dist/Nossos-Achadinhos-Mac.dmg` (o app pronto fica em `dist/mac-arm64/`) (ad-hoc, `hardenedRuntime: false`, senão o sharp não carrega). Teste contra o localhost: `npm run app:teste`. O npm novo bloqueia os scripts de instalação: depois do `npm install`, rodar `node node_modules/electron/install.js`.
 - Na página (`index.html`): `ROBO_LOCAL` liga o bot só com `CFG.robo === 'local'` **e** dentro do app (ou no localhost); `chamaRobo` usa o IPC do app e, no localhost, `http://127.0.0.1:3737/robo` (o bot de Terminal, `npm start`). No navegador comum o envio é sempre "Enviar pelo meu WhatsApp".
 - Envio: popup com barra; fecha sozinho com aviso quando todos recebem; com falha, fica aberto com Reenviar/Fechar. Grupos escolhidos valem para os dois computadores: ficam no Supabase (`achadinhos_ajustes`, chave `grupos`, lista de jids; só membros leem/gravam) com cópia no aparelho (`na-robo-sel`); o site recarrega ao entrar, ao voltar para a janela e antes de cada envio. Se o banco ainda não tem a chave, sobe a escolha local.
 
@@ -113,3 +113,34 @@ O botão de envio do Achadinhos dispara sozinho nos grupos pelo **chip provisór
 3. Talvez: abrir junto com o computador (o Junior não quis por enquanto, 27/11/2026).
 
 **Cuidados contra banimento:** espera de 10 s ou mais entre grupos, nada de mensagem no privado em massa, não adicionar pessoas aos grupos, não entrar em muitos grupos de uma vez. Se o chip for banido, o grupo continua: o número do Nosso Projeto 3D fica como dono/admin e um chip novo entra no lugar.
+
+## Próxima evolução: Espelhar grupos + servidor 24 h (planejado em 1/12/2026, implementar na semana de 8/12/2026)
+
+Objetivo: substituir a EVOLT (evoltflow.com.br, plano pago; o Junior só usa o "Espelhar grupo"). O plano da EVOLT acaba por volta de **22/12/2026**: o nosso precisa estar no ar e testado antes disso. Nada foi construído ainda.
+
+**Como a EVOLT faz (analisado em 1/12/2026, só leitura, na conta do Junior)**
+- O chip conectado lá é **o mesmo chip provisório** do bot do Achadinhos (WhatsApp Web não oficial, aparelho conectado; ids `@c.us`, então whatsapp-web.js/WPPConnect ou parecido). Ele já está dentro dos grupos de origem.
+- Fila 1 de hoje: copia de 3 grupos de ofertas 3D, manda para o NOSSOS ACHADINHOS ✨; só Mercado Livre; 1 oferta a cada 15 min; 08:00–02:00; todo dia; com imagem; tempo máximo na fila 2 h (a que espera mais é descartada); 18 palavras bloqueadas; modo "Montar com meu texto".
+- Para cada mensagem do grupo de origem: acha o link do ML (normalmente meli.la de outro afiliado), descobre o produto, gera o meli.la **do Junior** (lá guardam a sessão do ML e o `matt_word`), aplica loja/preço mín-máx/blacklist/repetidos, monta o texto com o modelo (`#titulo# #preco# #precode# #desconto# #cupom# #link#`…, com preço atual da loja e cupom automático) e põe na fila com intervalo e horário.
+- Lista de cupons: quando a origem posta uma lista, sai na hora (fora da fila de horários), trocando o link de "ative aqui" pelo do Junior, tirando @, telefone e links de grupo, códigos como vieram; a mesma lista não sai 2 vezes em 12 h; imagem opcional por cima.
+- Opções da EVOLT que **não** vamos copiar: modo "Copiar o texto do grupo de origem", Shopee/Amazon/Magalu/Shein, várias filas (por enquanto).
+
+**Decisões do Junior (1/12/2026)**
+- Texto sempre com o **nosso Template** (aba Template, `{titulo} {preco} {cupom} {link}`…); sem modo copiar.
+- **Lista de cupons entra na primeira versão** ("é muito importante"), usando o modelo de Cupom.
+- **Regras próprias e editáveis**, definidas com ele na hora de implementar. Já pedidas: bloquear por palavras (como hoje) e **só mandar quando contém uma palavra escolhida**; outras a definir (preço mín/máx, horário, dias, intervalo, tempo máximo na fila, não repetir produto em 12 h são as candidatas óbvias).
+- **Não rodar no Mac.** Vai para um **servidor pago ligado 24 h** que precisa aguentar o **Achadinhos e o Bambuzal** juntos. Opções levantadas (preços de blogs/comparadores, conferir no site oficial): Hostinger VPS KVM 1 São Paulo (1 vCPU, 4 GB, ~R$ 28–30/mês na promoção de contrato longo, renovação ~R$ 48–60, cobra o período na compra), Hetzner CX22 (~€4–4,50/mês, cartão internacional, plano saindo de linha), Magalu Cloud (~R$ 30, sem preço oficial confirmado). Recomendação: Hostinger KVM 1. O Junior contrata e paga; o acesso ao servidor ele cola onde for indicado (nunca no chat).
+
+**Plano de implementação**
+1. **Robô no servidor**: o Baileys de `achadinhos-robo-local/` (`nucleo.mjs`, `whatsapp.mjs`) vira um serviço no VPS que reinicia sozinho e é o único dono da sessão do chip (QR lido uma vez pela tela do Achadinhos). Os apps de Mac/Windows e o site passam a chamar esse robô (com o mesmo controle de membros do Supabase) em vez de abrir sessão própria: assim o envio funciona até do celular. Duas sessões no mesmo aparelho conectado brigam.
+2. **Escuta**: `messages.upsert` só dos grupos de origem escolhidos, ignorando o que nós mesmos mandamos; pega texto, imagem e links (meli.la, mercadolivre.com.br, produto.mercadolivre).
+3. **Montar a oferta**: link → Worker `achadinhos-ml` `/api/converter` (já devolve produto, preço, de, desconto, foto, frete e o nosso meli.la) → código de cupom achado no texto → modelo de Oferta do KV.
+4. **Regras** (as definidas com o Junior) + **reconhecer lista de cupons** e mandar na hora com o modelo de Cupom.
+5. **Fila persistente** no servidor (sobrevive a reinício), envio com intervalo e espera entre grupos (cuidados contra banimento acima), registro de enviado/bloqueado com o motivo.
+6. **Tela "Espelhar" no app Achadinhos**: origens e destinos (da lista de grupos do chip), regras, liga/desliga, "Envios de hoje" e fila. Layout: mostrar 3 opções antes.
+7. **Teste**: 1–2 dias em modo simulação (escuta e mostra o que mandaria, sem enviar) lado a lado com a EVOLT; depois desligar a fila da EVOLT e ligar a nossa. As duas ligadas = tudo duplicado.
+
+**Pontos em aberto para a semana do upgrade**
+- **Bambuzal no servidor**: ele fala com as A1 por MQTT na rede de casa (192.168.1.x) e com a câmera Yoosee por RTSP/UDP. Um VPS não enxerga essa rede: precisa de um aparelho em casa no Tailscale como "subnet router" (Android velho, Raspberry Pi ou roteador com Tailscale) ou ler pela nuvem da Bambu (não oficial, risco). Decidir com o Junior; detalhes no CLAUDE.md do `gestao-impressoras-3d`.
+- Sessão do ML vence: a oferta fica parada na fila e o app avisa para reconectar (já existe o aviso).
+- Risco de banimento é o mesmo da EVOLT; manter intervalo de 15 min.

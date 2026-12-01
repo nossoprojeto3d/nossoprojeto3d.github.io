@@ -48,7 +48,7 @@ export function criaConexao(pasta, aoMudar = () => {}) {
       const { state, saveCreds } = await useMultiFileAuthState(pasta);
       estado = 'conectando'; qrAtual = '';
       sock = makeWASocket({
-        auth: state, logger, browser: Browsers.macOS('Desktop'),
+        auth: state, logger, browser: Browsers.macOS('Chrome'),
         markOnlineOnConnect: false,   /* o celular do chip continua recebendo as notificações */
         syncFullHistory: false, shouldSyncHistoryMessage: () => false,
         generateHighQualityLinkPreview: true
