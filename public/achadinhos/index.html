@@ -2090,7 +2090,10 @@ async function roboAtualiza() {
   if (!ROBO_REAL || S.robo.demo || !sb) return;
   S.robo.estado = 'carregando'; S.robo.erro = ''; refazRobo();
   try {
-    const st = await chamaRobo('status');
+    /* o app reconecta sozinho com a sessão salva, mas leva alguns segundos depois de abrir:
+       enquanto isso o status diz "desconectado". Espera até 25 s antes de pedir o QR de novo. */
+    let st = await chamaRobo('status');
+    for (let t = 0; st.estado !== 'conectado' && t < 12 && performance.now() < 45000; t++) { await espera(2000); st = await chamaRobo('status'); }
     S.robo.numero = st.numero || '';
     S.robo.estado = st.estado === 'conectado' ? 'conectado' : 'desconectado';
     if (S.robo.estado === 'conectado') {
