@@ -457,6 +457,21 @@ span.chip:hover{border-color:var(--line);color:inherit}
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
+/* iPhone, app da tela de início com a barra de status "default": ao abrir (ou voltar para o app) a barra de baixo
+   aparece mais alta até a tela se mexer. Um rolar de 1 px faz o Safari recalcular a altura, como o dedo faria. */
+(() => {
+  if (!(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) return;
+  const acerta = () => requestAnimationFrame(() => {
+    const y = scrollY, alto = document.documentElement;
+    const curto = alto.scrollHeight <= innerHeight + 1;
+    if (curto) alto.style.minHeight = 'calc(100% + 1px)';   /* tela sem rolagem: dá 1 px para poder rolar */
+    scrollTo(0, y + 1);
+    requestAnimationFrame(() => { scrollTo(0, y); if (curto) alto.style.minHeight = ''; });
+  });
+  addEventListener('load', acerta);
+  addEventListener('pageshow', acerta);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) acerta(); });
+})();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ML = /^https?:\/\/(meli\.la|(?:[\w-]+\.)*mercadolivre\.com(?:\.br)?)\/\S+/i;
 const HORA = 3600e3, AGORA = Date.now();
