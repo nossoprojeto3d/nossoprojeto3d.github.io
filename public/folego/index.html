@@ -275,7 +275,8 @@ body.demo .cb{height:calc(100dvh - 71px - 96px)}
 .vel.gaveta .sheet h3{display:flex;justify-content:space-between;align-items:center}.vel.gaveta .sheet>*{flex:none}.vel.gaveta .sheet{overflow-y:auto;overscroll-behavior:contain}
 .vel.gaveta .form{background:var(--linha)}.vel.gaveta .form label,.vel.gaveta .form .lin{background:var(--card)}
 .gv-x{width:40px;height:40px;border-radius:10px;font-size:20px;color:var(--txt-2)}.gv-x:hover{background:var(--card-2)}
-.gv-atalhos{margin-bottom:14px}.gv-atalhos .chip{background:var(--card-2);box-shadow:none;min-height:38px;padding:7px 12px;font-size:13.5px}.gv-atalhos .chip.on{background:var(--escuro);color:var(--sobre-escuro)}
+.gv-nome{display:grid;gap:6px;margin-bottom:14px}.gv-nome span{font-size:13px;font-weight:600;color:var(--txt-2)}.gv-nome input{font-size:22px;font-weight:700;padding:14px 16px;border:2px solid var(--verde);border-radius:12px;background:var(--card);color:var(--txt);width:100%}.gv-nome input:focus{outline:none;box-shadow:0 0 0 4px var(--verde-bg)}.gv-nome input::placeholder{font-weight:500;color:var(--txt-3)}
+
 .vel.gaveta{top:71px;border-top:1px solid var(--linha)}body.demo .vel.gaveta{top:calc(119px + env(safe-area-inset-top))}
 body.com-gaveta main{padding-right:468px}
 @keyframes gv{from{transform:translateX(30px);opacity:0}}
@@ -445,7 +446,7 @@ function sheet(titulo,html,ligar,op={}){const ja=!!document.querySelector('.vel.
   const gv=op.gaveta&&noComputador();v.className=gv?'vel gaveta':'vel';if(gv){document.body.classList.add('com-gaveta');if(ja)v.style.animation='none'}
   v.innerHTML=`<div class="sheet" role="dialog" aria-modal="${gv?'false':'true'}" aria-label="${esc(titulo)}"><h3>${esc(titulo)}${gv?'<button type="button" class="gv-x" aria-label="Fechar">✕</button>':''}</h3>${html}</div>`;
   if(gv)v.querySelector('.gv-x').onclick=()=>fecharSheet();
-  v.onclick=e=>{if(e.target===v)fecharSheet()};document.body.append(v);ligar&&ligar(v);setTimeout(()=>v.querySelector('input:not([type=checkbox]),button')?.focus({preventScroll:true}),30)}
+  v.onclick=e=>{if(e.target===v)fecharSheet()};document.body.append(v);ligar&&ligar(v);setTimeout(()=>v.querySelector('input:not([type=checkbox]),button:not(.gv-x)')?.focus({preventScroll:true}),30)}
 function fecharSheet(){const v=document.querySelector('.vel');if(!v)return;v.remove();document.body.classList.remove('com-gaveta');if(focoAntes&&document.contains(focoAntes)){try{focoAntes.focus({preventScroll:true})}catch(e){}}focoAntes=null}
 addEventListener('keydown',e=>{if(e.key==='Escape')fecharSheet()});
 function segHTML(nome,ops,val){return `<div class="seg" data-seg="${nome}">${ops.map(([v,t])=>`<button type="button" data-v="${v}" class="${v===val?'on':''}">${t}</button>`).join('')}</div>`}
@@ -640,9 +641,9 @@ function tContas(){
 }
 function editarConta(m,id,volta,novo){
   const c=id?m.contas.find(c=>c.id===id):novo;if(!c)return;const fx=c.grupo==='fixo';
-  const gv=noComputador()&&volta===tContas,ats=gv&&!id?`<div class="chips gv-atalhos">${ATALHOS.map((a,ix)=>`<button type="button" class="chip" data-gat="${ix}">${a[1]} ${esc(a[0])}</button>`).join('')}</div>`:'';
+  const gv=noComputador()&&volta===tContas,nomeTopo=gv&&!id,ats=nomeTopo?`<label class="gv-nome"><span>Nome da conta</span><input id="eN" value="${esc(c.nome)}" placeholder="Ex.: Energia, Aluguel, Escola" autocomplete="off"></label>`:'';
   sheet(id?tituloLoja(c.nome):'Nova conta',`${ats}<div class="form">
-   <label>Nome<input id="eN" value="${esc(c.nome)}" placeholder="Ex.: Energia"></label>
+   ${nomeTopo?'':`<label>Nome<input id="eN" value="${esc(c.nome)}" placeholder="Ex.: Energia"></label>`}
    <label>Valor<input id="eV" inputmode="decimal" value="${brn(c.valor)}"></label>
    <div class="lin"><span>Categoria</span><button type="button" class="pick" id="eC" data-v="${esc(c.categoria)}" style="justify-self:end">${ic(c.categoria)} ${esc(c.categoria)} ▾</button></div>
    ${fx?`<label>Vence dia<input id="eD" type="number" min="1" max="31" inputmode="numeric" value="${c.dia||+c.bloco}"></label>
@@ -650,7 +651,6 @@ function editarConta(m,id,volta,novo){
    ${c.parcela?`<label>Parcela<input value="${c.parcela.n} de ${c.parcela.de}" disabled></label>`:`<label>Repete todo mês<input id="eR" type="checkbox" ${c.recorrente?'checked':''}></label>`}
    ${!id&&fx?`<label>Parcelada<input id="eP" type="checkbox"></label><div class="lin" id="eParc" hidden><span>Parcela atual / total</span><span style="display:flex;gap:6px;justify-content:flex-end"><input id="ePn" inputmode="numeric" placeholder="1" style="width:48px"> / <input id="ePd" inputmode="numeric" placeholder="10" style="width:48px"></span></div>`:''}
   </div><button class="btn pri lg" id="eOk">${id?'Salvar':'Adicionar'}</button>${!id?'<button class="btn lg" id="eMais" style="margin-top:8px">Salvar e adicionar outra</button>':''}${id?'<button class="btn perigo lg" id="eDel" style="margin-top:8px">Apagar</button>':''}`,el=>{
-  el.querySelectorAll('[data-gat]').forEach(b=>b.onclick=()=>{const[n,,cat]=ATALHOS[+b.dataset.gat];el.querySelectorAll('[data-gat]').forEach(x=>x.classList.toggle('on',x===b));el.querySelector('#eN').value=n;const bt=el.querySelector('#eC');bt.dataset.v=cat;bt.textContent=`${ic(cat)} ${cat} ▾`;const v=el.querySelector('#eV');v.focus();v.select()});
   if(!id&&c.nome)setTimeout(()=>{const v=el.querySelector('#eV');v.focus({preventScroll:true});v.select()},60);
   const eP=el.querySelector('#eP');if(eP)eP.onchange=()=>{el.querySelector('#eParc').hidden=!eP.checked;const rr=el.querySelector('#eR');if(rr&&eP.checked)rr.checked=false};
   ligarSeg(el);
