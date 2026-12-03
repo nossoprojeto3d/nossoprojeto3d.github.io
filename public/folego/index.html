@@ -284,7 +284,7 @@ main:has(.kc){padding-bottom:24px}
 .kc{display:grid;grid-template-columns:210px minmax(0,1fr);gap:16px;height:calc(100dvh - 71px - 48px);min-height:500px}
 body.demo .kc{height:calc(100dvh - 71px - 96px)}
 .kc-lado{display:flex;flex-direction:column;gap:10px;overflow:auto;padding:4px;margin:-4px}
-.kc-lado .cc{min-height:100px;flex:none}.kc-lado .imp{flex-direction:column;text-align:center;gap:2px;padding:12px;flex:none}.kc-lado .imp .sub{font-size:12px}
+.kc-lado .cc{min-height:84px;flex:none;padding:12px 14px}.kc-lado .cc b{font-size:18px}.kc-lado .imp{gap:8px;padding:8px 12px;flex:none;min-height:48px}.kc-lado .imp .sub{display:none}.kc-lado .novo-cc{min-height:40px;padding:8px}
 .kc-dir{display:flex;flex-direction:column;gap:14px;overflow:auto;min-height:0;padding:4px;margin:-4px}
 .kc-res{display:flex;align-items:center;gap:18px;flex-wrap:wrap;flex:none}
 .kc-res .tot{font-size:22px;font-weight:800;letter-spacing:-.01em}.kc-res .lim{flex:1;min-width:200px}.kc-res .lim .prog{margin:6px 0 0;height:8px}
@@ -299,6 +299,26 @@ body.demo .kc{height:calc(100dvh - 71px - 96px)}
 .kc-bloco .br{height:6px;border-radius:9px;background:var(--card-2);overflow:hidden}.kc-bloco .br b{display:block;height:100%;border-radius:9px}
 .gv-cat .tx{grid-template-columns:minmax(0,1fr) 104px;gap:2px 12px;padding:8px 0}.gv-cat .tx .pick{grid-column:1;grid-row:2;justify-self:start;margin-top:4px;min-height:36px;padding:4px 10px;font-size:13px}.gv-cat .tx .v{grid-column:2;grid-row:1/3;text-align:right;align-self:center}
 .gv-cat .tx .abrir{min-height:0;text-align:left}
+/* gráfico de pizza do Cartão (computador) */
+.pz{padding:12px 12px 8px;flex:none}
+.pz h3{font-size:14px;margin:0 0 2px}.pz .sub{font-size:12px}
+.pz-g{position:relative;width:150px;height:150px;margin:8px auto 6px}
+.pz-g svg{width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+.pz-g.anim svg{animation:pzg .7s cubic-bezier(.2,.8,.2,1)}
+.pz-g circle.f{fill:none;stroke-width:5.6;cursor:pointer;transition:stroke-width .18s,opacity .18s,filter .18s}
+.pz-g.anim circle.f{animation:pzf .9s cubic-bezier(.3,.7,.2,1) both;animation-delay:var(--a)}
+.pz-g.foco circle.f{opacity:.28}.pz-g.foco circle.f.on{opacity:1;stroke-width:8.4;filter:drop-shadow(0 0 1.6px rgba(0,0,0,.25))}
+.pz-c{position:absolute;inset:28px;border-radius:50%;display:grid;place-content:center;text-align:center;pointer-events:none;gap:1px}
+.pz-c b{font-size:16px;letter-spacing:-.01em;line-height:1.15}.pz-c small{font-size:11px;color:var(--txt-2);line-height:1.2;max-width:96px;margin:0 auto}
+.pz-c .pc{font-size:12px;font-weight:700}
+.pz-c.troca{animation:fd .2s}
+.pz-l{display:grid;gap:2px}
+.pz-l button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:7px;align-items:center;font-size:12.5px;padding:4px 6px;border-radius:8px;text-align:left;min-height:28px}
+.pz-l button:hover,.pz-l button.on{background:var(--card-2)}
+.pz-l i{width:10px;height:10px;border-radius:3px}.pz-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pz-l b{font-variant-numeric:tabular-nums}
+@media (max-height:760px){.pz-l{display:none}.pz{padding-bottom:12px}}
+@keyframes pzg{from{transform:rotate(-200deg) scale(.82);opacity:0}}
+@keyframes pzf{from{stroke-dasharray:0 100}}
 @keyframes gv{from{transform:translateX(30px);opacity:0}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -477,7 +497,7 @@ const segVal=(el,n)=>el.querySelector(`[data-seg="${n}"] .on`)?.dataset.v;
 const ROTAS=['inicio','contas','cartao','metas','relatorio','ajustes'];
 const rotas={inicio:tInicio,contas:tContas,cartao:tCartao,metas:tMetas,relatorio:tRelatorio,ajustes:tAjustes};
 let rota=(()=>{const h=(location.hash||'').slice(1);return ROTAS.includes(h)?h:'inicio'})();
-function ir(r){$('#toast').classList.remove('on');rota=ROTAS.includes(r)?r:'inicio';try{history.replaceState(null,'','#'+rota)}catch(e){}catGaveta=null;fecharSheet(true);scrollTo(0,0);render()}
+function ir(r){$('#toast').classList.remove('on');rota=ROTAS.includes(r)?r:'inicio';try{history.replaceState(null,'','#'+rota)}catch(e){}catGaveta=null;pizzaVista='';fecharSheet(true);scrollTo(0,0);render()}
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(ROTAS.includes(h)&&h!==rota)ir(h)});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();ir(a.dataset.go)});
 function render(){
@@ -756,8 +776,8 @@ function tCartaoPC(m,id,k,its,tot,imp,rank,mx,qtd,limiteP){
   $('#main').innerHTML=`<div class="conteudo kc">${cabMes()}
    <div class="kc-lado">${cartoes().map(c=>{const tt=totCartao(m,c.id),cs=m.contas.filter(x=>x.grupo===c.id),im=cs.some(x=>x.origem==='fatura');
      return `<button class="cc ${c.id===k.id?'sel':''}" data-cc="${c.id}" style="background:linear-gradient(135deg,${c.cor},${c.cor}cc)" aria-label="Cartão ${esc(c.nome)}"><div class="t"><span>${esc(c.nome)}</span><small>vence ${dm(vence(id,+c.bloco))}</small></div><div><small>${im?`${cs.length} compras`:cs.length?'prevista':'sem fatura'}${m.pagas[c.id]?' · paga':''}</small><br><b class="n m">${fmt(tt)}</b></div></button>`}).join('')}
-    <label class="imp" id="drop"><input type="file" accept="application/pdf,.pdf,.csv,text/csv" id="fPdf" hidden><span style="font-size:22px">📄</span><b>Importar fatura</b><span class="sub">clique ou arraste o PDF</span></label>
-    <button class="novo-cc" id="ccNovo">+ Adicionar cartão</button></div>
+    <label class="imp" id="drop"><input type="file" accept="application/pdf,.pdf,.csv,text/csv" id="fPdf" hidden><span style="font-size:18px">📄</span><b>Importar fatura</b><span class="sub">clique ou arraste o PDF</span></label>
+    <button class="novo-cc" id="ccNovo">+ Adicionar cartão</button>${pizza(k,rank,tot,id)}</div>
    <div class="kc-dir">
     <section class="card kc-res"><h3>${esc(k.nome)}</h3><span class="tot n m">${fmt(tot)}</span>
      <div class="lim">${k.limite?`<div class="sub"><span class="${limiteP>100?'neg':''}">${Math.round(limiteP)}% do limite de <span class="n m">${fmt0(k.limite)}</span></span> · ${n} ${n===1?'compra':'compras'}</div><div class="prog"><b style="width:${Math.min(100,limiteP)}%;background:${limiteP>100?'var(--verm)':limiteP>80?'var(--amar-f)':'var(--verde-f)'}"></b></div>`:`<div class="sub">${n} ${n===1?'compra':'compras'}${m.pagas[k.id]?' · fatura paga':''}</div>`}</div>
@@ -776,8 +796,31 @@ function tCartaoPC(m,id,k,its,tot,imp,rank,mx,qtd,limiteP){
   const drop=$('#drop'),inp=$('#fPdf');drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
   drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');e.dataTransfer.files[0]&&lerArquivo(e.dataTransfer.files[0])};inp.onchange=()=>inp.files[0]&&lerArquivo(inp.files[0]);
   if(previa)mostrarPrevia();
+  ligarPizza();
   if(catGaveta&&!rank.some(([c])=>c===catGaveta))catGaveta=null;
   if(catGaveta)gavetaCategoria(m,k,its,tot,catGaveta);else if(document.querySelector('.vel.gaveta'))fecharSheet(true);
+}
+let pizzaVista='';
+const corCat=c=>c===SEM?'#F2B53A':cc(c);
+function pizza(k,rank,tot,id){
+  const fat=rank.filter(([,v])=>v>0),soma=sum(fat,([,v])=>v);if(!fat.length||soma<=0)return '';
+  const chave=k.id+'|'+id,anim=pizzaVista!==chave;pizzaVista=chave;
+  let ac=0;const fatias=fat.map(([c,v],i)=>{const p=v/soma*100,g=fat.length>1&&p>1.5?.7:0,d=Math.max(p-g,.01),o=-ac;ac+=p;
+    return `<circle class="f" r="15.915" cx="21" cy="21" stroke="${corCat(c)}" stroke-dasharray="${d.toFixed(3)} ${(100-d).toFixed(3)}" stroke-dashoffset="${o.toFixed(3)}" style="--a:${(i*.07).toFixed(2)}s" data-pz="${esc(c)}" data-v="${v}" data-p="${Math.round(p)}"><title>${esc(c===SEM?'Sem categoria':c)}: ${fmt(v)}</title></circle>`}).join('');
+  const top=fat.slice(0,3),resto=fat.length-top.length;
+  return `<section class="card pz" aria-label="Para onde vai o dinheiro"><h3>Para onde vai o dinheiro</h3><div class="sub">${esc(k.nome)} · ${mesNome(id)}</div>
+   <div class="pz-g ${anim?'anim':''}" id="pzG"><svg viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria">${fatias}</svg>
+    <div class="pz-c" id="pzC"><small>total</small><b class="n m">${fmt0(soma)}</b><small>${fat.length} ${fat.length===1?'categoria':'categorias'}</small></div></div>
+   <div class="pz-l">${top.map(([c,v])=>`<button type="button" data-pz="${esc(c)}"><i style="background:${corCat(c)}"></i><span>${c===SEM?'Sem categoria':esc(c)}</span><b>${Math.round(v/soma*100)}%</b></button>`).join('')}${resto>0?`<span class="sub" style="padding:2px 6px">+ ${resto} ${resto===1?'categoria':'categorias'} no gráfico</span>`:''}</div></section>`;
+}
+function ligarPizza(){
+  const g=$('#pzG');if(!g)return;const centro=$('#pzC'),orig=centro.innerHTML;
+  const marcar=c=>{const fs=g.querySelectorAll('circle.f');if(!c){g.classList.remove('foco');fs.forEach(f=>f.classList.remove('on'));$$('.pz-l button').forEach(b=>b.classList.remove('on'));centro.innerHTML=orig;return}
+    const f=g.querySelector(`circle[data-pz="${CSS.escape(c)}"]`);if(!f)return;g.classList.remove('anim');g.classList.add('foco');fs.forEach(x=>x.classList.toggle('on',x===f));
+    $$('.pz-l button').forEach(b=>b.classList.toggle('on',b.dataset.pz===c));
+    centro.innerHTML=`<span class="pc" style="color:${f.getAttribute('stroke')}">${f.dataset.p}%</span><b class="n m">${fmt0(+f.dataset.v)}</b><small>${c===SEM?'Sem categoria':esc(c)}</small>`;centro.classList.remove('troca');void centro.offsetWidth;centro.classList.add('troca')};
+  $$('[data-pz]').forEach(el=>{el.onmouseenter=()=>marcar(el.dataset.pz);el.onmouseleave=()=>marcar(null);el.onfocus=()=>marcar(el.dataset.pz);el.onblur=()=>marcar(null);
+    el.onclick=()=>{catGaveta=el.dataset.pz;tCartao()}});
 }
 function gavetaCategoria(m,k,its,tot,c){
   const sem=c===SEM,cs=its.filter(x=>x.categoria===c).sort((x,y)=>y.valor-x.valor),v=sum(cs);
