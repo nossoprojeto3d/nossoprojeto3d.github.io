@@ -448,7 +448,7 @@ function sheet(titulo,html,ligar,op={}){const ja=!!document.querySelector('.vel.
   if(gv)v.querySelector('.gv-x').onclick=()=>fecharSheet();
   v.onclick=e=>{if(e.target===v)fecharSheet()};document.body.append(v);ligar&&ligar(v);setTimeout(()=>v.querySelector('input:not([type=checkbox]),button:not(.gv-x)')?.focus({preventScroll:true}),30)}
 function fecharSheet(){const v=document.querySelector('.vel');if(!v)return;v.remove();document.body.classList.remove('com-gaveta');if(focoAntes&&document.contains(focoAntes)){try{focoAntes.focus({preventScroll:true})}catch(e){}}focoAntes=null}
-addEventListener('keydown',e=>{if(e.key==='Escape')fecharSheet()});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const vs=document.querySelectorAll('.vel'),topo=vs[vs.length-1];if(topo&&topo._fechar){e.preventDefault();topo._fechar();return}fecharSheet()});
 function segHTML(nome,ops,val){return `<div class="seg" data-seg="${nome}">${ops.map(([v,t])=>`<button type="button" data-v="${v}" class="${v===val?'on':''}">${t}</button>`).join('')}</div>`}
 function ligarSeg(el){el.querySelectorAll('[data-seg]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')}))}
 const segVal=(el,n)=>el.querySelector(`[data-seg="${n}"] .on`)?.dataset.v;
@@ -671,9 +671,9 @@ function lembrarLoja(nome,cat){const k=chaveLoja(nome);S.regras[k]=cat;for(const
 function escolherCategoria(atual,cb,empilhar){
   const html=`<div class="grade">${S.config.categorias.map(c=>`<button data-cat="${esc(c.nome)}" class="${c.nome===atual?'on':''}"><span>${c.ic}</span><span>${esc(c.nome)}</span></button>`).join('')}</div>
    <button class="btn lg" id="novaCat" style="background:var(--card);color:var(--azul)">+ Nova categoria</button>`;
-  const anterior=empilhar?document.querySelector('.vel'):null;if(anterior)anterior.style.display='none';
+  const anterior=empilhar?document.querySelector('.vel'):null,foco=document.activeElement;if(anterior&&!anterior.classList.contains('gaveta'))anterior.style.display='none';
   const v=document.createElement('div');v.className='vel';v.innerHTML=`<div class="sheet" role="dialog" aria-label="Escolher categoria"><h3>Escolher categoria</h3>${html}</div>`;
-  const fechar=()=>{v.remove();if(anterior)anterior.style.display=''};
+  const fechar=()=>{v.remove();if(anterior)anterior.style.display='';if(foco&&document.contains(foco))try{foco.focus({preventScroll:true})}catch(_){}};v._fechar=fechar;
   v.onclick=e=>{if(e.target===v)fechar()};document.body.append(v);
   v.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cb(b.dataset.cat);fechar()});
   v.querySelector('#novaCat').onclick=()=>{fechar();editarCategoria(null,nome=>cb(nome))};
