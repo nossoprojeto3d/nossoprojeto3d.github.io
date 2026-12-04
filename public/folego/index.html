@@ -339,6 +339,12 @@ const r2=v=>Math.round((v||0)*100)/100;
 const fmt=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace('-','−');
 const fmt0=v=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).replace('-','−');
 const brn=v=>(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+/* Máscara de real nos campos de valor: os dígitos entram pela direita (1 → R$ 0,01, 1234 → R$ 12,34).
+   Vale para todo input inputmode="decimal", inclusive os que aparecem depois (janelas). num() lê o resultado. */
+const mascaraReal=el=>{const neg=el.value.includes('-'),d=el.value.replace(/\D/g,'').replace(/^0+/,'');el.value=d?(neg?'-':'')+'R$ '+brn(+d/100):(neg?'-':'')};
+const prepararValor=el=>{if(el.dataset.real)return;el.dataset.real=1;if(!el.placeholder||el.placeholder==='0,00')el.placeholder='R$ 0,00';mascaraReal(el)};
+addEventListener('input',e=>{if(e.target.matches?.('input[inputmode="decimal"]'))mascaraReal(e.target)});
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.querySelectorAll){if(n.matches('input[inputmode="decimal"]'))prepararValor(n);n.querySelectorAll('input[inputmode="decimal"]').forEach(prepararValor)}}).observe(document.documentElement,{childList:true,subtree:true});
 const num=s=>{if(typeof s==='number')return s;s=String(s).replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isNaN(n)?0:n};
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -453,7 +459,7 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'
 const pago=c=>c.status==='confirmado';
 const totCartao=(m,k)=>sum(m.contas.filter(c=>c.grupo===k));
 function contasDoMes(m,id){
-  const fx=m.contas.filter(c=>c.grupo==='fixo').map(c=>({tipo:'fixo',id:c.id,nome:c.nome,valor:c.valor,dia:c.dia||+c.bloco,bloco:c.bloco,categoria:c.categoria,parcela:c.parcela,pago:pago(c),ref:c}));
+  const fx=m.contas.filter(c=>c.grupo==='fixo').map(c=>({tipo:'fixo',id:c.id,nome:c.nome,valor:c.valor,dia:+c.bloco,bloco:c.bloco,categoria:c.categoria,parcela:c.parcela,pago:pago(c),ref:c}));
   const ft=cartoes().map(k=>{const its=m.contas.filter(c=>c.grupo===k.id);if(!its.length)return null;const imp=its.some(c=>c.origem==='fatura');
     return{tipo:'fatura',id:'fat-'+k.id,cartao:k.id,nome:'Fatura '+k.nome,valor:sum(its),dia:+k.bloco,bloco:k.bloco,categoria:'Cartão',pago:!!m.pagas[k.id],qtd:its.length,imp}}).filter(Boolean);
   return[...fx,...ft].sort((a,b)=>a.dia-b.dia||b.valor-a.valor);
@@ -686,8 +692,7 @@ function editarConta(m,id,volta,novo){
    ${nomeTopo?'':`<label>Nome<input id="eN" value="${esc(c.nome)}" placeholder="Ex.: Energia"></label>`}
    <label>Valor<input id="eV" inputmode="decimal" value="${brn(c.valor)}"></label>
    <div class="lin"><span>Categoria</span><button type="button" class="pick" id="eC" data-v="${esc(c.categoria)}" style="justify-self:end">${ic(c.categoria)} ${esc(c.categoria)} ▾</button></div>
-   ${fx?`<label>Vence dia<input id="eD" type="number" min="1" max="31" inputmode="numeric" value="${c.dia||+c.bloco}"></label>
-   <div class="lin"><span>Paga com</span>${segHTML('bloco',[['01','Dia 01'],['15','Dia 15']],c.bloco)}</div>`:''}
+   ${fx?`<div class="lin"><span>Paga com</span>${segHTML('bloco',[['01','Dia 01'],['15','Dia 15']],c.bloco)}</div>`:''}
    ${c.parcela?`<label>Parcela<input value="${c.parcela.n} de ${c.parcela.de}" disabled></label>`:`<label>Repete todo mês<input id="eR" type="checkbox" ${c.recorrente?'checked':''}></label>`}
    ${!id&&fx?`<label>Parcelada<input id="eP" type="checkbox"></label><div class="lin" id="eParc" hidden><span>Parcela atual / total</span><span style="display:flex;gap:6px;justify-content:flex-end"><input id="ePn" inputmode="numeric" placeholder="1" style="width:48px"> / <input id="ePd" inputmode="numeric" placeholder="10" style="width:48px"></span></div>`:''}
   </div><button class="btn pri lg" id="eOk">${id?'Salvar':'Adicionar'}</button>${!id?'<button class="btn lg" id="eMais" style="margin-top:8px">Salvar e adicionar outra</button>':''}${id?'<button class="btn perigo lg" id="eDel" style="margin-top:8px">Apagar</button>':''}`,el=>{
@@ -698,7 +703,7 @@ function editarConta(m,id,volta,novo){
   const salvarConta=()=>{const cat=el.querySelector('#eC').dataset.v;
     if(cat!==c.categoria&&c.grupo!=='fixo'){lembrarLoja(c.nome,cat)}
     Object.assign(c,{nome:el.querySelector('#eN').value.trim()||c.nome||'Conta',valor:r2(num(el.querySelector('#eV').value)),categoria:cat,revisado:true});
-    if(fx){c.dia=Math.min(31,Math.max(1,+el.querySelector('#eD').value||1));c.bloco=segVal(el,'bloco')||c.bloco}
+    if(fx){c.bloco=segVal(el,'bloco')||c.bloco;c.dia=+c.bloco}
     if(el.querySelector('#eR'))c.recorrente=el.querySelector('#eR').checked;
     if(eP&&eP.checked){const pn=+el.querySelector('#ePn').value||1,pd=+el.querySelector('#ePd').value||1;if(pd>1){c.parcela={n:Math.min(pn,pd),de:pd};c.recorrente=false}}
     if(!id){c.id=uid();c.status??='previsto';m.contas.push(c);recemAdd=c.id}salvar()};
