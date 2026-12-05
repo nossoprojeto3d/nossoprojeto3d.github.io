@@ -139,3 +139,12 @@ test('marca em maiúscula no nome do produto não vira cupom', () => {
   const c = montaOferta(P, 'Filamento PLA 1kg R$ 99\nUse o cupom MAKER10\nhttps://meli.la/X', { ...CONV, foto: '' }, '[Cupom: {cupom}]');
   assert.equal(c.mensagens[0].texto, 'Cupom: MAKER10');
 });
+
+test('preço riscado do "De" não vira o preço de agora', () => {
+  const P = carregaPagina(fileURLToPath(new URL('../../public/achadinhos/index.html', import.meta.url)));
+  const d = P.ler('Impressora 3D Bambu Lab A1 Mini\n\nDe: ~R$ 4.500,00~ ❌\n*💸 Por: R$ 1.920,00  no Pix* 🔥\n\nhttps://meli.la/1u94tgy');
+  assert.equal(d.preco, 'R$ 1.920,00 no Pix');
+  assert.equal(P.numReais(P.precoDe(d.de, d.preco)), 4500);
+  assert.equal(P.ler('Antes R$ 200\nAgora R$ 150 no pix').preco, 'R$ 150 no Pix');
+  assert.equal(P.ler('Filamento R$ 89,90 em até 10x sem juros').de, 0);
+});

@@ -36,7 +36,7 @@ export function camposDaOferta(P, msg, conv) {
     cupom: cs.length === 1 ? cs[0] : '',
     cupons: cs.length > 1 ? cs.map(c => `🎟️ ${c}${d.regras && d.regras[c] ? ': ' + d.regras[c] : ''}`).join('\n') : '',
     desconto: conv.desconto ? conv.desconto + '% OFF' : descMsg ? descMsg + '% OFF' : '',
-    de: P.precoDe(conv.antes, preco),
+    de: P.precoDe(conv.antes || d.de, preco),
     frete: conv.frete || '',
     avaliacao: conv.nota ? `⭐ ${conv.nota}${conv.vendidos ? ` · +${conv.vendidos} vendidos` : ''}` : '',
     loja: conv.loja ? conv.loja + (conv.oficial ? ' (loja oficial)' : '') : '',

@@ -1020,8 +1020,16 @@ function ler(msg) {
   const semLink = msg.replace(/https?:\/\/\S+/g, ' ');
   const linhas = semLink.split('\n').map(l => l.trim());
   /* preço, com "no Pix" ou parcelamento quando a mensagem diz */
-  const pm = semLink.match(/R\$\s?(\d[\d.]*(?:,\d{1,2})?)/);
+  /* o preço "De" (riscado com ~ ~ ou na linha do "De:") não é o preço de agora: pega o do "Por" ou o primeiro que sobrar */
+  const precos = [...semLink.matchAll(/(~?)R\$\s*(\d[\d.]*(?:,\d{1,2})?)/g)].map(m => {
+    const l = linhas.find(x => x.includes(m[0])) || '';
+    const riscado = !!m[1] || (semLink.slice(0, m.index).split('~').length - 1) % 2 === 1;
+    return { m: [m[0], m[2]], antigo: riscado || /^\W*(de|antes)\b/i.test(l), por: /\bpor\b/i.test(l) };
+  });
+  const atual = precos.find(x => x.por && !x.antigo) || precos.find(x => !x.antigo) || precos[0];
+  const pm = atual && atual.m, velho = precos.find(x => x.antigo && x !== atual);
   let preco = pm ? 'R$ ' + pm[1] : '';
+  const de = velho ? numReais(velho.m[1]) : 0;
   if (pm) {
     const resto = ((linhas.find(l => l.includes(pm[0])) || '').split(pm[0])[1] || '');
     const parc = semLink.match(/(\d{1,2})\s*x\s*sem\s*juros/i);
@@ -1067,7 +1075,7 @@ function ler(msg) {
   if (corte >= 0 && produto.slice(corte + 1).trim().split(/\s+/).length >= 2) produto = produto.slice(corte + 1);
   produto = produto.replace(/\s{2,}/g, ' ').replace(/[\s\-–—:|!?.]+$/, '').trim();
   for (let x = 0; x < 3; x++) produto = produto.replace(/\s+(por|de|sai|saindo|apenas|s[oó]|a partir de)$/i, '').trim();
-  return { produto: capitaliza(produto), preco, cupom: cupons.join(' '), regras, linkOrig };
+  return { produto: capitaliza(produto), preco, de, cupom: cupons.join(' '), regras, linkOrig };
 }
 const codigos = d => (d.cupom || '').split(/\s+/).filter(Boolean);
 /* post de cupom colado de outro grupo: os códigos com a regra de cada e o aviso em negrito ("*PARA QUEM RESGATOU ANTES DAS 00H*") */
@@ -1296,7 +1304,7 @@ function camposOferta() {
     cupom: cs.length === 1 ? cs[0] : '',
     cupons: cs.length > 1 ? cs.map(c => `🎟️ ${c}${d.regras && d.regras[c] ? ': ' + d.regras[c] : ''}`).join('\n') : '',
     desconto: ml.desconto ? ml.desconto + '% OFF' : descMsg ? descMsg + '% OFF' : '',
-    de: precoDe(ml.antes, d.preco),
+    de: precoDe(ml.antes || d.de, d.preco),
     frete: ml.frete || '',
     avaliacao: ml.nota ? `⭐ ${ml.nota}${ml.vendidos ? ` · +${ml.vendidos} vendidos` : ''}` : '',
     loja: ml.loja ? ml.loja + (ml.oficial ? ' (loja oficial)' : '') : '',
@@ -2495,7 +2503,6 @@ const A = {
     if (S.robo.demo) { toast('Grupos atualizados.'); return; }
     await roboAtualiza(); toast('Grupos atualizados.');
   },
-  'robo-int'(n) { S.robo.intervalo = +n; guarda('na-robo-int', n); refazRobo(); },
   'robo-tentar'() { roboAtualiza(); },
   async 'copiar-prompt'() {
     try { await navigator.clipboard.writeText(PROMPT); toast('Prompt copiado. Cole no gerador de imagem e edite.'); }
@@ -2518,7 +2525,7 @@ const GRUPOS_EXEMPLO = [
   { jid: 'exemplo-2@g.us', nome: 'Nossos Achadinhos #2', membros: 87, ativo: true },
   { jid: 'exemplo-3@g.us', nome: 'Teste (só nós dois)', membros: 3, ativo: false, falhaUmaVez: true }
 ];
-const novoRobo = () => ({ demo: false, estado: ROBO_REAL ? 'carregando' : 'sem-robo', numero: '', grupos: [], qr: false, qrImg: '', erro: '', confirmaSair: false, intervalo: +(le('na-robo-int') || 10) });
+const novoRobo = () => ({ demo: false, estado: ROBO_REAL ? 'carregando' : 'sem-robo', numero: '', grupos: [], qr: false, qrImg: '', erro: '', confirmaSair: false });
 const roboAtivo = () => S.robo.estado === 'conectado';
 const gruposAtivos = () => S.robo.grupos.filter(g => g.ativo);
 const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -2678,7 +2685,8 @@ async function rodaDisparo() {
     try { await enviaParaGrupo(g, d.mensagens); g.status = 'ok'; }
     catch (e) { g.status = 'falhou'; g.erro = (e && e.message) || 'erro desconhecido'; }
     if (S.disparo === d) render();
-    if (i < lista.length - 1 && !d.parar) await espera(S.robo.demo ? 900 : S.robo.intervalo * 1000);
+    /* 10 a 20 s sorteados entre grupos, a mesma regra do Espelhar (cuidado contra banimento) */
+    if (i < lista.length - 1 && !d.parar) await espera(S.robo.demo ? 900 : 10000 + Math.random() * 10000);
   }
   d.ativo = false;
   const ok = d.grupos.filter(g => g.status === 'ok').length;
@@ -2747,9 +2755,7 @@ function blocoRobo() {
       ${gs.length ? gs.map(g => `<label class="gr-item"><input type="checkbox" data-i="grupo" data-n="${esc(g.jid)}" ${g.ativo ? 'checked' : ''}><span class="gr-nome">${esc(g.nome)}</span><span class="gr-n" title="pessoas no grupo">${g.membros || ''}</span></label>`).join('')
         : '<p class="hint gr-vazio">O número ainda não está em nenhum grupo. Coloque o chip como admin dos grupos e toque em Atualizar.</p>'}
     </div>
-    <div class="stack tight"><span class="lbl">Espera entre um grupo e outro</span>
-      <div class="seg seg3" role="group" aria-label="Espera entre grupos">${[5, 10, 20].map(v => `<button data-a="robo-int" data-n="${v}" aria-pressed="${r.intervalo === v}">${v} s</button>`).join('')}</div>
-      <p class="hint">Esperar entre os grupos ajuda a não parecer robô pro WhatsApp. 10 segundos é um bom meio-termo.</p></div>`;
+    <p class="hint">Entre um grupo e outro, o bot espera de 10 a 20 segundos, para não parecer robô pro WhatsApp.</p>`;
   return h;
 }
 let sb = null;
