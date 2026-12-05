@@ -1,7 +1,7 @@
 /* Conexão com o WhatsApp pelo Baileys (WhatsApp Web), como um aparelho conectado do chip.
    A sessão fica numa pasta deste computador; ler o QR uma vez basta. */
 import { rm } from 'node:fs/promises';
-import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers, prepareWAMessageMedia } from 'baileys';
+import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers, prepareWAMessageMedia, normalizeMessageContent } from 'baileys';
 import QRCode from 'qrcode';
 import pino from 'pino';
 import sharp from 'sharp';
@@ -38,7 +38,14 @@ export async function previaDoLink(link, upload) {
   return info;
 }
 
-export function criaConexao(pasta, aoMudar = () => {}) {
+/* texto de uma mensagem recebida (texto puro, texto com prévia ou legenda de foto/vídeo) */
+export function textoDaMensagem(m) {
+  const c = normalizeMessageContent(m && m.message) || {};
+  return c.conversation || c.extendedTextMessage?.text || c.imageMessage?.caption || c.videoMessage?.caption || '';
+}
+
+/* opcoes.aoMensagem({ id, jid, texto, em }): mensagens novas de grupo que não fomos nós que mandamos (usado pelo espelho) */
+export function criaConexao(pasta, aoMudar = () => {}, opcoes = {}) {
   const logger = pino({ level: 'silent' });
   let sock = null, estado = 'desconectado', qrAtual = '', numero = '', ligando = null;
 
@@ -54,6 +61,15 @@ export function criaConexao(pasta, aoMudar = () => {}) {
         generateHighQualityLinkPreview: true
       });
       sock.ev.on('creds.update', saveCreds);
+      if (opcoes.aoMensagem) sock.ev.on('messages.upsert', ({ messages, type }) => {
+        if (type !== 'notify') return;
+        for (const m of messages) {
+          const jid = m.key?.remoteJid || '';
+          if (m.key?.fromMe || !jid.endsWith('@g.us')) continue;
+          const texto = textoDaMensagem(m);
+          if (texto) opcoes.aoMensagem({ id: m.key.id, jid, texto, em: Number(m.messageTimestamp || 0) * 1000 || Date.now() });
+        }
+      });
       sock.ev.on('connection.update', async u => {
         if (u.qr) { qrAtual = await QRCode.toDataURL(u.qr, { margin: 1, width: 320 }); aoMudar('qr'); }
         if (u.connection === 'open') {

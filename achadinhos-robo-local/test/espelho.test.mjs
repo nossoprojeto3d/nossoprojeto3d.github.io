@@ -1,0 +1,94 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import * as R from '../espelho/regras.mjs';
+import { carregaPagina } from '../espelho/pagina.mjs';
+import { classifica, montaOferta, montaCupom, viraCupom } from '../espelho/montagem.mjs';
+
+const P = carregaPagina(fileURLToPath(new URL('../../public/achadinhos/index.html', import.meta.url)));
+/* 5/12/2026 é sábado; horários em Brasília (UTC-3) */
+const em = (dia, hhmm) => Date.parse(`2026-12-${String(dia).padStart(2, '0')}T${hhmm}:00-03:00`);
+
+test('palavra ignora maiúscula, minúscula e acento', () => {
+  assert.equal(R.achaPalavra('Super PROMOÇÃO de bico', ['promocao']), 'promocao');
+  assert.equal(R.achaPalavra('super promocao', ['Promoção']), 'Promoção');
+  assert.equal(R.achaPalavra('Fone JBL', 'mouse, fone'), 'fone');
+});
+
+test('palavra só vale inteira', () => {
+  assert.equal(R.achaPalavra('Suporte de telefone', ['fone']), '');
+  assert.equal(R.achaPalavra('Kit X-full 3D', ['X-full']), 'X-full');
+  assert.equal(R.achaPalavra('Filamento Sol3d', ['sol3d']), 'sol3d');
+});
+
+test('tipo bloqueio: passa tudo menos as bloqueadas', () => {
+  const f = { tipo: 'bloqueio', bloqueadas: ['Creality'] };
+  assert.equal(R.passaPalavras(f, 'Bico Bambu').ok, true);
+  assert.deepEqual(R.passaPalavras(f, 'Mesa CREALITY'), { ok: false, motivo: 'palavra bloqueada "Creality"' });
+});
+
+test('tipo palavra-chave: só passa com a palavra, e bloqueada ainda vale', () => {
+  const f = { tipo: 'chave', chaves: ['Bambu'], bloqueadas: ['usado'] };
+  assert.equal(R.passaPalavras(f, 'Bico BAMBU lab').ok, true);
+  assert.equal(R.passaPalavras(f, 'Bico genérico').motivo, 'sem a palavra-chave');
+  assert.equal(R.passaPalavras(f, 'Bambu usado').ok, false);
+  assert.equal(R.passaPalavras({ tipo: 'chave', chaves: [] }, 'Bambu').motivo, 'sem palavra-chave escolhida');
+});
+
+test('preço mínimo e máximo', () => {
+  assert.equal(R.numeroDoPreco('R$ 1.234,56 no Pix'), 1234.56);
+  assert.equal(R.passaPreco({ precoMin: 20 }, 'R$ 19,90').ok, false);
+  assert.equal(R.passaPreco({ precoMax: 100 }, 'R$ 99,90').ok, true);
+  assert.equal(R.passaPreco({ precoMin: 20 }, '').ok, true);
+});
+
+test('horário que passa da meia-noite conta a madrugada no dia anterior', () => {
+  const f = { inicio: '08:00', fim: '02:00', dias: [5] };      /* só sexta */
+  assert.equal(R.dentroDoHorario(f, em(4, '21:00')), true);    /* sexta 21h */
+  assert.equal(R.dentroDoHorario(f, em(5, '01:30')), true);    /* madrugada de sábado = sexta */
+  assert.equal(R.dentroDoHorario(f, em(5, '02:00')), false);
+  assert.equal(R.dentroDoHorario(f, em(5, '09:00')), false);   /* sábado */
+  assert.equal(R.dentroDoHorario({ inicio: '08:00', fim: '02:00' }, em(5, '05:00')), false);
+});
+
+test('intervalo, validade na fila e repetidos', () => {
+  const f = { inicio: '00:00', fim: '00:00', intervaloMin: 5, maxEsperaMin: 60 };
+  const t = em(5, '10:00');
+  assert.equal(R.podeEnviar(f, t, t - 4 * 60e3), false);
+  assert.equal(R.podeEnviar(f, t, t - 5 * 60e3), true);
+  assert.equal(R.venceu(f, { chegou: t - 61 * 60e3 }, t), true);
+  assert.equal(R.venceu({ maxEsperaMin: 0 }, { chegou: 0 }, t), false);
+  const env = [{ chave: R.chaveDoProduto('Bico  Bambu!'), em: t - 11 * 3600e3 }];
+  assert.equal(R.repetido(env, R.chaveDoProduto('bico bambu'), t), true);
+  assert.equal(R.repetido(env, R.chaveDoProduto('bico bambu'), t + 2 * 3600e3), false);
+  assert.deepEqual(R.previsoes(f, [1, 2], t, t - 60e3), [t + 4 * 60e3, t + 9 * 60e3]);
+});
+
+test('classifica oferta, lista de cupons e mensagem sem link', () => {
+  assert.equal(classifica(P, 'Bico R$ 10 https://meli.la/1abc').tipo, 'oferta');
+  assert.equal(classifica(P, 'Bom dia, grupo!').tipo, 'ignorar');
+  assert.equal(classifica(P, '🎟️ Cupom MAKER10: 10% OFF\nVálido em todo site\nhttps://www.mercadolivre.com.br/social/fulano/lists/123').tipo, 'cupom');
+  assert.equal(viraCupom(P, '🎟️ cupom ABC123\nhttps://meli.la/x', 'lista'), true);
+});
+
+const CONV = { titulo: 'Filamento pla bambu 1kg', curto: 'https://meli.la/NOSSO', foto: 'https://http2.mlstatic.com/x.jpg', antes: 129.9, desconto: 23 };
+test('oferta sai com o Template, o nosso link e os códigos à parte', () => {
+  const msg = '🔥 FILAMENTO PLA BAMBU por R$ 99,90\n🎟️ Use o cupom BAMBU10\nhttps://meli.la/DELES';
+  const o = montaOferta(P, msg, CONV, '{titulo}\n[De {de}] Por {preco}\n{cupom}\n{link}');
+  assert.equal(o.mensagens[0].tipo, 'imagem');
+  assert.equal(o.mensagens[0].url, CONV.foto);
+  assert.equal(o.mensagens[0].texto.replace(/\u00a0/g, ' '), 'Filamento PLA bambu 1kg\nDe R$ 129,90 Por R$ 99,90\nBAMBU10\nhttps://meli.la/NOSSO');
+  assert.ok(!o.mensagens[0].texto.includes('DELES'));
+  assert.deepEqual(o.mensagens.slice(1), [{ tipo: 'texto', texto: 'BAMBU10' }]);
+  const sem = montaOferta(P, 'Bico R$ 10 https://meli.la/1', { ...CONV, foto: '' }, '');
+  assert.equal(sem.mensagens[0].tipo, 'texto');
+  assert.ok(sem.mensagens[0].texto.includes('https://meli.la/NOSSO'));
+});
+
+test('lista de cupons usa o Template de Cupom e o nosso link fixo', () => {
+  const msg = '🎟️ Cupom MAKER10: 10% OFF acima de R$ 99\n🎟️ Cupom FRETE20: R$ 20 OFF\nAtive aqui: https://www.mercadolivre.com.br/social/deles/lists/1';
+  const c = montaCupom(P, msg, '{cupons}\n{link}', '', 'https://x/cupom.jpg');
+  assert.equal(c.mensagens[0].texto, 'MAKER10: 10% OFF acima de R$ 99\nFRETE20: R$ 20 OFF\n' + P.LINK_FIXO_PADRAO);
+  assert.deepEqual([...c.codigos], ['MAKER10', 'FRETE20']);
+  assert.equal(c.mensagens.length, 3);
+});

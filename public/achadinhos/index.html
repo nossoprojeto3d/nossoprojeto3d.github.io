@@ -56,6 +56,41 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 /* fixed (não sticky): no app da tela de início do iPhone, o 100dvh vem errado ao abrir e a barra ficava no meio */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--verde);border-top-color:var(--verde)!important;border-top:1px solid var(--line);padding:6px 12px max(10px,env(safe-area-inset-bottom))}
 .tabs .tab{white-space:nowrap;font-size:12.5px}.tab svg{flex-shrink:0}
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr));padding-left:6px;padding-right:6px}
+.tabs .tab{white-space:normal;font-size:11.5px;line-height:1.1;text-align:center;padding:0 2px}
+/* Espelhar */
+.espelho h1{font-size:30px}
+.esp-topo{display:flex;flex-direction:column;gap:12px}
+.esp-eng{gap:6px}
+.esp-resumo{display:flex;flex-direction:column;gap:10px;font-size:14.5px;line-height:1.35}
+.card.esp-alerta{border-color:var(--warn);background:#FFF6EF}
+@media (min-width:1024px){.espelho{width:100%;max-width:880px}}
+.esp-dia{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:18px;margin:8px 0}
+.esp-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.esp-ev + .esp-ev{border-top:1px solid var(--line)}
+.esp-ev-bt{all:unset;box-sizing:border-box;display:flex;gap:12px;width:100%;padding:12px 14px;cursor:pointer;min-height:56px}
+.esp-ev-bt:hover{background:var(--bg)}
+.esp-ev-bt:focus-visible{outline:2px solid var(--destaque);outline-offset:-2px}
+.esp-h{font-size:13px;font-weight:600;color:var(--muted);flex:0 0 42px;padding-top:2px;font-variant-numeric:tabular-nums}
+.esp-t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.esp-tit{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.esp-p{font-weight:500;color:var(--muted);white-space:nowrap}
+.esp-s{display:flex;align-items:flex-start;gap:5px;font-size:13.5px;color:var(--muted)}
+.esp-s svg{margin-top:2px}
+.s-enviada .esp-s{color:var(--ok)} .s-simulada .esp-s{color:var(--destaque)} .s-fila .esp-s,.s-enviando .esp-s{color:#8A6A0A} .s-erro .esp-s{color:var(--warn)}
+.s-bloqueada .esp-tit,.s-descartada .esp-tit{color:var(--muted);font-weight:500}
+.esp-o{font-size:12.5px;color:var(--muted)}
+.esp-post{margin:0 14px 14px 68px;padding:10px 12px;background:var(--wa-out);border-radius:10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}
+.esp-post img{width:100%;max-width:240px;height:auto;border-radius:8px}
+.esp-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font:inherit;color:inherit;width:100%}
+.esp-num-bts{justify-content:flex-start;gap:8px;flex-wrap:wrap}
+.esp-num-bts .btn{gap:6px}
+.esp-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.espelho .chip[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
+.esp-form .seg button{font-size:14px;white-space:normal;line-height:1.15;padding:0 6px}
+.esp-pe{display:flex;flex-direction:column;gap:8px;padding-bottom:16px}
+@media (max-width:520px){.esp-eng span{display:none}.esp-post{margin-left:14px}}
+
 .tab{height:52px;border:0;background:none;color:#BFD6CD;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .tab[aria-current="page"]{color:var(--accent)}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
@@ -877,6 +912,7 @@ const P = {
   copiar: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
   subir: '<path d="M12 16V5M7 10l5-5 5 5M5 19h14"/>',
   lapis: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  espelho: '<path d="M4 8h12M12 4l4 4-4 4M20 16H8M12 12l-4 4 4 4"/>',
   trocar: '<path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16m0 4v-4h-4"/>'
 };
 const ico = (n, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
@@ -1734,7 +1770,7 @@ function telaLogin() {
 /* Nova oferta e Clonar oferta são a mesma tela (view 'novo'), no modo Do zero ou Mensagem pronta.
    O histórico não tem aba: os posts continuam salvos (achadinhos_posts) e servem para o aviso de produto repetido.
    A tela antiga do histórico (telaHistorico) ficou no código, sem caminho até ela, caso volte um dia. */
-const ABAS = [['clonar', 'Clonar oferta', 'copiar'], ['zero', 'Nova oferta', 'mais'], ['modelo', 'Template', 'modelo'], ['ajustes', 'Ajustes', 'ajustes']];
+const ABAS = [['clonar', 'Clonar oferta', 'copiar'], ['zero', 'Nova oferta', 'mais'], ['espelho', 'Espelhar', 'espelho'], ['modelo', 'Template', 'modelo'], ['ajustes', 'Ajustes', 'ajustes']];
 const modoZero = () => S.tipo === 'oferta' ? !!S.manual : !!S.cZero;
 const abaAtual = () => S.view !== 'novo' ? S.view : modoZero() ? 'zero' : 'clonar';
 const abas = () => ABAS.map(([id, nome, ic]) => `<button class="tab" data-a="${id === 'zero' || id === 'clonar' ? 'ir-novo' : 'ir'}" data-n="${id}" ${abaAtual() === id ? 'aria-current="page"' : ''}>${ico(ic, 22)}${nome}</button>`).join('');
@@ -1743,12 +1779,216 @@ function sincModo(zero) {
   if (S.tipo === 'oferta' && !!S.manual !== zero) A.origem(zero ? 'zero' : 'pronta');
   if (S.tipo === 'cupom' && !!S.cZero !== zero) A['origem-c'](zero ? 'zero' : 'pronta');
 }
+/* ---------- Espelhar grupos (robô do espelho, pasta achadinhos-robo-local/espelho) ----------
+   A tela não fala com o robô: as duas pontas se encontram no Supabase.
+   achadinhos_ajustes 'espelho' (modo e filas, a tela grava), 'espelho_pedido' (QR/sair/grupos, a tela grava),
+   'espelho_estado' (conectado, QR, grupos do chip, visto_em; o robô grava) e a tabela achadinhos_espelho (linha do tempo). */
+const FILA_NOVA = () => ({
+  id: 'f' + Date.now().toString(36), nome: 'Fila ' + ((S.esp.conf.filas || []).length + 1), ativa: true, tipo: 'bloqueio', origens: [], destinos: [],
+  bloqueadas: ['Masterprint', 'fremover', 'polimus', 'Econômico', 'Cadeira', 'fone', 'mouse', 'zentrys', 'X-full', 'Flashforge', 'Brasfila', 'Filazyx', 'Sol3d', 'Zimbo', 'GTMax3D', 'Creality', 'Roteador', 'Hexafil', 'Blackout', 'Printalot', 'Xiaozhuzi', 'Panchroma'],
+  chaves: [], intervaloMin: 5, inicio: '08:00', fim: '02:00', dias: [0, 1, 2, 3, 4, 5, 6], maxEsperaMin: 60, precoMin: null, precoMax: null, cupons: true, comImagem: true
+});
+S.esp = { carregado: false, conf: { modo: 'desligado', filas: [] }, estado: null, eventos: [], aberto: false, edita: null, rasc: null, salvando: false, erro: '', abertoEv: null };
+const ESP_SIT = {
+  fila: ['relogio', 'na fila'], enviando: ['enviar', 'enviando agora'], enviada: ['ok', 'enviada'], simulada: ['ok', 'simulada (não enviou)'],
+  bloqueada: ['x', 'não passou'], descartada: ['x', 'descartada'], erro: ['alerta', 'deu erro']
+};
+const horaEsp = t => t ? hora(t) : '';
+const espOnline = () => { const v = S.esp.estado && Date.parse(S.esp.estado.visto_em); return !!v && Date.now() - v < 3 * 60e3; };
+const nomeGrupoEsp = jid => ((S.esp.estado && S.esp.estado.grupos) || []).find(g => g.jid === jid)?.nome || 'grupo';
+async function carregaEspelho(soLista) {
+  if (!sb) { S.esp.carregado = true; return; }
+  const ini = new Date(); ini.setHours(0, 0, 0, 0);
+  const pedidos = [sb.from('achadinhos_espelho').select('*').gte('criado_em', new Date(ini - 864e5).toISOString()).order('criado_em', { ascending: false }).limit(150)];
+  if (!soLista) pedidos.push(sb.from('achadinhos_ajustes').select('chave,valor').in('chave', ['espelho', 'espelho_estado']));
+  const [ev, aj] = await Promise.all(pedidos);
+  if (!ev.error) S.esp.eventos = ev.data || [];
+  if (aj && !aj.error) for (const r of aj.data || []) {
+    if (r.chave === 'espelho' && !S.esp.salvando) S.esp.conf = { modo: 'desligado', filas: [], ...r.valor };
+    if (r.chave === 'espelho_estado') S.esp.estado = r.valor;
+  }
+  S.esp.carregado = true;
+}
+/* com a tela aberta, confere a cada 10 s (o robô também confere a configuração a cada 10 s) */
+let tEsp = null;
+function vigiaEspelho() {
+  clearInterval(tEsp);
+  tEsp = setInterval(async () => {
+    if (S.view !== 'espelho' || document.visibilityState !== 'visible') return;
+    await carregaEspelho(S.esp.edita !== null).catch(() => {});
+    if (S.view === 'espelho' && S.esp.edita === null) refazEspelho();
+  }, 10000);
+}
+async function salvaEspelho(conf) {
+  S.esp.salvando = true;
+  const { error } = await sb.from('achadinhos_ajustes').upsert({ chave: 'espelho', valor: conf, quem: S.user || null, atualizado_em: new Date().toISOString() });
+  S.esp.salvando = false;
+  if (error) { toast('Não salvou. Confira a internet e tente de novo.'); return false; }
+  S.esp.conf = conf; return true;
+}
+async function pedeAoEspelho(acao) {
+  const { error } = await sb.from('achadinhos_ajustes').upsert({ chave: 'espelho_pedido', valor: { acao, em: new Date().toISOString() }, quem: S.user || null, atualizado_em: new Date().toISOString() });
+  if (error) return toast('Não consegui falar com o robô. Confira a internet.');
+  toast(acao === 'qr' ? 'Pedido enviado. O QR aparece aqui em até 20 segundos.' : acao === 'sair' ? 'Pedido enviado. O número sai em instantes.' : 'Atualizando os grupos…');
+}
+
+function avisosEspelho() {
+  const st = S.esp.estado;
+  if (!sb) return chk('warn', 'Entre com a conta para usar o espelho.');
+  if (!st || !espOnline()) return `<div class="card stack tight esp-alerta"><div class="row" style="justify-content:flex-start;gap:10px"><span class="dot" aria-hidden="true"></span><span class="lbl">O robô do Mac não está respondendo</span></div>
+    <p class="hint">${st ? `Último sinal às ${horaEsp(st.visto_em)}${new Date(st.visto_em).toDateString() !== new Date().toDateString() ? ' de ' + new Date(st.visto_em).toLocaleDateString('pt-BR') : ''}.` : 'Ele ainda não deu sinal.'} Confira se o Mac está ligado, na tomada e com a tampa aberta.</p></div>`;
+  let h = '';
+  if (!st.conectado) h += `<div class="card stack tight esp-alerta"><div class="row" style="justify-content:flex-start;gap:10px"><span class="dot" aria-hidden="true"></span><span class="lbl">Número do espelho desconectado</span></div>
+    <p class="hint">Conecte o chip provisório na engrenagem.</p><button class="btn sm" data-a="esp-config">Conectar</button></div>`;
+  if (st.mlVencido) h += `<div class="card stack tight esp-alerta"><p class="chk warn">${ico('alerta', 18)}<span>A conexão com o Mercado Livre venceu: as ofertas não estão saindo.</span></p><button class="btn sm" data-a="ir" data-n="ajustes">Reconectar em Ajustes</button></div>`;
+  return h;
+}
+function topoEspelho() {
+  const c = S.esp.conf, fs = (c.filas || []).filter(f => f.ativa !== false), modo = c.modo || 'desligado';
+  const naFila = S.esp.eventos.filter(e => e.situacao === 'fila').sort((a, b) => Date.parse(a.sai_em) - Date.parse(b.sai_em));
+  const resumo = fs.length ? fs.map(f => `<div class="esp-rota"><b>${esc(f.nome)}</b>${f.tipo === 'chave' ? ' · só com palavra-chave' : ''}<br>${(f.origens || []).length} ${(f.origens || []).length === 1 ? 'origem' : 'origens'} → ${(f.destinos || []).map(j => esc(nomeGrupoEsp(j))).join(', ') || 'sem destino'}</div>`).join('')
+    : '<p class="hint">Nenhuma fila ainda. Crie a primeira na engrenagem.</p>';
+  return `<div class="esp-topo">
+      <div class="row"><h1>Espelhar</h1><button class="btn sm esp-eng" data-a="esp-config" aria-label="Grupos, regras e número">${ico('ajustes', 20)}<span>Ajustes</span></button></div>
+      <div class="seg seg3 esp-modo" role="group" aria-label="Modo do espelho">${[['desligado', 'Desligado'], ['simular', 'Simular'], ['ligado', 'Ligado']].map(([k, n]) => `<button data-a="esp-modo" data-n="${k}" aria-pressed="${modo === k}">${n}</button>`).join('')}</div>
+      <p class="hint">${modo === 'simular' ? 'Simular: o robô monta tudo e mostra aqui o que mandaria, sem enviar nada.' : modo === 'ligado' ? `Ligado: as ofertas saem de verdade.${naFila.length ? ` Próxima às ${horaEsp(naFila[0].sai_em)} · ${naFila.length} na fila.` : ''}` : 'Desligado: o robô não copia nada.'}</p>
+      <div class="card esp-resumo">${resumo}</div>
+    </div>`;
+}
+function linhaEvento(e) {
+  const [ic, txt] = ESP_SIT[e.situacao] || ['relogio', e.situacao];
+  const quando = e.situacao === 'fila' ? `, sai às ${horaEsp(e.sai_em)}` : e.situacao === 'enviada' || e.situacao === 'simulada' ? `às ${horaEsp(e.enviado_em)}` : '';
+  const aberto = S.esp.abertoEv === e.id;
+  return `<li class="esp-ev s-${e.situacao}">
+    <button class="esp-ev-bt" data-a="esp-ev" data-n="${esc(e.id)}" aria-expanded="${aberto}">
+      <span class="esp-h">${horaEsp(e.criado_em)}</span>
+      <span class="esp-t"><span class="esp-tit">${e.tipo === 'cupom' ? '🎟️ ' : ''}${esc(e.titulo || 'Mensagem')}${e.preco ? ` <span class="esp-p">${esc(e.preco)}</span>` : ''}</span>
+        <span class="esp-s">${ico(ic, 15)}${txt}${quando ? (quando[0] === ',' ? quando : ' ' + quando) : ''}${e.motivo ? `: ${esc(e.motivo)}` : ''}</span>
+        <span class="esp-o">de ${esc(e.origem || '')}</span></span>
+    </button>
+    ${aberto && e.texto ? `<div class="esp-post">${e.foto ? `<img src="${esc(e.foto)}" alt="" width="240" height="240" loading="lazy">` : ''}<div>${fmtWA(e.texto)}</div></div>` : ''}
+  </li>`;
+}
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+function contaEsp(l) {
+  const env = l.filter(e => e.situacao === 'enviada').length, sim = l.filter(e => e.situacao === 'simulada').length;
+  return [env ? plural(env, 'enviada', 'enviadas') : '', sim ? plural(sim, 'simulada', 'simuladas') : '', plural(l.length, 'recebida', 'recebidas')].filter(Boolean).join(' · ');
+}
+function listaEspelho() {
+  const evs = S.esp.eventos;
+  if (!S.esp.carregado) return '<p class="hint">Carregando…</p>';
+  if (!evs.length) return `<div class="vazio">Nada chegou dos grupos de origem nas últimas 24 h.<br>Quando chegar oferta, aparece aqui com o que aconteceu com ela.</div>`;
+  const hoje = new Date().toDateString();
+  const grupos = [['Hoje', evs.filter(e => new Date(e.criado_em).toDateString() === hoje)], ['Ontem', evs.filter(e => new Date(e.criado_em).toDateString() !== hoje)]].filter(g => g[1].length);
+  return grupos.map(([n, l]) => `<h2 class="esp-dia">${n} <span class="hint">${contaEsp(l)}</span></h2><ul class="esp-lista">${l.map(linhaEvento).join('')}</ul>`).join('');
+}
+function telaEspelho() {
+  if (S.esp.aberto) return telaEspelhoConfig();
+  return `<div class="stack espelho">${topoEspelho()}<div id="esp-avisos" class="stack tight">${avisosEspelho()}</div><div id="esp-lista">${listaEspelho()}</div></div>`;
+}
+function refazEspelho() {
+  if (S.esp.aberto) { if (S.esp.edita === null) poe('#main', telaEspelho()); return; }
+  poe('#main', telaEspelho());
+}
+
+/* ---------- engrenagem: número, filas e regras ---------- */
+const foneEsp = n => { const d = String(n || '').replace(/\D/g, ''); return d.length >= 12 ? `+${d.slice(0, 2)} ${d.slice(2, 4)} ${d.slice(4, -4)}-${d.slice(-4)}` : n || ''; };
+function blocoNumeroEsp() {
+  const st = S.esp.estado;
+  if (!st || !espOnline()) return `<div class="card"><p class="hint">O robô do Mac não está respondendo. Ligue o Mac para conectar o número.</p></div>`;
+  if (st.conectado) return `<div class="card stack tight"><div class="row" style="justify-content:flex-start;gap:10px;min-width:0"><span class="dot on" aria-hidden="true"></span><div style="min-width:0"><div class="lbl">Conectado</div><div class="hint">${esc(foneEsp(st.numero))} · ${(st.grupos || []).length} grupos</div></div></div>
+    <div class="row esp-num-bts"><button class="btn sm" data-a="esp-pede" data-n="grupos">${ico('trocar', 16)}Grupos</button>${S.esp.confirmaSair ? '<button class="btn sm" data-a="esp-pede" data-n="sair" style="border-color:var(--warn);color:var(--warn)">Confirmar</button>' : '<button class="btn sm" data-a="esp-sair">Desconectar</button>'}</div></div>`;
+  return `<div class="card stack tight"><div class="row" style="justify-content:flex-start;gap:10px"><span class="dot" aria-hidden="true"></span><span class="lbl">Número desconectado</span></div>
+    ${st.qr ? `<div class="qr"><img src="${esc(st.qr)}" alt="QR Code para conectar o número do espelho"></div>
+      <ol class="ol-qr"><li>Abra o WhatsApp do chip provisório.</li><li>Configurações › Aparelhos conectados › Conectar aparelho.</li><li>Aponte a câmera para este código.</li></ol>
+      <button class="btn sm" data-a="esp-pede" data-n="qr">Gerar outro código</button>`
+    : `<p class="hint">Use o chip provisório, o mesmo que está nos grupos de origem. O espelho entra como mais um aparelho conectado dele.</p><button class="btn pri block" data-a="esp-pede" data-n="qr">Conectar número</button>`}
+  </div>`;
+}
+function telaEspelhoConfig() {
+  if (S.esp.edita !== null) return telaFilaEsp();
+  const fs = S.esp.conf.filas || [];
+  return `<div class="stack espelho">
+    <div class="row" style="justify-content:flex-start"><button class="btn link" data-a="esp-voltar" aria-label="Voltar para a linha do tempo" style="margin-left:-10px">${ico('voltar', 24)}</button><h1>Ajustes do espelho</h1></div>
+    <section class="stack tight"><h2>Número do espelho</h2><div id="esp-numero">${blocoNumeroEsp()}</div></section>
+    <section class="stack tight"><h2>Filas</h2>
+      ${fs.map((f, i) => `<button class="card esp-fila" data-a="esp-edita" data-n="${i}"><span class="stack tight" style="min-width:0;text-align:left"><span class="lbl">${esc(f.nome)}${f.ativa === false ? ' <span class="hint">(pausada)</span>' : ''}</span>
+        <span class="hint">${f.tipo === 'chave' ? `Só com: ${esc((f.chaves || []).join(', ') || 'nenhuma palavra')}` : `Tudo, menos ${(f.bloqueadas || []).length} palavras`} · a cada ${f.intervaloMin ? f.intervaloMin + ' min' : 'chegada'} · ${esc(f.inicio)}–${esc(f.fim)}</span></span>${ico('lapis', 18)}</button>`).join('')}
+      <button class="btn sm block dashed" data-a="esp-nova">${ico('mais', 18)}Nova fila</button>
+      <p class="hint">Cada fila copia dos grupos de origem dela e manda para os destinos dela, no próprio ritmo. As duas mandando para o mesmo grupo dividem o grupo, não o intervalo.</p>
+    </section>
+    <section class="stack tight"><h2>Lista de cupons</h2>
+      <div class="field"><label for="esp-link-cupons">Link do "ative aqui"</label>
+      <input class="in mono" id="esp-link-cupons" data-i="esp-link-cupons" type="url" inputmode="url" value="${esc(S.esp.conf.linkCupons || '')}" placeholder="${esc(LINK_FIXO_PADRAO)}" autocomplete="off" autocapitalize="none">
+      <p class="hint">Vazio usa o link fixo do post de cupom. A lista sai com o Template de Cupom e a imagem padrão.</p></div>
+    </section>
+  </div>`;
+}
+const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+function gruposEsp(campo, sel) {
+  const gs = ((S.esp.estado && S.esp.estado.grupos) || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const fora = sel.filter(j => !gs.some(g => g.jid === j));
+  if (!gs.length) return '<p class="hint gr-vazio">Conecte o número do espelho para ver os grupos dele.</p>';
+  return gs.map(g => `<label class="gr-item"><input type="checkbox" data-i="esp-${campo}" data-n="${esc(g.jid)}" ${sel.includes(g.jid) ? 'checked' : ''}><span class="gr-nome">${esc(g.nome)}</span><span class="gr-n">${g.membros || ''}</span></label>`).join('')
+    + (fora.length ? `<p class="hint gr-vazio">${fora.length} grupo(s) escolhido(s) que o número não está mais.</p>` : '');
+}
+function telaFilaEsp() {
+  const f = S.esp.rasc, chave = f.tipo === 'chave';
+  const opc = (campo, lista, atual) => `<div class="chips" role="group">${lista.map(([v, n]) => `<button class="chip" data-a="esp-opc" data-n="${campo}:${v}" aria-pressed="${String(atual) === String(v)}">${n}</button>`).join('')}</div>`;
+  return `<div class="stack espelho esp-form">
+    <div class="row" style="justify-content:flex-start"><button class="btn link" data-a="esp-cancela" aria-label="Voltar sem salvar" style="margin-left:-10px">${ico('voltar', 24)}</button><h1>${esc(f.nome || 'Fila')}</h1></div>
+    <div class="field"><label for="esp-nome">Nome da fila</label><input class="in" id="esp-nome" data-i="esp-nome" value="${esc(f.nome)}" autocomplete="off"></div>
+    <label class="sw card"><span><span class="lbl">Fila ligada</span><span class="hint" style="display:block">Desligada, ela não copia nada.</span></span><input type="checkbox" data-i="esp-ativa" ${f.ativa !== false ? 'checked' : ''}></label>
+    <section class="stack tight"><h2>Tipo de clone</h2>
+      <div class="seg" role="group" aria-label="Tipo de clone"><button data-a="esp-opc" data-n="tipo:bloqueio" aria-pressed="${!chave}">Tudo, menos bloqueadas</button><button data-a="esp-opc" data-n="tipo:chave" aria-pressed="${chave}">Só com palavra-chave</button></div>
+      ${chave ? `<div class="field"><label for="esp-chaves">Palavras-chave</label><textarea class="in" id="esp-chaves" data-i="esp-chaves" rows="2" placeholder="Ex.: Bambu, bico, PETG">${esc((f.chaves || []).join(', '))}</textarea>
+        <p class="hint">Só clona a oferta que tiver pelo menos uma delas, na mensagem ou no nome do produto. Maiúscula, minúscula e acento não importam.</p></div>` : ''}
+      <div class="field"><label for="esp-bloq">Palavras bloqueadas</label><textarea class="in" id="esp-bloq" data-i="esp-bloq" rows="4" placeholder="Ex.: usado, 120v">${esc((f.bloqueadas || []).join(', '))}</textarea>
+        <p class="hint">Separe por vírgula. Oferta com qualquer uma delas não sai${chave ? ', mesmo com a palavra-chave' : ''}.</p></div>
+    </section>
+    <section class="stack tight"><h2>Copia de</h2><div class="card grupos">${gruposEsp('origens', f.origens || [])}</div></section>
+    <section class="stack tight"><h2>Envia para</h2><div class="card grupos">${gruposEsp('destinos', f.destinos || [])}</div></section>
+    <section class="stack tight"><h2>Ritmo</h2>
+      <span class="lbl">Uma oferta a cada</span>${opc('intervaloMin', [[0, 'Na hora'], [1, '1 min'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 h']], f.intervaloMin)}
+      <span class="lbl">Descartar se esperar mais de</span>${opc('maxEsperaMin', [[0, 'Sem limite'], [60, '1 h'], [120, '2 h'], [240, '4 h']], f.maxEsperaMin || 0)}
+      <div class="esp-2"><div class="field"><label for="esp-ini">Das</label><input class="in" id="esp-ini" data-i="esp-inicio" type="time" value="${esc(f.inicio)}"></div>
+        <div class="field"><label for="esp-fim">Até</label><input class="in" id="esp-fim" data-i="esp-fim" type="time" value="${esc(f.fim)}"></div></div>
+      <p class="hint">Pode passar da meia-noite (08:00 até 02:00).</p>
+      <div class="chips" role="group" aria-label="Dias">${DIAS.map((d, i) => `<button class="chip" data-a="esp-dia" data-n="${i}" aria-pressed="${(f.dias || []).includes(i)}">${d}</button>`).join('')}</div>
+    </section>
+    <section class="stack tight"><h2>Preço</h2>
+      <div class="esp-2"><div class="field"><label for="esp-min">Mínimo (R$)</label><input class="in" id="esp-min" data-i="esp-precoMin" inputmode="decimal" value="${f.precoMin ?? ''}" placeholder="Sem mínimo"></div>
+        <div class="field"><label for="esp-max">Máximo (R$)</label><input class="in" id="esp-max" data-i="esp-precoMax" inputmode="decimal" value="${f.precoMax ?? ''}" placeholder="Sem máximo"></div></div>
+    </section>
+    <section class="stack tight"><h2>Como sai</h2>
+      <label class="sw card"><span><span class="lbl">Com a foto do produto</span><span class="hint" style="display:block">A foto vai em cima, com o texto embaixo. Desligado, vai a prévia do link.</span></span><input type="checkbox" data-i="esp-comImagem" ${f.comImagem !== false ? 'checked' : ''}></label>
+      <label class="sw card"><span><span class="lbl">Espelhar lista de cupons</span><span class="hint" style="display:block">Sai na hora, com o Template de Cupom. A mesma lista não repete em 12 h.</span></span><input type="checkbox" data-i="esp-cupons" ${f.cupons !== false ? 'checked' : ''}></label>
+      <p class="hint">O texto é sempre o seu Template de Oferta. O mesmo produto não sai duas vezes em 12 h.</p>
+    </section>
+    <p class="erro" id="erro-esp" role="alert" ${S.esp.erro ? '' : 'hidden'}>${esc(S.esp.erro)}</p>
+    <div class="esp-pe"><button class="btn pri block" data-a="esp-salva" ${S.esp.salvando ? 'disabled' : ''}>${S.esp.salvando ? 'Salvando…' : 'Salvar fila'}</button>
+      ${S.esp.edita >= 0 ? (S.esp.confirmaApagar ? '<button class="btn block" data-a="esp-apaga" style="border-color:var(--warn);color:var(--warn)">Toque de novo para apagar a fila</button>' : '<button class="btn link block" data-a="esp-apaga" style="color:var(--warn)">Apagar fila</button>') : ''}</div>
+  </div>`;
+}
+function validaFila(f) {
+  if (!f.nome.trim()) return 'Dê um nome para a fila.';
+  if (!(f.origens || []).length) return 'Escolha pelo menos um grupo em "Copia de".';
+  if (!(f.destinos || []).length) return 'Escolha pelo menos um grupo em "Envia para".';
+  if ((f.origens || []).some(j => (f.destinos || []).includes(j))) return 'Um grupo não pode ser origem e destino da mesma fila.';
+  if (f.tipo === 'chave' && !(f.chaves || []).length) return 'Escreva pelo menos uma palavra-chave.';
+  if (!(f.dias || []).length) return 'Escolha pelo menos um dia.';
+  if (f.precoMin && f.precoMax && f.precoMin > f.precoMax) return 'O preço mínimo está maior que o máximo.';
+  return '';
+}
+const palavrasDe = v => [...new Set(String(v).split(/[,\n]/).map(p => p.trim()).filter(Boolean))];
+const precoDe = v => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
+
 function render() {
   const app = $('#app');
   if (S.abrindo) { app.innerHTML = telaAbrindo(); return; }
   if (!S.dentro) { app.innerHTML = telaLogin(); return; }
   if (!S.user) { app.innerHTML = telaQuem(); return; }
-  const tela = S.view === 'novo' ? telaNovo() : S.view === 'historico' ? telaHistorico() : S.view === 'modelo' ? telaModelo() : telaAjustes();
+  const tela = S.view === 'novo' ? telaNovo() : S.view === 'historico' ? telaHistorico() : S.view === 'modelo' ? telaModelo() : S.view === 'espelho' ? telaEspelho() : telaAjustes();
   app.innerHTML = `<div class="shell">
     <aside class="side"><div class="marca" style="color:var(--text)"><img class="np-ic" src="icone-192.png" alt="" width="44" height="44"><span style="font-family:var(--disp);font-weight:700;font-size:19px;line-height:1.05">Nossos Achadinhos</span></div>
       <nav aria-label="Principal">${abas()}</nav>
@@ -1782,7 +2022,37 @@ function topo() { window.scrollTo(0, 0); }
 
 /* ---------- ações ---------- */
 const A = {
-  ir(n) { if (S.envio) { concluiEnvio(n, true); toast('Post salvo.'); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); return; } if (S.disparo && S.disparo.ativo) return toast('Espere o envio terminar ou toque em Parar.'); if (S.disparo) fechaDisparo(); S.view = n; render(); topo(); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); },
+  'esp-config'() { S.esp.aberto = true; S.esp.edita = null; S.esp.confirmaSair = false; render(); topo(); },
+  'esp-voltar'() { S.esp.aberto = false; render(); topo(); },
+  async 'esp-modo'(n) {
+    if (!sb || (S.esp.conf.modo || 'desligado') === n) return;
+    if (await salvaEspelho({ ...S.esp.conf, modo: n })) { toast(n === 'ligado' ? 'Espelho ligado: as ofertas vão sair de verdade.' : n === 'simular' ? 'Simulando: nada é enviado.' : 'Espelho desligado.'); refazEspelho(); }
+  },
+  'esp-pede'(n) { S.esp.confirmaSair = false; pedeAoEspelho(n); setTimeout(async () => { await carregaEspelho().catch(() => {}); if (S.view === 'espelho' && S.esp.edita === null) refazEspelho(); }, 8000); },
+  'esp-sair'() { S.esp.confirmaSair = true; poe('#esp-numero', blocoNumeroEsp()); },
+  'esp-ev'(n) { S.esp.abertoEv = S.esp.abertoEv === n ? null : n; poe('#esp-lista', listaEspelho()); },
+  'esp-nova'() { S.esp.edita = -1; S.esp.rasc = FILA_NOVA(); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
+  'esp-edita'(n) { S.esp.edita = +n; S.esp.rasc = JSON.parse(JSON.stringify({ ...FILA_NOVA(), ...S.esp.conf.filas[+n] })); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
+  'esp-cancela'() { S.esp.edita = null; S.esp.rasc = null; S.esp.confirmaApagar = false; render(); topo(); },
+  'esp-opc'(n) { const [k, v] = n.split(':'); S.esp.rasc[k] = k === 'tipo' ? v : +v; render(); },
+  'esp-dia'(n) { const f = S.esp.rasc, d = +n; f.dias = (f.dias || []).includes(d) ? f.dias.filter(x => x !== d) : [...(f.dias || []), d].sort(); render(); },
+  async 'esp-salva'() {
+    const f = S.esp.rasc, e = validaFila(f);
+    S.esp.erro = e; if (e) return erro('#erro-esp', e);
+    const filas = [...(S.esp.conf.filas || [])];
+    if (S.esp.edita >= 0) filas[S.esp.edita] = f; else filas.push(f);
+    S.esp.salvando = true; render();
+    const ok = await salvaEspelho({ ...S.esp.conf, filas });
+    if (ok) { S.esp.edita = null; S.esp.rasc = null; toast('Fila salva. O robô passa a usar em até 10 segundos.'); }
+    render(); topo();
+  },
+  async 'esp-apaga'() {
+    if (!S.esp.confirmaApagar) { S.esp.confirmaApagar = true; render(); return; }
+    const filas = (S.esp.conf.filas || []).filter((_, i) => i !== S.esp.edita);
+    if (await salvaEspelho({ ...S.esp.conf, filas })) { S.esp.edita = null; S.esp.rasc = null; toast('Fila apagada.'); }
+    S.esp.confirmaApagar = false; render(); topo();
+  },
+  ir(n) { if (S.envio) { concluiEnvio(n, true); toast('Post salvo.'); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); return; } if (S.disparo && S.disparo.ativo) return toast('Espere o envio terminar ou toque em Parar.'); if (S.disparo) fechaDisparo(); S.view = n; if (n === 'espelho') { S.esp.aberto = false; S.esp.edita = null; carregaEspelho().then(() => { if (S.view === 'espelho') refazEspelho(); }).catch(() => {}); vigiaEspelho(); } render(); topo(); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); },
   tipo(n) { const zero = modoZero(); S.tipo = n; sincModo(zero); render(); },
   'ir-novo'(n) {
     const zero = n === 'zero';
@@ -2400,6 +2670,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]');
   if (b && A[b.dataset.a]) A[b.dataset.a](b.dataset.n, e);
 });
+let tLinkEsp;
 document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.i; if (!k) return;
   const v = e.target.value;
@@ -2413,6 +2684,18 @@ document.addEventListener('input', e => {
     const g = S.robo.grupos.find(x => x.jid === e.target.dataset.n); if (g) g.ativo = e.target.checked;
     if (S.robo.demo) salvaGruposDemo(); else { const sel = gruposAtivos().map(x => x.jid); guarda('na-robo-sel', JSON.stringify(sel)); salvaSelecao(sel); }
     poe('#gr-conta', contaGrupos()); poe('#bot-st', botSt());
+  }
+  else if (k.startsWith('esp-')) {
+    const f = S.esp.rasc, c = k.slice(4);
+    if (c === 'link-cupons') { clearTimeout(tLinkEsp); tLinkEsp = setTimeout(() => { if (!v.trim() || ML.test(v.trim())) salvaEspelho({ ...S.esp.conf, linkCupons: v.trim() }); else toast('Esse link não parece do Mercado Livre.'); }, 900); }
+    else if (!f) return;
+    else if (c === 'nome' || c === 'inicio' || c === 'fim') f[c] = v;
+    else if (c === 'ativa' || c === 'comImagem' || c === 'cupons') f[c] = e.target.checked;
+    else if (c === 'chaves') f.chaves = palavrasDe(v);
+    else if (c === 'bloq') f.bloqueadas = palavrasDe(v);
+    else if (c === 'origens' || c === 'destinos') { const j = e.target.dataset.n; f[c] = (f[c] || []).filter(x => x !== j).concat(e.target.checked ? [j] : []); }
+    else if (c === 'precoMin' || c === 'precoMax') f[c] = precoDe(v);
+    if (S.esp.erro) { S.esp.erro = ''; erro('#erro-esp', ''); }
   }
   else if (k === 'busca') { S.busca = v; poe('#hist-lista', listaHistorico()); }
   else if (k === 'avisar') { S.avisarRepetido = e.target.checked; guarda('na-avisar', S.avisarRepetido ? '1' : '0'); }

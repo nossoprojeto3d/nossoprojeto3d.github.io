@@ -1,0 +1,100 @@
+/* Regras do espelho de grupos: palavras, horário, fila e repetidos. Só funções puras (testes em test/regras.test.mjs).
+   Horário sempre no fuso de Brasília, para o robô se comportar igual no Mac e num servidor de outro fuso. */
+
+/* tira acento e põe em minúsculas: "Promoção" e "PROMOCAO" viram "promocao" */
+export const normaliza = t => String(t || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/* lista "a, b ,c" ou ["a","b"] → ["a","b","c"], sem vazios nem repetidos */
+export function listaDePalavras(v) {
+  const l = Array.isArray(v) ? v : String(v || '').split(/[,\n]/);
+  return [...new Set(l.map(p => String(p).trim()).filter(Boolean))];
+}
+
+const escapa = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/* a palavra aparece inteira no texto (não pega "fone" dentro de "telefone"), sem ligar para maiúscula nem acento */
+export function achaPalavra(texto, palavras) {
+  const t = normaliza(texto);
+  for (const p of listaDePalavras(palavras)) {
+    const n = normaliza(p).trim();
+    if (n && new RegExp(`(^|[^\\p{L}\\p{N}])${escapa(n)}($|[^\\p{L}\\p{N}])`, 'u').test(t)) return p;
+  }
+  return '';
+}
+
+/* decide se a oferta passa pelas palavras da fila.
+   tipo 'bloqueio': passa tudo, menos o que tem palavra bloqueada.
+   tipo 'chave': só passa o que tem uma das palavras-chave (e as bloqueadas continuam valendo). */
+export function passaPalavras(fila, texto) {
+  const b = achaPalavra(texto, fila.bloqueadas);
+  if (b) return { ok: false, motivo: `palavra bloqueada "${b}"` };
+  if (fila.tipo === 'chave') {
+    if (!listaDePalavras(fila.chaves).length) return { ok: false, motivo: 'sem palavra-chave escolhida' };
+    if (!achaPalavra(texto, fila.chaves)) return { ok: false, motivo: 'sem a palavra-chave' };
+  }
+  return { ok: true };
+}
+
+/* preço "R$ 1.234,56" → 1234.56 (null se não tem) */
+export function numeroDoPreco(p) {
+  if (typeof p === 'number') return p;
+  const m = String(p || '').match(/(\d[\d.]*)(?:,(\d{1,2}))?/);
+  return m ? +(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) : null;
+}
+export function passaPreco(fila, preco) {
+  const v = numeroDoPreco(preco);
+  if (v == null) return { ok: true };
+  if (fila.precoMin && v < fila.precoMin) return { ok: false, motivo: `abaixo de R$ ${fila.precoMin}` };
+  if (fila.precoMax && v > fila.precoMax) return { ok: false, motivo: `acima de R$ ${fila.precoMax}` };
+  return { ok: true };
+}
+
+const FUSO = 'America/Sao_Paulo';
+/* minuto do dia (0–1439) e dia da semana (0 = domingo) em Brasília */
+export function relogio(ms) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: FUSO, hour12: false, weekday: 'short', hour: '2-digit', minute: '2-digit' })
+    .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  const dia = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
+  return { min: (+p.hour % 24) * 60 + +p.minute, dia };
+}
+const minutos = hhmm => { const [h, m] = String(hhmm || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+/* está dentro do horário da fila? Janela pode passar da meia-noite (08:00–02:00): a madrugada conta como o dia anterior. */
+export function dentroDoHorario(fila, ms) {
+  const { min, dia } = relogio(ms), ini = minutos(fila.inicio || '00:00'), fim = minutos(fila.fim || '00:00');
+  const dias = Array.isArray(fila.dias) && fila.dias.length ? fila.dias : [0, 1, 2, 3, 4, 5, 6];
+  if (ini === fim) return dias.includes(dia);                    /* 24 h */
+  if (ini < fim) return min >= ini && min < fim && dias.includes(dia);
+  if (min >= ini) return dias.includes(dia);
+  if (min < fim) return dias.includes((dia + 6) % 7);
+  return false;
+}
+
+/* a fila pode mandar agora? (horário e intervalo desde o último envio) */
+export function podeEnviar(fila, ms, ultimoEnvio) {
+  if (!dentroDoHorario(fila, ms)) return false;
+  return !ultimoEnvio || ms - ultimoEnvio >= (fila.intervaloMin ?? 5) * 60e3;
+}
+
+/* esperou demais na fila? */
+export const venceu = (fila, item, ms) => !!fila.maxEsperaMin && ms - item.chegou > fila.maxEsperaMin * 60e3;
+
+/* mesma oferta (ou mesma lista de cupons) já saiu nas últimas horas? */
+export function chaveDoProduto(titulo) { return normaliza(titulo).replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+export function repetido(enviados, chave, ms, horas = 12) {
+  return !!chave && enviados.some(e => e.chave === chave && ms - e.em < horas * 3600e3);
+}
+
+/* hora estimada em que cada item da fila sai, na ordem da fila */
+export function previsoes(fila, itens, ms, ultimoEnvio) {
+  const passo = (fila.intervaloMin ?? 5) * 60e3;
+  let t = Math.max(ms, ultimoEnvio ? ultimoEnvio + passo : ms);
+  return itens.map(() => { const v = t; t += passo; return v; });
+}
+
+/* fila nova com o que a EVOLT usava em 5/12/2026 */
+export const FILA_PADRAO = {
+  nome: 'Fila 1', ativa: true, tipo: 'bloqueio', origens: [], destinos: [],
+  bloqueadas: ['Masterprint', 'fremover', 'polimus', 'Econômico', 'Cadeira', 'fone', 'mouse', 'zentrys', 'X-full', 'Flashforge', 'Brasfila',
+    'Filazyx', 'Sol3d', 'Zimbo', 'GTMax3D', 'Creality', 'Roteador', 'Hexafil', 'Blackout', 'Printalot', 'Xiaozhuzi', 'Panchroma'],
+  chaves: [], intervaloMin: 5, inicio: '08:00', fim: '02:00', dias: [0, 1, 2, 3, 4, 5, 6], maxEsperaMin: 60,
+  precoMin: null, precoMax: null, cupons: true, comImagem: true
+};

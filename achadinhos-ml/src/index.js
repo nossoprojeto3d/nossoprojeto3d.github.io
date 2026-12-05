@@ -7,7 +7,7 @@
    GET  /api/modelo     modelos das mensagens ({ oferta: { texto, em }, cupom: { texto, em } }; o que não tiver fica de fora)
    POST /api/modelo     { tipo: 'oferta' | 'cupom', texto }: guarda o modelo (vazio = volta ao padrão do app)
    POST /api/robo       { acao: status | qr | grupos | enviar | desconectar }: ponte para o robô do WhatsApp (src/robo.js)
-   Só atende quem está logado no app e é membro (achadinhos_membros no Supabase). */
+   Só atende quem está logado no app e é membro (achadinhos_membros no Supabase), ou o robô do espelho com a chave dele (x-robo-chave). */
 import { criaRobo } from './robo.js';
 import { ehML, limpaProduto, produtoDireto, produtoDaVitrine, ehLista, sessaoDoCurl, juntaCookies, validadeDe } from './ml.js';
 
@@ -21,7 +21,7 @@ function cors(req) {
   const o = req.headers.get('origin');
   return {
     'access-control-allow-origin': ORIGENS.includes(o) ? o : ORIGENS[0],
-    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-headers': 'authorization, content-type, x-robo-chave',
     'access-control-allow-methods': 'GET, POST, OPTIONS',
     'vary': 'origin'
   };
@@ -31,6 +31,8 @@ const falha = codigo => Object.assign(new Error(codigo), { codigo });
 
 /* o token do Supabase vale e a conta é membro: com o token dela, a tabela só devolve a própria linha se ela for membro */
 async function membro(req, env) {
+  const robo = req.headers.get('x-robo-chave');
+  if (robo) return roboValido(env, robo);
   const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!tk) return false;
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/achadinhos_membros?select=user_id&limit=1`, {
@@ -39,6 +41,21 @@ async function membro(req, env) {
   if (!r.ok) return false;
   const l = await r.json().catch(() => []);
   return Array.isArray(l) && l.length > 0;
+}
+
+/* o robô do espelho (achadinhos-robo-local/espelho) não tem login: manda a chave dele, que o Supabase confere
+   (public.achadinhos_robo, ação 'valido'). Lembra o resultado bom por 10 min para não perguntar a cada link. */
+const robosOk = new Map();
+async function roboValido(env, chave) {
+  const t = robosOk.get(chave);
+  if (t && Date.now() - t < 600e3) return true;
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/achadinhos_robo`, {
+    method: 'POST', headers: { apikey: env.SUPABASE_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ chave, acao: 'valido' })
+  });
+  if (!r.ok || (await r.json().catch(() => false)) !== true) return false;
+  robosOk.set(chave, Date.now());
+  return true;
 }
 
 /* segue os redirecionamentos do meli.la e traz a página final */
