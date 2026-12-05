@@ -131,7 +131,9 @@ Copia as ofertas de grupos de origem para o NOSSOS ACHADINHOS ✨, com o nosso T
 
 **Tela Espelhar** (opção A, 5/12/2026): cartão verde com interruptor (Ligado/Pausado) e interruptor "Modo teste" (= simular); "Próximas a sair" em cartões com foto (a próxima com borda amarela e a hora num selo; tocar abre a prévia e o botão Postar agora, que pede confirmação e manda o pedido `postar-agora` com o id ao robô), "Já saíram" (últimas 24 h) e as que não passaram (barradas, descartadas, erros) escondidas atrás de "Ver N que não passaram".
 
-**Ajustes da fila do Espelhar** (5/12/2026): no celular, 4 blocos que abrem (O que copia, De onde → para onde, Ritmo, Nome e como sai), cada um com resumo; no computador (≥960 px), as mesmas partes viram abas numa coluna à esquerda e os grupos de origem e destino ficam lado a lado. Palavras-chave e bloqueadas são etiquetas com ✕ (Enter ou vírgula adiciona; o que ficou escrito entra ao salvar). "Fila ligada" é o interruptor do topo; só o Salvar fica fixo embaixo. Erro ao salvar abre a parte do problema.
+**Ajustes do espelho** (opção B, 5/12/2026, celular e computador): painel verde no topo com o estado (Tudo pronto / robô sem resposta / número desconectado / nenhuma fila ligada) e 3 números (grupos, filas ligadas, ritmo); abas Filas, Número e Cupons (classe `aj-abas`, não `.tabs`, que é a barra de baixo). Cada fila tem interruptor que salva na hora.
+
+**Fila do Espelhar** (opção A, celular e computador): 4 blocos que abrem (O que copia, De onde → para onde, Ritmo, Nome e como sai), cada um com resumo; no computador os grupos de origem e destino ficam lado a lado. Palavras-chave e bloqueadas são etiquetas com ✕ (Enter ou vírgula adiciona; o que ficou escrito entra ao salvar). "Fila ligada" é o interruptor do topo; só o Salvar fica fixo embaixo. Erro ao salvar abre a parte do problema.
 
 **Preço De**: só aparece no post se for maior que o Por (`precoDe` na página, usado também pelo robô).
 

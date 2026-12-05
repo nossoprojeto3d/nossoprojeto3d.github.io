@@ -131,7 +131,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 .fx-sw{display:flex;align-items:center;gap:10px;background:none;border:0;padding:6px 0;cursor:pointer;font:inherit;color:inherit}
 [aria-checked="true"].fx-sw .esw{background:var(--ok)}[aria-checked="true"].fx-sw .esw::after{background:#fff}
 .fx-off{margin:-8px 0 0}
-.fx-nav{display:none}
 .fx-blocos{display:flex;flex-direction:column;gap:10px}
 .fx-b{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .fx-b.on{border-color:var(--ok);box-shadow:0 0 0 2px #E3F5EA}
@@ -146,15 +145,25 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 .pal-in{flex:1 1 120px;min-width:120px;height:40px;border:1.5px dashed var(--line);border-radius:99px;padding:0 14px;font:inherit;font-size:14px;background:var(--surface);color:var(--text)}
 .pal-in:focus{outline:2px solid var(--destaque);border-style:solid}
 @media (min-width:960px){
-  .fx{display:grid;grid-template-columns:190px 1fr;gap:22px;align-items:start}
-  .fx-nav{display:flex;flex-direction:column;padding:6px;gap:2px;position:sticky;top:0}
-  .fx-nav button{display:flex;gap:10px;align-items:center;height:44px;padding:0 12px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer;text-align:left}
-  .fx-nav button:hover{background:var(--bg)}
-  .fx-nav button[aria-current]{background:var(--verde);color:#fff}
-  .fx-b,.fx-b.on{display:none;background:none;border:0;box-shadow:none;overflow:visible}.fx-b.dk{display:block}
   .esp-pe{bottom:0}
-  .fx-bh{display:none}.fx-b .fx-bb,.fx-b:not(.on) .fx-bb{display:flex;padding:0}
   .esp-gr2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .espelho .aj-filas{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+}
+.aj-hero{background:var(--verde);color:#fff;border-radius:18px;padding:16px}
+.aj-hs{display:flex;gap:12px;align-items:center}.aj-hs b{display:block;font-family:var(--disp);font-size:20px}.aj-hs span{font-size:14px;opacity:.85}
+.aj-dot{width:12px;height:12px;border-radius:50%;background:#7CE3A6;box-shadow:0 0 0 6px rgba(124,227,166,.2);flex:none}
+.aj-hero.warn .aj-dot{background:#F2A65A;box-shadow:0 0 0 6px rgba(242,166,90,.22)}.aj-hero.off .aj-dot{background:#9FB5AE;box-shadow:none}
+.aj-kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.aj-kp div{background:rgba(255,255,255,.08);border-radius:12px;padding:10px}
+.aj-kp b{display:block;font-family:var(--disp);font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aj-kp span{font-size:12.5px;opacity:.8}
+.aj-abas{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.aj-abas button{flex:1;height:40px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer}
+.aj-abas button[aria-selected="true"]{background:var(--verde);color:#fff}
+.aj-filas{display:flex;flex-direction:column;gap:10px}
+.aj-fila{padding:14px}.aj-fl{display:flex;align-items:center;gap:10px}
+.aj-fa{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.aj-mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;width:100%;text-align:left;align-items:center}
+.aj-mini span{background:var(--bg);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:600}.aj-mini .aj-ed{background:none;color:var(--ok);margin-left:auto}
+.aj-nova{display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;border:1.5px dashed var(--line);border-radius:16px;background:rgba(255,255,255,.5);font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
 }
 @media (max-width:520px){.esp-eng span{display:none}.esp-post{margin-left:14px}}
 
@@ -2005,23 +2014,30 @@ function blocoNumeroEsp() {
     : `<p class="hint">Use o chip provisório, o mesmo que está nos grupos de origem. O espelho entra como mais um aparelho conectado dele.</p><button class="btn pri block" data-a="esp-pede" data-n="qr">Conectar número</button>`}
   </div>`;
 }
+/* Ajustes do espelho (opção B, 5/12/2026): painel do robô no topo e Filas, Número e Cupons em abas */
 function telaEspelhoConfig() {
   if (S.esp.edita !== null) return telaFilaEsp();
-  const fs = S.esp.conf.filas || [];
+  const fs = S.esp.conf.filas || [], st = S.esp.estado, on = st && espOnline(), lig = fs.filter(f => f.ativa !== false);
+  const aba = S.esp.abaAj || 'filas';
+  const [cor, tit, sub] = !on ? ['warn', 'Robô do Mac sem resposta', 'Confira se o Mac está ligado'] : !st.conectado ? ['warn', 'Número desconectado', 'Conecte o número na aba Número']
+    : !lig.length ? ['off', 'Nenhuma fila ligada', 'Ligue uma fila para começar a copiar'] : ['ok', 'Tudo pronto', `Número conectado · ${plural(lig.length, 'fila ligada', 'filas ligadas')}`];
+  const ritmo = lig.length === 1 ? (lig[0].intervaloMin ? (lig[0].intervaloMin >= 60 ? lig[0].intervaloMin / 60 + ' h' : lig[0].intervaloMin + ' min') : 'na hora') : lig.length ? 'vários' : '—';
+  const conteudo = aba === 'numero' ? `<div id="esp-numero">${blocoNumeroEsp()}</div>`
+    : aba === 'cupons' ? `<div class="card stack tight"><div class="field"><label for="esp-link-cupons">Link do "ative aqui"</label>
+      <input class="in mono" id="esp-link-cupons" data-i="esp-link-cupons" type="url" inputmode="url" value="${esc(S.esp.conf.linkCupons || '')}" placeholder="${esc(LINK_FIXO_PADRAO)}" autocomplete="off" autocapitalize="none">
+      <p class="hint">Vazio usa o link fixo do post de cupom. A lista sai com o Template de Cupom e a imagem padrão.</p></div></div>`
+    : `<div class="aj-filas">${fs.map((f, i) => { const ch = f.tipo === 'chave';
+        return `<div class="card aj-fila"><div class="aj-fl"><button class="aj-fa" data-a="esp-edita" data-n="${i}"><span class="fx-bi" aria-hidden="true">🔁</span><span class="fx-bt"><b>${esc(f.nome)}</b><span>${esc(resumoSecao('ritmo', f))}</span></span></button>
+          <button class="fx-sw" role="switch" aria-checked="${f.ativa !== false}" data-a="esp-liga-lista" data-n="${i}" aria-label="Fila ${esc(f.nome)} ligada"><span class="esw"></span></button></div>
+          <button class="aj-mini" data-a="esp-edita" data-n="${i}"><span>🔎 ${ch ? plural((f.chaves || []).length, 'palavra', 'palavras') : `${(f.bloqueadas || []).length} bloqueadas`}</span><span>👥 ${(f.origens || []).length} → ${(f.destinos || []).length}</span><span>🖼 ${f.comImagem !== false ? 'com foto' : 'prévia do link'}</span><span class="aj-ed">Editar ›</span></button></div>`; }).join('')}
+      <button class="aj-nova" data-a="esp-nova">${ico('mais', 18)}Nova fila</button></div>
+      <p class="hint">Cada fila copia dos grupos de origem dela e manda para os destinos dela, no próprio ritmo. Duas filas mandando para o mesmo grupo dividem o grupo, não o intervalo.</p>`;
   return `<div class="stack espelho">
     <div class="row" style="justify-content:flex-start"><button class="btn link" data-a="esp-voltar" aria-label="Voltar para a linha do tempo" style="margin-left:-10px">${ico('voltar', 24)}</button><h1>Ajustes do espelho</h1></div>
-    <section class="stack tight"><h2>Número do espelho</h2><div id="esp-numero">${blocoNumeroEsp()}</div></section>
-    <section class="stack tight"><h2>Filas</h2>
-      ${fs.map((f, i) => `<button class="card esp-fila" data-a="esp-edita" data-n="${i}"><span class="stack tight" style="min-width:0;text-align:left"><span class="lbl">${esc(f.nome)}${f.ativa === false ? ' <span class="hint">(pausada)</span>' : ''}</span>
-        <span class="hint">${f.tipo === 'chave' ? `Só com: ${esc((f.chaves || []).join(', ') || 'nenhuma palavra')}` : `Tudo, menos ${(f.bloqueadas || []).length} palavras`} · a cada ${f.intervaloMin ? f.intervaloMin + ' min' : 'chegada'} · ${esc(f.inicio)}–${esc(f.fim)}</span></span>${ico('lapis', 18)}</button>`).join('')}
-      <button class="btn sm block dashed" data-a="esp-nova">${ico('mais', 18)}Nova fila</button>
-      <p class="hint">Cada fila copia dos grupos de origem dela e manda para os destinos dela, no próprio ritmo. As duas mandando para o mesmo grupo dividem o grupo, não o intervalo.</p>
-    </section>
-    <section class="stack tight"><h2>Lista de cupons</h2>
-      <div class="field"><label for="esp-link-cupons">Link do "ative aqui"</label>
-      <input class="in mono" id="esp-link-cupons" data-i="esp-link-cupons" type="url" inputmode="url" value="${esc(S.esp.conf.linkCupons || '')}" placeholder="${esc(LINK_FIXO_PADRAO)}" autocomplete="off" autocapitalize="none">
-      <p class="hint">Vazio usa o link fixo do post de cupom. A lista sai com o Template de Cupom e a imagem padrão.</p></div>
-    </section>
+    <div class="aj-hero ${cor}"><div class="aj-hs"><span class="aj-dot" aria-hidden="true"></span><div><b>${tit}</b><span>${sub}</span></div></div>
+      <div class="aj-kp"><div><b>${on && st.conectado ? (st.grupos || []).length : '—'}</b><span>grupos</span></div><div><b>${lig.length}/${fs.length}</b><span>filas ligadas</span></div><div><b>${ritmo}</b><span>ritmo</span></div></div></div>
+    <div class="aj-abas" role="tablist">${[['filas', 'Filas'], ['numero', 'Número'], ['cupons', 'Cupons']].map(([k, n]) => `<button role="tab" aria-selected="${aba === k}" data-a="esp-aba-aj" data-n="${k}">${n}</button>`).join('')}</div>
+    ${conteudo}
   </div>`;
 }
 const hm = v => { const [h, m] = String(v || '00:00').split(':').map(Number); return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`; };
@@ -2041,7 +2057,7 @@ function gruposEsp(campo, sel) {
   return gs.map(g => `<label class="gr-item"><input type="checkbox" data-i="esp-${campo}" data-n="${esc(g.jid)}" ${sel.includes(g.jid) ? 'checked' : ''}><span class="gr-nome">${esc(g.nome)}</span><span class="gr-n">${g.membros || ''}</span></label>`).join('')
     + (fora.length ? `<p class="hint gr-vazio">${fora.length} grupo(s) escolhido(s) que o número não está mais.</p>` : '');
 }
-/* fila do espelho: no celular, blocos que abrem (opção A); no computador, abas na lateral (opção B) — escolha do Junior em 5/12/2026 */
+/* fila do espelho: blocos que abrem (opção A), no celular e no computador — escolha do Junior em 5/12/2026 */
 const SECOES_FILA = [['filtro', '🔎', 'O que copia', 'Filtro'], ['grupos', '👥', 'De onde → para onde', 'Grupos'], ['ritmo', '⏱', 'Ritmo', 'Ritmo'], ['visual', '🖼', 'Nome e como sai', 'Visual']];
 function resumoSecao(k, f) {
   const nomeG = j => { const g = ((S.esp.estado && S.esp.estado.grupos) || []).find(x => x.jid === j); return g ? g.nome : null; };
@@ -2076,14 +2092,13 @@ function corpoSecao(k, f) {
     <p class="hint">O texto é sempre o seu Template de Oferta. O mesmo produto não sai duas vezes em 12 h.</p>`;
 }
 function telaFilaEsp() {
-  const f = S.esp.rasc, sec = S.esp.secao || null, web = sec || 'filtro', ligada = f.ativa !== false;
+  const f = S.esp.rasc, sec = S.esp.secao || null, ligada = f.ativa !== false;
   return `<div class="stack espelho esp-form">
     <div class="row fx-hd"><button class="btn link" data-a="esp-cancela" aria-label="Voltar sem salvar" style="margin-left:-10px">${ico('voltar', 24)}</button><h1>${esc(f.nome || 'Fila nova')}</h1>
       <button class="fx-sw" role="switch" aria-checked="${ligada}" data-a="esp-liga-fila" aria-label="Fila ligada"><span class="hint so-web">${ligada ? 'Fila ligada' : 'Fila desligada'}</span><span class="esw"></span></button></div>
     ${ligada ? '' : '<p class="hint fx-off">Desligada, ela não copia nada.</p>'}
     <div class="fx">
-      <nav class="fx-nav card" aria-label="Partes da fila">${SECOES_FILA.map(([k, i, , curto]) => `<button data-a="esp-secao" data-n="${k}" ${web === k ? 'aria-current="true"' : ''}><span aria-hidden="true">${i}</span>${curto}</button>`).join('')}</nav>
-      <div class="fx-blocos">${SECOES_FILA.map(([k, i, tit]) => `<section class="fx-b${sec === k ? ' on' : ''}${web === k ? ' dk' : ''}">
+      <div class="fx-blocos">${SECOES_FILA.map(([k, i, tit]) => `<section class="fx-b${sec === k ? ' on' : ''}">
         <button class="fx-bh" data-a="esp-secao" data-n="${k}" aria-expanded="${sec === k}"><span class="fx-bi" aria-hidden="true">${i}</span><span class="fx-bt"><b>${tit}</b><span id="res-${k}">${esc(resumoSecao(k, f))}</span></span><span class="fx-ar" aria-hidden="true">›</span></button>
         <div class="fx-bb stack tight">${corpoSecao(k, f)}</div></section>`).join('')}</div>
     </div>
@@ -2181,7 +2196,10 @@ const A = {
   'esp-edita'(n) { S.esp.edita = +n; S.esp.secao = null; S.esp.rasc = JSON.parse(JSON.stringify({ ...FILA_NOVA(), ...S.esp.conf.filas[+n] })); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
   'esp-cancela'() { S.esp.edita = null; S.esp.rasc = null; S.esp.confirmaApagar = false; render(); topo(); },
   'esp-opc'(n) { const [k, v] = n.split(':'); S.esp.rasc[k] = k === 'tipo' ? v : +v; refazFilaEsp(); },
-  'esp-secao'(n) { const web = matchMedia('(min-width:960px)').matches; S.esp.secao = !web && S.esp.secao === n ? null : n; refazFilaEsp(); },
+  'esp-secao'(n) { S.esp.secao = S.esp.secao === n ? null : n; refazFilaEsp(); },
+  'esp-aba-aj'(n) { S.esp.abaAj = n; render(); },
+  async 'esp-liga-lista'(n) { const filas = (S.esp.conf.filas || []).map((f, i) => i === +n ? { ...f, ativa: f.ativa === false } : f); const liga = filas[+n].ativa !== false;
+    if (await salvaEspelho({ ...S.esp.conf, filas })) toast(liga ? 'Fila ligada. O robô passa a usar em até 10 segundos.' : 'Fila desligada.'); render(); },
   'esp-liga-fila'() { S.esp.rasc.ativa = S.esp.rasc.ativa === false; refazFilaEsp(); },
   'esp-tira'(n) { const [c, i] = n.split(':'), k = c === 'chaves' ? 'chaves' : 'bloqueadas'; S.esp.rasc[k] = (S.esp.rasc[k] || []).filter((_, j) => j !== +i); refazFilaEsp(); },
   'esp-dia'(n) { const f = S.esp.rasc, d = +n; f.dias = (f.dias || []).includes(d) ? f.dias.filter(x => x !== d) : [...(f.dias || []), d].sort(); refazFilaEsp(); },
