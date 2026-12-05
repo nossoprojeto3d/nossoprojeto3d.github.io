@@ -1,6 +1,6 @@
 /* Robô do espelho de grupos do Nossos Achadinhos (substitui o "Espelhar grupo" da EVOLT).
    Fica ligado o tempo todo no Mac (servico.command instala como serviço) e, no futuro, num servidor.
-   É um aparelho conectado próprio do chip provisório (QR lido pela tela Espelhar do app).
+   É o único aparelho conectado do chip provisório: também envia os posts do Clonar oferta / Nova oferta (tabela achadinhos_envios).
 
    Para cada mensagem nova de um grupo de origem: acha o link do ML, troca pelo nosso meli.la (Worker achadinhos-ml),
    monta o post com o Template do app, aplica as regras da fila e põe na fila de envio. Lista de cupons sai na hora.
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import sharp from 'sharp';
 import { criaConexao } from '../whatsapp.mjs';
-import { traduzErroRobo } from '../nucleo.mjs';
+import { traduzErroRobo, criaRobo } from '../nucleo.mjs';
 import { paginaViva } from './pagina.mjs';
 import { classifica, viraCupom, montaOferta, montaCupom } from './montagem.mjs';
 import * as R from './regras.mjs';
@@ -267,6 +267,25 @@ async function atendePedido() {
   publicar(true);
 }
 
+/* ---------- envio do Clonar oferta / Nova oferta (tabela achadinhos_envios) ----------
+   Um número só: este robô é o único aparelho conectado do chip. A página grava um post por grupo e espera o resultado. */
+const manual = criaRobo(conexao);
+let pegando = false;
+async function atendeEnvios() {
+  if (pegando || conexao.estado() !== 'conectado') return;
+  pegando = true;
+  try {
+    const lista = await rpc('envios');
+    for (const v of lista || []) {
+      const r = await manual({ acao: 'enviar', jid: v.jid, mensagens: v.mensagens });
+      const erro = r.status === 200 ? null : (r.dados && r.dados.erro) || 'o WhatsApp recusou a mensagem';
+      log(`envio manual para ${nomeDoGrupo(v.jid)}: ${erro || 'ok'}`);
+      await rpc('envio_fim', { id: v.id, erro }).catch(e => log('não marquei o envio:', e.message));
+    }
+  } catch (e) { log('não li os envios:', e.message); }
+  finally { pegando = false; }
+}
+
 /* ---------- laço principal ---------- */
 async function laco() {
   try { await leConfig(); await atendePedido(); } catch (e) { log('não li a configuração:', e.message); }
@@ -281,4 +300,5 @@ setInterval(() => { if (conexao.estado() === 'conectado') atualizaGrupos(); }, 3
 if (existsSync(join(PASTA, 'sessao', 'creds.json'))) conexao.liga().catch(e => log('não reconectei:', e.message));
 await laco();
 setInterval(laco, 10000);
+setInterval(atendeEnvios, 2000);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, async () => { await mandaEventos().catch(() => {}); process.exit(0); });

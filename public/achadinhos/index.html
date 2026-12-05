@@ -2352,7 +2352,54 @@ function salvaSelecao(sel) {
 let ultSel = 0;
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.dentro && Date.now() - ultSel > 5000) { ultSel = Date.now(); carregaSelecao(); } });
 /* robô do WhatsApp: no robô local deste computador ou, no modelo antigo, pela ponte do Worker (POST /api/robo) */
+/* robo: 'mac' = um número só, no robô do Mac de backup (achadinhos-robo-local/espelho, o mesmo do Espelhar).
+   Status, QR e grupos vêm do que o robô publica (achadinhos_ajustes 'espelho_estado'); pedidos vão em 'espelho_pedido';
+   cada post vai para a tabela achadinhos_envios, o robô manda e devolve o resultado. Funciona até do celular. */
+const ROBO_MAC = CFG.robo === 'mac';
+async function estadoMac() {
+  const { data, error } = await sb.from('achadinhos_ajustes').select('valor').eq('chave', 'espelho_estado').maybeSingle();
+  if (error) throw new Error('Sem conexão com o servidor. Confira a internet.');
+  const st = data && data.valor;
+  if (!st || Date.now() - Date.parse(st.visto_em) > 3 * 60e3) throw new Error('O robô do Mac não está respondendo. Confira se o Mac está ligado, na tomada e com a tampa aberta.');
+  S.esp.estado = st;
+  return st;
+}
+let pedidoMacEm = 0;
+async function pedidoMac(acao) {
+  const em = new Date().toISOString();
+  const { error } = await sb.from('achadinhos_ajustes').upsert({ chave: 'espelho_pedido', valor: { acao, em }, quem: S.user || null, atualizado_em: em });
+  if (error) throw new Error('Não consegui falar com o robô. Confira a internet.');
+}
+async function chamaMac(acao, dados) {
+  if (!sb) throw new Error('Entre com a conta para usar o bot.');
+  if (acao === 'status') { const st = await estadoMac(); return { estado: st.conectado ? 'conectado' : 'desconectado', numero: foneEsp(st.numero) }; }
+  if (acao === 'grupos') { const st = await estadoMac(); return { grupos: (st.grupos || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) }; }
+  if (acao === 'desconectar') { await pedidoMac('sair'); await espera(4000); return { ok: true }; }
+  if (acao === 'qr') {
+    let st = await estadoMac();
+    if (st.conectado) return { conectado: true };
+    if (Date.now() - pedidoMacEm > 60e3) { pedidoMacEm = Date.now(); await pedidoMac('qr'); }
+    for (let i = 0; i < 12 && !st.qr && !st.conectado; i++) { await espera(2500); st = await estadoMac(); }
+    if (st.conectado) return { conectado: true };
+    if (!st.qr) throw new Error('O robô do Mac não mandou o QR Code. Tente de novo.');
+    return { qr: st.qr };
+  }
+  if (acao === 'enviar') {
+    const { data, error } = await sb.from('achadinhos_envios').insert({ jid: dados.jid, mensagens: dados.mensagens, quem: S.user || null }).select('id').single();
+    if (error) throw new Error('O post não chegou ao robô. Confira a internet.');
+    const fim = Date.now() + 150e3;
+    while (Date.now() < fim) {
+      await espera(1500);
+      const r = await sb.from('achadinhos_envios').select('situacao,erro').eq('id', data.id).single();
+      if (r.data && r.data.situacao === 'feito') return { ok: true };
+      if (r.data && r.data.situacao === 'erro') throw new Error(r.data.erro || 'o WhatsApp recusou a mensagem');
+    }
+    throw new Error('o robô do Mac não confirmou o envio (confira o grupo antes de reenviar)');
+  }
+  throw new Error('Ação desconhecida.');
+}
 async function chamaRobo(acao, dados) {
+  if (ROBO_MAC) return chamaMac(acao, dados);
   /* dentro do app de computador: o bot roda no próprio app */
   if (ROBO_LOCAL && window.ACHADINHOS_APP && window.ACHADINHOS_APP.robo) {
     const r = await window.ACHADINHOS_APP.robo({ acao, ...(dados || {}) }).catch(() => null);
