@@ -126,7 +126,36 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 .esp-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .espelho .chip[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
 .esp-form .seg button{font-size:14px;white-space:normal;line-height:1.15;padding:0 6px}
-.esp-pe{display:flex;flex-direction:column;gap:8px;padding-bottom:16px}
+.esp-pe{display:flex;flex-direction:column;gap:8px;padding:12px 0 16px;position:sticky;bottom:calc(59px + max(10px,env(safe-area-inset-bottom)));background:linear-gradient(transparent,var(--bg) 22%);z-index:2}
+.fx-hd{justify-content:flex-start;gap:6px}.fx-hd h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-sw{display:flex;align-items:center;gap:10px;background:none;border:0;padding:6px 0;cursor:pointer;font:inherit;color:inherit}
+[aria-checked="true"].fx-sw .esw{background:var(--ok)}[aria-checked="true"].fx-sw .esw::after{background:#fff}
+.fx-off{margin:-8px 0 0}
+.fx-nav{display:none}
+.fx-blocos{display:flex;flex-direction:column;gap:10px}
+.fx-b{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.fx-b.on{border-color:var(--ok);box-shadow:0 0 0 2px #E3F5EA}
+.fx-bh{display:flex;align-items:center;gap:12px;width:100%;padding:14px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:64px}
+.fx-bi{width:40px;height:40px;border-radius:12px;background:#E3F5EA;display:grid;place-items:center;font-size:19px;flex:none}
+.fx-bt{flex:1;min-width:0}.fx-bt b{display:block;font-family:var(--disp);font-size:17px}.fx-bt span{display:block;font-size:13.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-ar{color:var(--muted);font-size:22px;transition:transform .2s}.fx-b.on .fx-ar{transform:rotate(90deg)}
+.fx-bb{padding:0 14px 16px}.fx-b:not(.on) .fx-bb{display:none}
+.esp-gr2{display:flex;flex-direction:column;gap:14px}
+.pal{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.pal-x{gap:6px}.pal-x span{font-size:11px;color:var(--muted);margin-left:2px}
+.pal-in{flex:1 1 120px;min-width:120px;height:40px;border:1.5px dashed var(--line);border-radius:99px;padding:0 14px;font:inherit;font-size:14px;background:var(--surface);color:var(--text)}
+.pal-in:focus{outline:2px solid var(--destaque);border-style:solid}
+@media (min-width:960px){
+  .fx{display:grid;grid-template-columns:190px 1fr;gap:22px;align-items:start}
+  .fx-nav{display:flex;flex-direction:column;padding:6px;gap:2px;position:sticky;top:0}
+  .fx-nav button{display:flex;gap:10px;align-items:center;height:44px;padding:0 12px;border:0;border-radius:10px;background:none;font:inherit;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer;text-align:left}
+  .fx-nav button:hover{background:var(--bg)}
+  .fx-nav button[aria-current]{background:var(--verde);color:#fff}
+  .fx-b,.fx-b.on{display:none;background:none;border:0;box-shadow:none;overflow:visible}.fx-b.dk{display:block}
+  .esp-pe{bottom:0}
+  .fx-bh{display:none}.fx-b .fx-bb,.fx-b:not(.on) .fx-bb{display:flex;padding:0}
+  .esp-gr2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+}
 @media (max-width:520px){.esp-eng span{display:none}.esp-post{margin-left:14px}}
 
 .tab{height:52px;border:0;background:none;color:#BFD6CD;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -2012,38 +2041,55 @@ function gruposEsp(campo, sel) {
   return gs.map(g => `<label class="gr-item"><input type="checkbox" data-i="esp-${campo}" data-n="${esc(g.jid)}" ${sel.includes(g.jid) ? 'checked' : ''}><span class="gr-nome">${esc(g.nome)}</span><span class="gr-n">${g.membros || ''}</span></label>`).join('')
     + (fora.length ? `<p class="hint gr-vazio">${fora.length} grupo(s) escolhido(s) que o número não está mais.</p>` : '');
 }
-function telaFilaEsp() {
-  const f = S.esp.rasc, chave = f.tipo === 'chave';
+/* fila do espelho: no celular, blocos que abrem (opção A); no computador, abas na lateral (opção B) — escolha do Junior em 5/12/2026 */
+const SECOES_FILA = [['filtro', '🔎', 'O que copia', 'Filtro'], ['grupos', '👥', 'De onde → para onde', 'Grupos'], ['ritmo', '⏱', 'Ritmo', 'Ritmo'], ['visual', '🖼', 'Nome e como sai', 'Visual']];
+function resumoSecao(k, f) {
+  const nomeG = j => { const g = ((S.esp.estado && S.esp.estado.grupos) || []).find(x => x.jid === j); return g ? g.nome : null; };
+  if (k === 'filtro') return f.tipo === 'chave' ? `Só com ${plural((f.chaves || []).length, 'palavra-chave', 'palavras-chave')}` : `Tudo, menos ${plural((f.bloqueadas || []).length, 'palavra bloqueada', 'palavras bloqueadas')}`;
+  if (k === 'grupos') { const o = (f.origens || []).length, d = f.destinos || []; return `${plural(o, 'grupo', 'grupos')} → ${d.length === 1 && nomeG(d[0]) ? nomeG(d[0]) : plural(d.length, 'grupo', 'grupos')}`; }
+  if (k === 'ritmo') { const ds = f.dias || []; return `${f.intervaloMin ? `1 a cada ${f.intervaloMin >= 60 ? f.intervaloMin / 60 + ' h' : f.intervaloMin + ' min'}` : 'Na hora'} · ${f.inicio === f.fim ? 'o dia todo' : `${hm(f.inicio)} às ${hm(f.fim)}`} · ${ds.length === 7 ? 'todo dia' : ds.map(d => DIAS[d]).join(', ') || 'nenhum dia'}`; }
+  return `${f.comImagem !== false ? 'Com foto' : 'Prévia do link'} · cupons ${f.cupons !== false ? 'ligados' : 'desligados'}`;
+}
+function palavrasEsp(campo, lista, ph) {
+  return `<div class="pal" role="group" aria-label="${campo === 'chaves' ? 'Palavras-chave' : 'Palavras bloqueadas'}">${lista.map((p, i) => `<button class="chip pal-x" data-a="esp-tira" data-n="${campo}:${i}" aria-label="Tirar ${esc(p)}">${esc(p)}<span aria-hidden="true">✕</span></button>`).join('')}
+    <input class="pal-in" data-i="esp-poe-${campo}" placeholder="${ph}" autocomplete="off" enterkeyhint="done" aria-label="Escrever palavra"></div>`;
+}
+function corpoSecao(k, f) {
+  const chave = f.tipo === 'chave';
   const opc = (campo, lista, atual) => `<div class="chips" role="group">${lista.map(([v, n]) => `<button class="chip" data-a="esp-opc" data-n="${campo}:${v}" aria-pressed="${String(atual) === String(v)}">${n}</button>`).join('')}</div>`;
+  if (k === 'filtro') return `<div class="seg" role="group" aria-label="Tipo de clone"><button data-a="esp-opc" data-n="tipo:bloqueio" aria-pressed="${!chave}">Tudo, menos bloqueadas</button><button data-a="esp-opc" data-n="tipo:chave" aria-pressed="${chave}">Só com palavra-chave</button></div>
+    ${chave ? `<span class="lbl">Palavras-chave · ${(f.chaves || []).length}</span>${palavrasEsp('chaves', f.chaves || [], '+ palavra')}
+      <p class="hint">Só clona a oferta que tiver pelo menos uma delas, na mensagem ou no nome do produto. Maiúscula, minúscula e acento não importam. Escreva e toque em OK, ou separe por vírgula.</p>`
+    : `<span class="lbl">Palavras bloqueadas · ${(f.bloqueadas || []).length}</span>${palavrasEsp('bloq', f.bloqueadas || [], '+ palavra')}
+      <p class="hint">Oferta com qualquer uma delas não sai. Escreva e toque em OK, ou separe por vírgula.</p>`}`;
+  if (k === 'grupos') return `<div class="esp-gr2"><div class="stack tight"><span class="lbl">Copia de · ${(f.origens || []).length}</span><div class="card grupos">${gruposEsp('origens', f.origens || [])}</div></div>
+    <div class="stack tight"><span class="lbl">Envia para · ${(f.destinos || []).length}</span><div class="card grupos">${gruposEsp('destinos', f.destinos || [])}</div></div></div>`;
+  if (k === 'ritmo') return `<span class="lbl">Uma oferta a cada</span>${opc('intervaloMin', [[0, 'Na hora'], [1, '1 min'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 h']], f.intervaloMin)}
+    <span class="lbl">Descartar se esperar mais de</span>${opc('maxEsperaMin', [[0, 'Sem limite'], [60, '1 h'], [120, '2 h'], [240, '4 h']], f.maxEsperaMin || 0)}
+    <div class="esp-2"><div class="field"><label for="esp-ini">Das</label><input class="in" id="esp-ini" data-i="esp-inicio" type="time" value="${esc(f.inicio)}"></div>
+      <div class="field"><label for="esp-fim">Até</label><input class="in" id="esp-fim" data-i="esp-fim" type="time" value="${esc(f.fim)}"></div></div>
+    <p class="hint" id="esp-hora">${textoHorario(f)}</p>
+    <div class="chips" role="group" aria-label="Dias">${DIAS.map((d, i) => `<button class="chip" data-a="esp-dia" data-n="${i}" aria-pressed="${(f.dias || []).includes(i)}">${d}</button>`).join('')}</div>`;
+  return `<div class="field"><label for="esp-nome">Nome da fila</label><input class="in" id="esp-nome" data-i="esp-nome" value="${esc(f.nome)}" autocomplete="off"></div>
+    <label class="sw card"><span><span class="lbl">Com a foto do produto</span><span class="hint" style="display:block">A foto vai em cima, com o texto embaixo. Desligado, vai a prévia do link.</span></span><input type="checkbox" data-i="esp-comImagem" ${f.comImagem !== false ? 'checked' : ''}></label>
+    <label class="sw card"><span><span class="lbl">Espelhar lista de cupons</span><span class="hint" style="display:block">Sai na hora, com o Template de Cupom. A mesma lista não repete em 12 h.</span></span><input type="checkbox" data-i="esp-cupons" ${f.cupons !== false ? 'checked' : ''}></label>
+    <p class="hint">O texto é sempre o seu Template de Oferta. O mesmo produto não sai duas vezes em 12 h.</p>`;
+}
+function telaFilaEsp() {
+  const f = S.esp.rasc, sec = S.esp.secao || null, web = sec || 'filtro', ligada = f.ativa !== false;
   return `<div class="stack espelho esp-form">
-    <div class="row" style="justify-content:flex-start"><button class="btn link" data-a="esp-cancela" aria-label="Voltar sem salvar" style="margin-left:-10px">${ico('voltar', 24)}</button><h1>${esc(f.nome || 'Fila')}</h1></div>
-    <div class="field"><label for="esp-nome">Nome da fila</label><input class="in" id="esp-nome" data-i="esp-nome" value="${esc(f.nome)}" autocomplete="off"></div>
-    <label class="sw card"><span><span class="lbl">Fila ligada</span><span class="hint" style="display:block">Desligada, ela não copia nada.</span></span><input type="checkbox" data-i="esp-ativa" ${f.ativa !== false ? 'checked' : ''}></label>
-    <section class="stack tight"><h2>Tipo de clone</h2>
-      <div class="seg" role="group" aria-label="Tipo de clone"><button data-a="esp-opc" data-n="tipo:bloqueio" aria-pressed="${!chave}">Tudo, menos bloqueadas</button><button data-a="esp-opc" data-n="tipo:chave" aria-pressed="${chave}">Só com palavra-chave</button></div>
-      ${chave ? `<div class="field"><label for="esp-chaves">Palavras-chave</label><textarea class="in" id="esp-chaves" data-i="esp-chaves" rows="2" placeholder="Ex.: Bambu, bico, PETG">${esc((f.chaves || []).join(', '))}</textarea>
-        <p class="hint">Só clona a oferta que tiver pelo menos uma delas, na mensagem ou no nome do produto. Maiúscula, minúscula e acento não importam.</p></div>` : ''}
-      ${chave ? '' : `<div class="field"><label for="esp-bloq">Palavras bloqueadas</label><textarea class="in" id="esp-bloq" data-i="esp-bloq" rows="4" placeholder="Ex.: usado, 120v">${esc((f.bloqueadas || []).join(', '))}</textarea>
-        <p class="hint">Separe por vírgula. Oferta com qualquer uma delas não sai.</p></div>`}
-    </section>
-    <section class="stack tight"><h2>Copia de</h2><div class="card grupos">${gruposEsp('origens', f.origens || [])}</div></section>
-    <section class="stack tight"><h2>Envia para</h2><div class="card grupos">${gruposEsp('destinos', f.destinos || [])}</div></section>
-    <section class="stack tight"><h2>Ritmo</h2>
-      <span class="lbl">Uma oferta a cada</span>${opc('intervaloMin', [[0, 'Na hora'], [1, '1 min'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 h']], f.intervaloMin)}
-      <span class="lbl">Descartar se esperar mais de</span>${opc('maxEsperaMin', [[0, 'Sem limite'], [60, '1 h'], [120, '2 h'], [240, '4 h']], f.maxEsperaMin || 0)}
-      <div class="esp-2"><div class="field"><label for="esp-ini">Das</label><input class="in" id="esp-ini" data-i="esp-inicio" type="time" value="${esc(f.inicio)}"></div>
-        <div class="field"><label for="esp-fim">Até</label><input class="in" id="esp-fim" data-i="esp-fim" type="time" value="${esc(f.fim)}"></div></div>
-      <p class="hint" id="esp-hora">${textoHorario(f)}</p>
-      <div class="chips" role="group" aria-label="Dias">${DIAS.map((d, i) => `<button class="chip" data-a="esp-dia" data-n="${i}" aria-pressed="${(f.dias || []).includes(i)}">${d}</button>`).join('')}</div>
-    </section>
-    <section class="stack tight"><h2>Como sai</h2>
-      <label class="sw card"><span><span class="lbl">Com a foto do produto</span><span class="hint" style="display:block">A foto vai em cima, com o texto embaixo. Desligado, vai a prévia do link.</span></span><input type="checkbox" data-i="esp-comImagem" ${f.comImagem !== false ? 'checked' : ''}></label>
-      <label class="sw card"><span><span class="lbl">Espelhar lista de cupons</span><span class="hint" style="display:block">Sai na hora, com o Template de Cupom. A mesma lista não repete em 12 h.</span></span><input type="checkbox" data-i="esp-cupons" ${f.cupons !== false ? 'checked' : ''}></label>
-      <p class="hint">O texto é sempre o seu Template de Oferta. O mesmo produto não sai duas vezes em 12 h.</p>
-    </section>
+    <div class="row fx-hd"><button class="btn link" data-a="esp-cancela" aria-label="Voltar sem salvar" style="margin-left:-10px">${ico('voltar', 24)}</button><h1>${esc(f.nome || 'Fila nova')}</h1>
+      <button class="fx-sw" role="switch" aria-checked="${ligada}" data-a="esp-liga-fila" aria-label="Fila ligada"><span class="hint so-web">${ligada ? 'Fila ligada' : 'Fila desligada'}</span><span class="esw"></span></button></div>
+    ${ligada ? '' : '<p class="hint fx-off">Desligada, ela não copia nada.</p>'}
+    <div class="fx">
+      <nav class="fx-nav card" aria-label="Partes da fila">${SECOES_FILA.map(([k, i, , curto]) => `<button data-a="esp-secao" data-n="${k}" ${web === k ? 'aria-current="true"' : ''}><span aria-hidden="true">${i}</span>${curto}</button>`).join('')}</nav>
+      <div class="fx-blocos">${SECOES_FILA.map(([k, i, tit]) => `<section class="fx-b${sec === k ? ' on' : ''}${web === k ? ' dk' : ''}">
+        <button class="fx-bh" data-a="esp-secao" data-n="${k}" aria-expanded="${sec === k}"><span class="fx-bi" aria-hidden="true">${i}</span><span class="fx-bt"><b>${tit}</b><span id="res-${k}">${esc(resumoSecao(k, f))}</span></span><span class="fx-ar" aria-hidden="true">›</span></button>
+        <div class="fx-bb stack tight">${corpoSecao(k, f)}</div></section>`).join('')}</div>
+    </div>
     <p class="erro" id="erro-esp" role="alert" ${S.esp.erro ? '' : 'hidden'}>${esc(S.esp.erro)}</p>
-    <div class="esp-pe"><button class="btn pri block" data-a="esp-salva" ${S.esp.salvando ? 'disabled' : ''}>${S.esp.salvando ? 'Salvando…' : 'Salvar fila'}</button>
-      ${S.esp.edita >= 0 ? (S.esp.confirmaApagar ? '<button class="btn block" data-a="esp-apaga" style="border-color:var(--warn);color:var(--warn)">Toque de novo para apagar a fila</button>' : '<button class="btn link block" data-a="esp-apaga" style="color:var(--warn)">Apagar fila</button>') : ''}</div>
+    <div class="esp-pe"><button class="btn pri block" data-a="esp-salva" ${S.esp.salvando ? 'disabled' : ''}>${S.esp.salvando ? 'Salvando…' : 'Salvar fila'}</button></div>
+      ${S.esp.edita >= 0 ? (S.esp.confirmaApagar ? '<button class="btn block" data-a="esp-apaga" style="border-color:var(--warn);color:var(--warn)">Toque de novo para apagar a fila</button>' : '<button class="btn link block" data-a="esp-apaga" style="color:var(--warn)">Apagar fila</button>') : ''}
   </div>`;
 }
 function validaFila(f) {
@@ -2061,6 +2107,16 @@ function refazFilaEsp() {
   render();
   window.scrollTo(0, y); const m2 = $('.main'); if (m2) m2.scrollTop = t;
 }
+/* passa o que foi escrito no campo "+ palavra" para a lista (Enter, vírgula ou ao salvar) */
+function poePalavras(el) {
+  const f = S.esp.rasc; if (!f) return;
+  const ins = el ? [el] : [...document.querySelectorAll('.pal-in')]; let mudou = false;
+  ins.forEach(i => { const ps = palavrasDe(i.value); if (!ps.length) return;
+    const k = i.dataset.i === 'esp-poe-chaves' ? 'chaves' : 'bloqueadas', ja = (f[k] || []).map(x => x.toLowerCase());
+    f[k] = [...(f[k] || []), ...ps.filter(p => !ja.includes(p.toLowerCase()))]; i.value = ''; mudou = true; });
+  if (mudou && el) { refazFilaEsp(); const n = document.querySelector(`[data-i="${el.dataset.i}"]`); if (n) n.focus(); }
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('pal-in')) { e.preventDefault(); poePalavras(e.target); } });
 const palavrasDe = v => [...new Set(String(v).split(/[,\n]/).map(p => p.trim()).filter(Boolean))];
 
 function render() {
@@ -2121,14 +2177,18 @@ const A = {
     await pedeAoEspelho('postar-agora', { id: n });
     for (const ms of [8000, 16000, 30000]) setTimeout(async () => { await carregaEspelho().catch(() => {}); if (S.view === 'espelho' && S.esp.edita === null && !S.esp.aberto) poe('#esp-lista', listaEspelho()); }, ms);
   },
-  'esp-nova'() { S.esp.edita = -1; S.esp.rasc = FILA_NOVA(); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
-  'esp-edita'(n) { S.esp.edita = +n; S.esp.rasc = JSON.parse(JSON.stringify({ ...FILA_NOVA(), ...S.esp.conf.filas[+n] })); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
+  'esp-nova'() { S.esp.edita = -1; S.esp.secao = null; S.esp.rasc = FILA_NOVA(); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
+  'esp-edita'(n) { S.esp.edita = +n; S.esp.secao = null; S.esp.rasc = JSON.parse(JSON.stringify({ ...FILA_NOVA(), ...S.esp.conf.filas[+n] })); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
   'esp-cancela'() { S.esp.edita = null; S.esp.rasc = null; S.esp.confirmaApagar = false; render(); topo(); },
   'esp-opc'(n) { const [k, v] = n.split(':'); S.esp.rasc[k] = k === 'tipo' ? v : +v; refazFilaEsp(); },
+  'esp-secao'(n) { const web = matchMedia('(min-width:960px)').matches; S.esp.secao = !web && S.esp.secao === n ? null : n; refazFilaEsp(); },
+  'esp-liga-fila'() { S.esp.rasc.ativa = S.esp.rasc.ativa === false; refazFilaEsp(); },
+  'esp-tira'(n) { const [c, i] = n.split(':'), k = c === 'chaves' ? 'chaves' : 'bloqueadas'; S.esp.rasc[k] = (S.esp.rasc[k] || []).filter((_, j) => j !== +i); refazFilaEsp(); },
   'esp-dia'(n) { const f = S.esp.rasc, d = +n; f.dias = (f.dias || []).includes(d) ? f.dias.filter(x => x !== d) : [...(f.dias || []), d].sort(); refazFilaEsp(); },
   async 'esp-salva'() {
-    const f = S.esp.rasc, e = validaFila(f);
-    S.esp.erro = e; if (e) return erro('#erro-esp', e);
+    const f = S.esp.rasc; poePalavras();
+    const e = validaFila(f);
+    S.esp.erro = e; if (e) { const k = /palavra-chave/.test(e) ? 'filtro' : /grupo/.test(e) ? 'grupos' : /dia/.test(e) ? 'ritmo' : /nome/.test(e) ? 'visual' : S.esp.secao; S.esp.secao = k; refazFilaEsp(); return; }
     const filas = [...(S.esp.conf.filas || [])];
     if (S.esp.edita >= 0) filas[S.esp.edita] = f; else filas.push(f);
     f.precoMin = null; f.precoMax = null;
@@ -2827,11 +2887,10 @@ document.addEventListener('input', e => {
     const f = S.esp.rasc, c = k.slice(4);
     if (c === 'link-cupons') { clearTimeout(tLinkEsp); tLinkEsp = setTimeout(() => { if (!v.trim() || ML.test(v.trim())) salvaEspelho({ ...S.esp.conf, linkCupons: v.trim() }); else toast('Esse link não parece do Mercado Livre.'); }, 900); }
     else if (!f) return;
-    else if (c === 'nome' || c === 'inicio' || c === 'fim') { f[c] = v; if (c !== 'nome') poe('#esp-hora', textoHorario(f)); }
-    else if (c === 'ativa' || c === 'comImagem' || c === 'cupons') f[c] = e.target.checked;
-    else if (c === 'chaves') f.chaves = palavrasDe(v);
-    else if (c === 'bloq') f.bloqueadas = palavrasDe(v);
-    else if (c === 'origens' || c === 'destinos') { const j = e.target.dataset.n; f[c] = (f[c] || []).filter(x => x !== j).concat(e.target.checked ? [j] : []); }
+    else if (c === 'nome' || c === 'inicio' || c === 'fim') { f[c] = v; if (c !== 'nome') { poe('#esp-hora', textoHorario(f)); poe('#res-ritmo', esc(resumoSecao('ritmo', f))); } }
+    else if (c === 'comImagem' || c === 'cupons') { f[c] = e.target.checked; poe('#res-visual', esc(resumoSecao('visual', f))); }
+    else if (c === 'poe-chaves' || c === 'poe-bloq') { if (/[,;\n]/.test(v)) poePalavras(e.target); }
+    else if (c === 'origens' || c === 'destinos') { const j = e.target.dataset.n; f[c] = (f[c] || []).filter(x => x !== j).concat(e.target.checked ? [j] : []); refazFilaEsp(); }
     if (S.esp.erro) { S.esp.erro = ''; erro('#erro-esp', ''); }
   }
   else if (k === 'busca') { S.busca = v; poe('#hist-lista', listaHistorico()); }
