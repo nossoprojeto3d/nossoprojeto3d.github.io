@@ -48,7 +48,7 @@ test('acha o produto em destaque na vitrine de outro afiliado', () => {
   assert.equal(p.id, 'MLB74331719');
   assert.equal(p.titulo, 'Filamento Pla Impressão 3d High Speed 1kg Onyon3d 1.75mm Ful Vermelho');
   assert.equal(p.preco, 91.91);
-  assert.equal(p.foto, 'https://http2.mlstatic.com/D_Q_NP_697998-MLA112427993482_062026-R.webp');
+  assert.equal(p.foto, 'https://http2.mlstatic.com/D_NQ_NP_2X_697998-MLA112427993482_062026-F.webp');
   assert.equal(limpaProduto(p.url), 'https://www.mercadolivre.com.br/filamento-pla-impressao-3d-high-speed-1kg-onyon3d-175mm-ful-vermelho/p/MLB74331719');
   assert.deepEqual([p.antes, p.desconto, p.frete, p.nota, p.vendidos, p.loja, p.oficial], [135, 31, 'Frete grátis', '4.9', '1000', 'Yalo Embalagens', true]);
   const q = produtoDaVitrine(fx('meu'));

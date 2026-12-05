@@ -242,7 +242,10 @@ function previsao(fila) {
 
 /* ---------- envio ---------- */
 let enviando = false;
+/* foto do ML sempre no tamanho cheio (ofertas que já estavam na fila ainda vêm com a miniatura -R de 70 px) */
+const fotoGrande = url => url.replace(/\/D_(?:Q_|NQ_)?NP_(?:2X_)?(\d+-[A-Z]{3}\d+_\d+)-[A-Z]\.(?:webp|jpe?g|png)$/i, '/D_NQ_NP_2X_$1-F.webp');
 async function imagem(url) {
+  if (!url.startsWith('arquivo:')) url = fotoGrande(url);
   const bruta = url.startsWith('arquivo:') ? readFileSync(url.slice(8))
     : Buffer.from(await (await fetch(url, { signal: AbortSignal.timeout(15000) })).arrayBuffer());
   if (url.startsWith('arquivo:')) return sharp(bruta).jpeg({ quality: 88 }).toBuffer();

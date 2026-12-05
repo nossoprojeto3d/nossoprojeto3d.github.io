@@ -25,7 +25,8 @@ export function produtoDireto(urlFinal) {
 }
 
 const desescapa = s => s.replace(/\\u002F/g, '/').replace(/\\"/g, '"');
-const foto = id => id ? `https://http2.mlstatic.com/D_Q_NP_${id}-R.webp` : '';
+/* foto em tamanho cheio (~1000 px); o final -R da vitrine é só uma miniatura de 70 px */
+const foto = id => id ? `https://http2.mlstatic.com/D_NQ_NP_2X_${id}-F.webp` : '';
 
 /* o produto em destaque na vitrine: o id vem no evento da página e os dados no cartão (polycard) dele */
 export function produtoDaVitrine(html) {
