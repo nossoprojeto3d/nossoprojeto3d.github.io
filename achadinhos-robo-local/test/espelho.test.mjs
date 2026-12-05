@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import * as R from '../espelho/regras.mjs';
 import { carregaPagina } from '../espelho/pagina.mjs';
 import { classifica, montaOferta, montaCupom, viraCupom } from '../espelho/montagem.mjs';
+import { comMarca } from '../espelho/marca.mjs';
+import sharp from 'sharp';
 
 const P = carregaPagina(fileURLToPath(new URL('../../public/achadinhos/index.html', import.meta.url)));
 /* 5/12/2026 é sábado; horários em Brasília (UTC-3) */
@@ -27,11 +29,11 @@ test('tipo bloqueio: passa tudo menos as bloqueadas', () => {
   assert.deepEqual(R.passaPalavras(f, 'Mesa CREALITY'), { ok: false, motivo: 'palavra bloqueada "Creality"' });
 });
 
-test('tipo palavra-chave: só passa com a palavra, e bloqueada ainda vale', () => {
+test('tipo palavra-chave: só passa com a palavra, e as bloqueadas não valem', () => {
   const f = { tipo: 'chave', chaves: ['Bambu'], bloqueadas: ['usado'] };
   assert.equal(R.passaPalavras(f, 'Bico BAMBU lab').ok, true);
   assert.equal(R.passaPalavras(f, 'Bico genérico').motivo, 'sem a palavra-chave');
-  assert.equal(R.passaPalavras(f, 'Bambu usado').ok, false);
+  assert.equal(R.passaPalavras(f, 'Bambu usado').ok, true);
   assert.equal(R.passaPalavras({ tipo: 'chave', chaves: [] }, 'Bambu').motivo, 'sem palavra-chave escolhida');
 });
 
@@ -91,4 +93,11 @@ test('lista de cupons usa o Template de Cupom e o nosso link fixo', () => {
   assert.equal(c.mensagens[0].texto, 'MAKER10: 10% OFF acima de R$ 99\nFRETE20: R$ 20 OFF\n' + P.LINK_FIXO_PADRAO);
   assert.deepEqual([...c.codigos], ['MAKER10', 'FRETE20']);
   assert.equal(c.mensagens.length, 3);
+});
+
+test('foto do produto ganha a faixa Nosso Projeto 3D em cima', async () => {
+  const foto = await sharp({ create: { width: 500, height: 500, channels: 3, background: '#3a7bd5' } }).jpeg().toBuffer();
+  const m = await sharp(await comMarca(foto)).metadata();
+  assert.equal(m.width, 1000);
+  assert.equal(m.height, 150 + 1000);
 });

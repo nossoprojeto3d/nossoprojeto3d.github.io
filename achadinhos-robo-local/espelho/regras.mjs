@@ -24,13 +24,15 @@ export function achaPalavra(texto, palavras) {
 /* decide se a oferta passa pelas palavras da fila.
    tipo 'bloqueio': passa tudo, menos o que tem palavra bloqueada.
    tipo 'chave': só passa o que tem uma das palavras-chave (e as bloqueadas continuam valendo). */
+/* tipo 'bloqueio': passa tudo menos as bloqueadas; tipo 'chave': só com a palavra-chave (as bloqueadas não valem) */
 export function passaPalavras(fila, texto) {
-  const b = achaPalavra(texto, fila.bloqueadas);
-  if (b) return { ok: false, motivo: `palavra bloqueada "${b}"` };
   if (fila.tipo === 'chave') {
     if (!listaDePalavras(fila.chaves).length) return { ok: false, motivo: 'sem palavra-chave escolhida' };
     if (!achaPalavra(texto, fila.chaves)) return { ok: false, motivo: 'sem a palavra-chave' };
+    return { ok: true };
   }
+  const b = achaPalavra(texto, fila.bloqueadas);
+  if (b) return { ok: false, motivo: `palavra bloqueada "${b}"` };
   return { ok: true };
 }
 

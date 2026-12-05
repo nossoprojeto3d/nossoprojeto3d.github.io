@@ -1924,6 +1924,15 @@ function telaEspelhoConfig() {
     </section>
   </div>`;
 }
+const hm = v => { const [h, m] = String(v || '00:00').split(':').map(Number); return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`; };
+/* deixa claro que "08:00 até 02:00" vai até as 2h da madrugada do dia seguinte */
+function textoHorario(f) {
+  const ini = f.inicio || '00:00', fim = f.fim || '00:00';
+  if (ini === fim) return 'O dia inteiro, sem parar.';
+  const h = +fim.split(':')[0];
+  const parte = h < 6 ? ' da madrugada' : h < 12 ? ' da manhã' : h < 18 ? ' da tarde' : ' da noite';
+  return `Envia das ${hm(ini)} até as ${hm(fim)}${parte}${fim < ini ? ' do dia seguinte' : ''}.`;
+}
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 function gruposEsp(campo, sel) {
   const gs = ((S.esp.estado && S.esp.estado.grupos) || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -1943,8 +1952,8 @@ function telaFilaEsp() {
       <div class="seg" role="group" aria-label="Tipo de clone"><button data-a="esp-opc" data-n="tipo:bloqueio" aria-pressed="${!chave}">Tudo, menos bloqueadas</button><button data-a="esp-opc" data-n="tipo:chave" aria-pressed="${chave}">Só com palavra-chave</button></div>
       ${chave ? `<div class="field"><label for="esp-chaves">Palavras-chave</label><textarea class="in" id="esp-chaves" data-i="esp-chaves" rows="2" placeholder="Ex.: Bambu, bico, PETG">${esc((f.chaves || []).join(', '))}</textarea>
         <p class="hint">Só clona a oferta que tiver pelo menos uma delas, na mensagem ou no nome do produto. Maiúscula, minúscula e acento não importam.</p></div>` : ''}
-      <div class="field"><label for="esp-bloq">Palavras bloqueadas</label><textarea class="in" id="esp-bloq" data-i="esp-bloq" rows="4" placeholder="Ex.: usado, 120v">${esc((f.bloqueadas || []).join(', '))}</textarea>
-        <p class="hint">Separe por vírgula. Oferta com qualquer uma delas não sai${chave ? ', mesmo com a palavra-chave' : ''}.</p></div>
+      ${chave ? '' : `<div class="field"><label for="esp-bloq">Palavras bloqueadas</label><textarea class="in" id="esp-bloq" data-i="esp-bloq" rows="4" placeholder="Ex.: usado, 120v">${esc((f.bloqueadas || []).join(', '))}</textarea>
+        <p class="hint">Separe por vírgula. Oferta com qualquer uma delas não sai.</p></div>`}
     </section>
     <section class="stack tight"><h2>Copia de</h2><div class="card grupos">${gruposEsp('origens', f.origens || [])}</div></section>
     <section class="stack tight"><h2>Envia para</h2><div class="card grupos">${gruposEsp('destinos', f.destinos || [])}</div></section>
@@ -1953,12 +1962,8 @@ function telaFilaEsp() {
       <span class="lbl">Descartar se esperar mais de</span>${opc('maxEsperaMin', [[0, 'Sem limite'], [60, '1 h'], [120, '2 h'], [240, '4 h']], f.maxEsperaMin || 0)}
       <div class="esp-2"><div class="field"><label for="esp-ini">Das</label><input class="in" id="esp-ini" data-i="esp-inicio" type="time" value="${esc(f.inicio)}"></div>
         <div class="field"><label for="esp-fim">Até</label><input class="in" id="esp-fim" data-i="esp-fim" type="time" value="${esc(f.fim)}"></div></div>
-      <p class="hint">Pode passar da meia-noite (08:00 até 02:00).</p>
+      <p class="hint" id="esp-hora">${textoHorario(f)}</p>
       <div class="chips" role="group" aria-label="Dias">${DIAS.map((d, i) => `<button class="chip" data-a="esp-dia" data-n="${i}" aria-pressed="${(f.dias || []).includes(i)}">${d}</button>`).join('')}</div>
-    </section>
-    <section class="stack tight"><h2>Preço</h2>
-      <div class="esp-2"><div class="field"><label for="esp-min">Mínimo (R$)</label><input class="in" id="esp-min" data-i="esp-precoMin" inputmode="decimal" value="${f.precoMin ?? ''}" placeholder="Sem mínimo"></div>
-        <div class="field"><label for="esp-max">Máximo (R$)</label><input class="in" id="esp-max" data-i="esp-precoMax" inputmode="decimal" value="${f.precoMax ?? ''}" placeholder="Sem máximo"></div></div>
     </section>
     <section class="stack tight"><h2>Como sai</h2>
       <label class="sw card"><span><span class="lbl">Com a foto do produto</span><span class="hint" style="display:block">A foto vai em cima, com o texto embaixo. Desligado, vai a prévia do link.</span></span><input type="checkbox" data-i="esp-comImagem" ${f.comImagem !== false ? 'checked' : ''}></label>
@@ -1977,8 +1982,13 @@ function validaFila(f) {
   if ((f.origens || []).some(j => (f.destinos || []).includes(j))) return 'Um grupo não pode ser origem e destino da mesma fila.';
   if (f.tipo === 'chave' && !(f.chaves || []).length) return 'Escreva pelo menos uma palavra-chave.';
   if (!(f.dias || []).length) return 'Escolha pelo menos um dia.';
-  if (f.precoMin && f.precoMax && f.precoMin > f.precoMax) return 'O preço mínimo está maior que o máximo.';
   return '';
+}
+/* redesenha o formulário da fila sem voltar ao topo (no celular rola a página; no computador, o .main) */
+function refazFilaEsp() {
+  const y = window.scrollY, m = $('.main'), t = m ? m.scrollTop : 0;
+  render();
+  window.scrollTo(0, y); const m2 = $('.main'); if (m2) m2.scrollTop = t;
 }
 const palavrasDe = v => [...new Set(String(v).split(/[,\n]/).map(p => p.trim()).filter(Boolean))];
 const precoDe = v => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
@@ -2034,20 +2044,21 @@ const A = {
   'esp-nova'() { S.esp.edita = -1; S.esp.rasc = FILA_NOVA(); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
   'esp-edita'(n) { S.esp.edita = +n; S.esp.rasc = JSON.parse(JSON.stringify({ ...FILA_NOVA(), ...S.esp.conf.filas[+n] })); S.esp.erro = ''; S.esp.confirmaApagar = false; render(); topo(); },
   'esp-cancela'() { S.esp.edita = null; S.esp.rasc = null; S.esp.confirmaApagar = false; render(); topo(); },
-  'esp-opc'(n) { const [k, v] = n.split(':'); S.esp.rasc[k] = k === 'tipo' ? v : +v; render(); },
-  'esp-dia'(n) { const f = S.esp.rasc, d = +n; f.dias = (f.dias || []).includes(d) ? f.dias.filter(x => x !== d) : [...(f.dias || []), d].sort(); render(); },
+  'esp-opc'(n) { const [k, v] = n.split(':'); S.esp.rasc[k] = k === 'tipo' ? v : +v; refazFilaEsp(); },
+  'esp-dia'(n) { const f = S.esp.rasc, d = +n; f.dias = (f.dias || []).includes(d) ? f.dias.filter(x => x !== d) : [...(f.dias || []), d].sort(); refazFilaEsp(); },
   async 'esp-salva'() {
     const f = S.esp.rasc, e = validaFila(f);
     S.esp.erro = e; if (e) return erro('#erro-esp', e);
     const filas = [...(S.esp.conf.filas || [])];
     if (S.esp.edita >= 0) filas[S.esp.edita] = f; else filas.push(f);
-    S.esp.salvando = true; render();
+    f.precoMin = null; f.precoMax = null;
+    S.esp.salvando = true; refazFilaEsp();
     const ok = await salvaEspelho({ ...S.esp.conf, filas });
     if (ok) { S.esp.edita = null; S.esp.rasc = null; toast('Fila salva. O robô passa a usar em até 10 segundos.'); }
     render(); topo();
   },
   async 'esp-apaga'() {
-    if (!S.esp.confirmaApagar) { S.esp.confirmaApagar = true; render(); return; }
+    if (!S.esp.confirmaApagar) { S.esp.confirmaApagar = true; refazFilaEsp(); return; }
     const filas = (S.esp.conf.filas || []).filter((_, i) => i !== S.esp.edita);
     if (await salvaEspelho({ ...S.esp.conf, filas })) { S.esp.edita = null; S.esp.rasc = null; toast('Fila apagada.'); }
     S.esp.confirmaApagar = false; render(); topo();
@@ -2736,7 +2747,7 @@ document.addEventListener('input', e => {
     const f = S.esp.rasc, c = k.slice(4);
     if (c === 'link-cupons') { clearTimeout(tLinkEsp); tLinkEsp = setTimeout(() => { if (!v.trim() || ML.test(v.trim())) salvaEspelho({ ...S.esp.conf, linkCupons: v.trim() }); else toast('Esse link não parece do Mercado Livre.'); }, 900); }
     else if (!f) return;
-    else if (c === 'nome' || c === 'inicio' || c === 'fim') f[c] = v;
+    else if (c === 'nome' || c === 'inicio' || c === 'fim') { f[c] = v; if (c !== 'nome') poe('#esp-hora', textoHorario(f)); }
     else if (c === 'ativa' || c === 'comImagem' || c === 'cupons') f[c] = e.target.checked;
     else if (c === 'chaves') f.chaves = palavrasDe(v);
     else if (c === 'bloq') f.bloqueadas = palavrasDe(v);

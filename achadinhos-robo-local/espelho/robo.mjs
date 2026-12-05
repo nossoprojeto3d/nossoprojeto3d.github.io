@@ -16,6 +16,7 @@ import sharp from 'sharp';
 import { criaConexao } from '../whatsapp.mjs';
 import { traduzErroRobo, criaRobo } from '../nucleo.mjs';
 import { paginaViva } from './pagina.mjs';
+import { comMarca } from './marca.mjs';
 import { classifica, viraCupom, montaOferta, montaCupom } from './montagem.mjs';
 import * as R from './regras.mjs';
 
@@ -131,7 +132,7 @@ async function processa(fila, m, id) {
   item.tipo = cls.tipo; item.titulo = P.ler(m.texto).produto || 'Mensagem do grupo';
   if (!R.dentroDoHorario(fila, agora)) return barra('fora do horário da fila');
   /* aqui só as bloqueadas: a palavra-chave pode estar só no nome do produto do ML, conferido depois */
-  const bloq = R.passaPalavras({ ...fila, tipo: 'bloqueio' }, m.texto);
+  const bloq = fila.tipo === 'chave' ? { ok: true } : R.passaPalavras(fila, m.texto);
   if (!bloq.ok) return barra(bloq.motivo);
 
   let conv = null;
@@ -185,7 +186,9 @@ let enviando = false;
 async function imagem(url) {
   const bruta = url.startsWith('arquivo:') ? readFileSync(url.slice(8))
     : Buffer.from(await (await fetch(url, { signal: AbortSignal.timeout(15000) })).arrayBuffer());
-  return sharp(bruta).jpeg({ quality: 88 }).toBuffer();
+  if (url.startsWith('arquivo:')) return sharp(bruta).jpeg({ quality: 88 }).toBuffer();
+  /* foto do produto: com a faixa "Nosso Projeto 3D" em cima; se a faixa falhar, vai a foto pura */
+  try { return await comMarca(bruta); } catch (e) { log('faixa da foto falhou:', e.message); return sharp(bruta).jpeg({ quality: 88 }).toBuffer(); }
 }
 async function envia(fila, item) {
   const agora = Date.now();
