@@ -1227,7 +1227,8 @@ function aplicaModelo(modelo, v) {
     if (vazio(l) || (tinha && !l.trim())) continue;
     linhas.push(l.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m).replace(/[ \t]+$/, ''));
   }
-  return linhas.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  /* Template com "R$ {preco}": o campo já traz o R$, então não repete */
+  return linhas.join('\n').replace(/R\$\s*R\$/g, 'R$').replace(/\n{3,}/g, '\n\n').trim();
 }
 const desconhecidos = (modelo, tipo) => [...new Set([...modelo.matchAll(/\{([^{}\s]{1,30})\}/g)].map(m => m[1]).filter(k => !CAMPOS[tipo].some(c => c[0] === k)))];
 function textoOferta() { return aplicaModelo(modeloAtual('oferta'), camposOferta()); }

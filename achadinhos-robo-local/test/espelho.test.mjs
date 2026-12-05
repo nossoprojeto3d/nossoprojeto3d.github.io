@@ -125,3 +125,8 @@ test('preço De só aparece quando é maior que o Por', () => {
   const maior = montaOferta(P, 'Bico R$ 1.099,90 https://meli.la/X', { ...CONV, foto: '', antes: 1299.9 }, tpl);
   assert.equal(maior.mensagens[0].texto.replace(/\u00a0/g, ' '), 'De R$ 1.299,90 Por R$ 1.099,90');
 });
+
+test('Template com "R$ {preco}" não repete o R$', () => {
+  const o = montaOferta(P, 'Bico R$ 78,00 https://meli.la/X', { ...CONV, foto: '', antes: 78 }, '👀 De {de}\n✅ *Por R$ {preco}*');
+  assert.equal(o.mensagens[0].texto.replace(/\u00a0/g, ' '), '✅ *Por R$ 78,00*');
+});
