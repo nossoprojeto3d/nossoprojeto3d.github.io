@@ -330,6 +330,15 @@ async function atendePedido() {
   if (pedido.acao === 'qr' && conexao.estado() !== 'conectado') { await conexao.liga().catch(e => log('não liguei:', e.message)); }
   if (pedido.acao === 'sair') { await conexao.sai(); grupos = []; }
   if (pedido.acao === 'grupos') await atualizaGrupos();
+  /* reenviar um post pronto pela fila (mesmo caminho do espelho: faixa na foto, grupos de destino da fila) */
+  if (pedido.acao === 'reenviar' && pedido.item && Array.isArray(pedido.item.mensagens)) {
+    const fs = filas(), fila = fs.find(f => (f.id || f.nome) === pedido.item.fila) || fs[0];
+    if (fila) {
+      const id = 'reenvio:' + Date.now();
+      await envia(fila, { id, chave: id, fila: fila.id || fila.nome, filaNome: fila.nome, origemNome: 'reenvio pelo app', chegou: Date.now(),
+        situacao: 'fila', tipo: 'oferta', titulo: pedido.item.titulo, preco: pedido.item.preco, mensagens: pedido.item.mensagens });
+    }
+  }
   if (pedido.acao === 'teste-avisos') {
     const h = hora(Date.now()), antes = hora(Date.now() - 47 * 60e3);
     await avisa('teste', [
