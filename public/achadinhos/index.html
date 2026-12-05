@@ -376,7 +376,7 @@ details.hint summary{cursor:pointer;min-height:32px;display:flex;align-items:cen
 .aj-col{gap:12px}.ajustes{display:flex;flex-direction:column;gap:20px}
 .aj-cab{display:flex;align-items:center;gap:12px}.aj-cab h2{flex:1;min-width:0;font-size:19px}
 .aj-lg{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;line-height:1;flex:none}
-.aj-lg.ml{background:#FFE600;color:#2D3277}.aj-lg.wa{background:#DCF8C6;font-size:18px}
+.aj-lg.ml{background:#FFE600;color:#2D3277}.aj-lg.av{background:#FFF3C4;font-size:18px}.aj-lg.wa{background:#DCF8C6;font-size:18px}
 .aj-pil{font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px;white-space:nowrap;background:var(--bg2);color:var(--muted)}
 .aj-pil.ok{background:#E3F5EA;color:var(--ok)}.aj-pil.warn{background:#FBE9DD;color:var(--warn)}
 .sw input:checked{background:var(--destaque);border-color:var(--destaque)} .sw input:checked::after{transform:translateX(20px);background:#fff}
@@ -551,6 +551,7 @@ span.chip:hover{border-color:var(--line);color:inherit}
   .passo-tit.so-web{display:flex}
   .estreito{max-width:620px}
   .ajustes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+  .ajustes .aj-pref{min-height:80px}
   .main > .ajustes,.main > #aj-hero,.main > .top:has(+ #aj-hero){width:100%;max-width:880px;margin-inline:auto}
   .main{padding:28px 40px 0}
   h1{font-size:34px;font-weight:700}
@@ -1846,9 +1847,10 @@ function telaAjustes() {
     </div>
     <div class="stack aj-col">
       <span class="aj-lb">Preferências</span>
-      <label class="sw card"><span><span class="lbl">Avisar produto repetido</span><span class="hint" style="display:block">Quando o produto já foi enviado hoje</span></span><input type="checkbox" data-i="avisar" ${S.avisarRepetido ? 'checked' : ''}></label>
-      <span class="aj-lb">Conta</span>
-      <div class="card aj-conta"><span class="aj-av" aria-hidden="true">${esc(String(S.user || '?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><div class="lbl">${esc(S.user)}</div><div class="hint">${NUVEM ? 'Conta compartilhada entre vocês dois' : 'Versão de teste: nada fica salvo'}</div></div><div class="row">${botoesConta(true)}</div></div>
+      <section class="stack tight"><div class="aj-cab"><span class="aj-lg av" aria-hidden="true">🔔</span><h2>Avisos</h2></div>
+        <label class="sw card aj-pref"><span><span class="lbl">Avisar produto repetido</span><span class="hint" style="display:block">Quando o produto já foi enviado hoje</span></span><input type="checkbox" data-i="avisar" ${S.avisarRepetido ? 'checked' : ''}></label></section>
+      <div class="so-cel stack aj-col"><span class="aj-lb">Conta</span>
+      <div class="card aj-conta"><span class="aj-av" aria-hidden="true">${esc(String(S.user || '?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><div class="lbl">${esc(S.user)}</div><div class="hint">${NUVEM ? 'Conta compartilhada entre vocês dois' : 'Versão de teste: nada fica salvo'}</div></div><div class="row">${botoesConta(true)}</div></div></div>
     </div>
   </div>`;
 }

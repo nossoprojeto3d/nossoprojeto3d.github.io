@@ -135,7 +135,7 @@ Copia as ofertas de grupos de origem para o NOSSOS ACHADINHOS ✨, com o nosso T
 
 **Fila do Espelhar** (opção A, celular e computador): 4 blocos que abrem (O que copia, De onde → para onde, Ritmo, Nome e como sai), cada um com resumo; no computador os grupos de origem e destino ficam lado a lado. Palavras-chave e bloqueadas são etiquetas com ✕ (Enter ou vírgula adiciona; o que ficou escrito entra ao salvar). "Fila ligada" é o interruptor do topo; só o Salvar fica fixo embaixo. Erro ao salvar abre a parte do problema.
 
-**Tela Ajustes** (opção A, 5/12/2026, celular e computador): painel verde no topo (`heroAjustes`/`estadoAjustes`: Mercado Livre, bot e grupos do bot; laranja quando o ML falta ou vence em até 7 dias, ou o bot cai), depois Conexões (Mercado Livre e Bot, com selo Ativo/Online) e Preferências + Conta (à direita no computador). `poe` em `#bloco-ml`, `#bloco-robo` ou `#gr-conta` atualiza o painel e os selos.
+**Tela Ajustes** (opção A, 5/12/2026, celular e computador): painel verde no topo (`heroAjustes`/`estadoAjustes`: Mercado Livre, bot e grupos do bot; laranja quando o ML falta ou vence em até 7 dias, ou o bot cai), depois Conexões (Mercado Livre e Bot, com selo Ativo/Online) e Preferências (Avisos, alinhado com o Mercado Livre no computador); Conta (Trocar/Sair) só no celular, porque no computador fica no nome do menu. `poe` em `#bloco-ml`, `#bloco-robo` ou `#gr-conta` atualiza o painel e os selos.
 
 **Preço De**: só aparece no post se for maior que o Por (`precoDe` na página, usado também pelo robô).
 
