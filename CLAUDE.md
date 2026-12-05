@@ -129,7 +129,7 @@ Copia as ofertas de grupos de origem para o NOSSOS ACHADINHOS ✨, com o nosso T
 
 **Cupom**: código que é só uma palavra do nome do produto (marca em maiúscula, como VOOLT3D num filamento Voolt3D) não vira cupom (`codigosDaOferta` em `montagem.mjs`). **Foto**: o Worker devolve a foto cheia do ML (`D_NQ_NP_2X_…-F.webp`, ~1000 px), não a miniatura `-R` de 70 px. **Linha do tempo** guarda também a mensagem original do grupo de origem (coluna `original`), aberta em "Mensagem do grupo de origem".
 
-**Tela Espelhar** (layout C, 5/12/2026): "Próximas a sair" (fila, com a hora de saída na frente; tocar abre a prévia e o botão Postar agora, que pede confirmação e manda o pedido `postar-agora` com o id ao robô), "Já saíram" (últimas 24 h) e as que não passaram (barradas, descartadas, erros) escondidas atrás de "Ver N que não passaram".
+**Tela Espelhar** (opção A, 5/12/2026): cartão verde com interruptor (Ligado/Pausado) e interruptor "Modo teste" (= simular); "Próximas a sair" em cartões com foto (a próxima com borda amarela e a hora num selo; tocar abre a prévia e o botão Postar agora, que pede confirmação e manda o pedido `postar-agora` com o id ao robô), "Já saíram" (últimas 24 h) e as que não passaram (barradas, descartadas, erros) escondidas atrás de "Ver N que não passaram".
 
 **Preço De**: só aparece no post se for maior que o Por (`precoDe` na página, usado também pelo robô).
 

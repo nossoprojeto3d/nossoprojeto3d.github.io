@@ -69,11 +69,39 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 .esp-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
 .esp-ev + .esp-ev{border-top:1px solid var(--line)}
 .esp-vazio{margin:0 2px 6px}
+.esp-sw{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;padding:16px;border-radius:18px;cursor:pointer;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+.esp-sw.m-ligado{background:var(--verde);border-color:var(--verde);color:#fff}
+.esp-sw.m-simular{background:#1E5A50;border-color:#1E5A50;color:#fff}
+.esp-sw:focus-visible,.esp-teste:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.esp-sw-dot{flex:0 0 12px;height:12px;border-radius:50%;background:#A9B7B1}
+.m-ligado .esp-sw-dot{background:#5BE39C;box-shadow:0 0 0 6px rgba(91,227,156,.2)}
+.m-simular .esp-sw-dot{background:var(--accent);box-shadow:0 0 0 6px rgba(255,210,63,.2)}
+.esp-sw-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.esp-sw-t b{font-family:var(--disp);font-size:20px;line-height:1.15}.esp-sw-t span{font-size:13.5px;opacity:.8}
+.esw{flex:0 0 58px;height:34px;border-radius:20px;background:var(--line);position:relative;transition:background .2s}
+.esw::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+[aria-checked="true"] .esw{background:var(--accent)}[aria-checked="true"] .esw::after{transform:translateX(24px);background:var(--verde)}
+.esw.mini{flex-basis:44px;height:26px}.esw.mini::after{width:20px;height:20px;left:3px;top:3px}[aria-checked="true"] .esw.mini::after{transform:translateX(18px)}
+.esp-teste{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:10px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font-size:15px;cursor:pointer}
+.la{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.la-it{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.la-it.prim{border:2px solid var(--accent);box-shadow:0 6px 18px rgba(255,210,63,.22)}
+.la-it .esp-ev-bt{align-items:center;padding:10px;min-height:84px}
+.la-f{flex:0 0 64px;width:64px;height:64px;border-radius:12px;object-fit:contain;background:#F5F7F4}
+.la-f.vazia{display:grid;place-items:center;font-size:24px}
+.la-it .esp-tit{font-size:14.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.la-p{font-family:var(--disp);font-weight:700;font-size:16px;color:var(--verde)}
+.la-it .esp-s{font-size:13px}
+.chip-h{flex:0 0 auto;align-self:center;font-weight:700;font-size:13px;border-radius:99px;padding:4px 10px;background:var(--bg);color:var(--muted);font-variant-numeric:tabular-nums}
+.chip-h.on{background:var(--accent);color:var(--verde)}
+.la-it.s-enviada .chip-h{background:#E3F5EA;color:var(--ok)}
+.la-it.s-bloqueada,.la-it.s-descartada{opacity:.8}
+.la-it .esp-post,.la-it .esp-postar,.la-it .esp-orig{margin:0 12px 12px}
+.esp-gavetas{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.esp-gaveta{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:52px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;font-size:15px;font-weight:600;cursor:pointer}
+.esp-gaveta:focus-visible{outline:2px solid var(--destaque);outline-offset:2px}
 .esp-postar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 14px 14px 68px}
 .esp-postar .btn{min-height:44px}
 @media (max-width:520px){.esp-postar{margin-left:14px}.esp-postar .btn{flex:1 1 auto}}
-.esp-barradas{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-height:44px;padding:4px 2px;margin-top:6px;color:var(--muted);font-size:14.5px;font-weight:600;cursor:pointer}
-.esp-barradas:focus-visible{outline:2px solid var(--destaque);outline-offset:2px;border-radius:8px}
 .esp-ev-bt{all:unset;box-sizing:border-box;display:flex;gap:12px;width:100%;padding:12px 14px;cursor:pointer;min-height:56px}
 .esp-ev-bt:hover{background:var(--bg)}
 .esp-ev-bt:focus-visible{outline:2px solid var(--destaque);outline-offset:-2px}
@@ -1803,7 +1831,7 @@ const FILA_NOVA = () => ({
   bloqueadas: ['Masterprint', 'fremover', 'polimus', 'Econômico', 'Cadeira', 'fone', 'mouse', 'zentrys', 'X-full', 'Flashforge', 'Brasfila', 'Filazyx', 'Sol3d', 'Zimbo', 'GTMax3D', 'Creality', 'Roteador', 'Hexafil', 'Blackout', 'Printalot', 'Xiaozhuzi', 'Panchroma'],
   chaves: [], intervaloMin: 5, inicio: '08:00', fim: '02:00', dias: [0, 1, 2, 3, 4, 5, 6], maxEsperaMin: 60, precoMin: null, precoMax: null, cupons: true, comImagem: true
 });
-S.esp = { carregado: false, conf: { modo: 'desligado', filas: [] }, estado: null, eventos: [], aberto: false, edita: null, rasc: null, salvando: false, erro: '', abertoEv: null };
+S.esp = { carregado: false, conf: { modo: 'desligado', filas: [] }, estado: null, eventos: [], aberto: false, edita: null, rasc: null, salvando: false, erro: '', abertoEv: null, ver: {} };
 const ESP_SIT = {
   fila: ['relogio', 'esperando a vez'], enviando: ['enviar', 'enviando agora'], enviada: ['ok', 'enviada'], simulada: ['ok', 'simulada (não enviou)'],
   bloqueada: ['x', 'não passou'], descartada: ['x', 'descartada'], erro: ['alerta', 'deu erro']
@@ -1859,6 +1887,15 @@ function avisosEspelho() {
   if (st.mlVencido) h += `<div class="card stack tight esp-alerta"><p class="chk warn">${ico('alerta', 18)}<span>A conexão com o Mercado Livre venceu: as ofertas não estão saindo.</span></p><button class="btn sm" data-a="ir" data-n="ajustes">Reconectar em Ajustes</button></div>`;
   return h;
 }
+/* interruptor grande (liga/desliga) + modo teste (simular) */
+function cartaoModoEsp(modo, naFila) {
+  const on = modo !== 'desligado', prox = naFila.length ? `Próxima às ${horaEsp(naFila[0].sai_em)} · ${naFila.length} na fila` : 'Fila vazia agora';
+  const [tit, sub] = modo === 'ligado' ? ['Postando no grupo', prox] : modo === 'simular' ? ['Modo teste', 'Monta os posts e mostra aqui, sem enviar nada'] : ['Pausado', 'O robô não copia nada dos grupos'];
+  return `<button class="esp-sw m-${modo}" role="switch" aria-checked="${on}" data-a="esp-modo" data-n="${on ? 'desligado' : 'ligado'}">
+      <span class="esp-sw-dot" aria-hidden="true"></span><span class="esp-sw-t"><b>${tit}</b><span>${sub}</span></span><span class="esw" aria-hidden="true"></span></button>
+    <button class="esp-teste" role="switch" aria-checked="${modo === 'simular'}" data-a="esp-modo" data-n="${modo === 'simular' ? 'ligado' : 'simular'}">
+      <span>Modo teste <span class="hint">(não manda nada)</span></span><span class="esw mini" aria-hidden="true"></span></button>`;
+}
 function topoEspelho() {
   const c = S.esp.conf, fs = (c.filas || []).filter(f => f.ativa !== false), modo = c.modo || 'desligado';
   const naFila = S.esp.eventos.filter(e => e.situacao === 'fila').sort((a, b) => Date.parse(a.sai_em) - Date.parse(b.sai_em));
@@ -1866,28 +1903,33 @@ function topoEspelho() {
     : '<p class="hint">Nenhuma fila ainda. Crie a primeira na engrenagem.</p>';
   return `<div class="esp-topo">
       <div class="row"><h1>Espelhar</h1><button class="btn sm esp-eng" data-a="esp-config" aria-label="Grupos, regras e número">${ico('ajustes', 20)}<span>Ajustes</span></button></div>
-      <div class="seg seg3 esp-modo" role="group" aria-label="Modo do espelho">${[['desligado', 'Desligado'], ['simular', 'Simular'], ['ligado', 'Ligado']].map(([k, n]) => `<button data-a="esp-modo" data-n="${k}" aria-pressed="${modo === k}">${n}</button>`).join('')}</div>
-      <p class="hint">${modo === 'simular' ? 'Simular: o robô monta tudo e mostra aqui o que mandaria, sem enviar nada.' : modo === 'ligado' ? `Ligado: as ofertas saem de verdade.${naFila.length ? ` Próxima às ${horaEsp(naFila[0].sai_em)} · ${naFila.length} na fila.` : ''}` : 'Desligado: o robô não copia nada.'}</p>
+      ${cartaoModoEsp(modo, naFila)}
       <div class="card esp-resumo">${resumo}</div>
     </div>`;
 }
+/* foto do ML: miniatura -R de 70 px vira a foto cheia */
+const fotoEsp = u => String(u || '').replace(/\/D_(?:Q_|NQ_)?NP_(?:2X_)?(\d+-[A-Z]{3}\d+_\d+)-[A-Z]\.(webp|jpe?g|png)$/i, '/D_NQ_NP_2X_$1-F.webp');
 function linhaEvento(e) {
   const [ic, txt] = ESP_SIT[e.situacao] || ['relogio', e.situacao];
-  const quando = e.situacao === 'fila' ? `, sai às ${horaEsp(e.sai_em)}` : e.situacao === 'enviada' || e.situacao === 'simulada' ? `às ${horaEsp(e.enviado_em)}` : '';
-  const aberto = S.esp.abertoEv === e.id, naFila = e.situacao === 'fila';
+  const aberto = S.esp.abertoEv === e.id, naFila = e.situacao === 'fila', saiu = e.situacao === 'enviada' || e.situacao === 'simulada';
   const simula = S.esp.conf && S.esp.conf.modo !== 'ligado';
+  const primeira = naFila && S.esp.eventos.filter(x => x.situacao === 'fila').every(x => Date.parse(x.sai_em) >= Date.parse(e.sai_em));
   const postar = !aberto || !naFila ? '' : S.esp.confirmaPostar === e.id
     ? `<div class="esp-postar"><button class="btn pri" data-a="esp-postar-ok" data-n="${esc(e.id)}">${ico('enviar', 18)}Confirmar: postar agora${simula ? ' (simulado)' : ''}</button><button class="btn" data-a="esp-postar-nao">Cancelar</button></div>`
     : `<div class="esp-postar"><button class="btn pri" data-a="esp-postar" data-n="${esc(e.id)}">${ico('enviar', 18)}Postar agora${simula ? ' (simulado)' : ''}</button><span class="hint">Sai na hora, sem esperar o intervalo.</span></div>`;
-  return `<li class="esp-ev s-${e.situacao}">
+  const status = naFila ? '' : e.situacao === 'enviando' ? 'enviando agora…' : saiu ? (e.situacao === 'simulada' ? 'simulada (não enviou)' : 'enviada') : txt + (e.motivo ? `: ${esc(e.motivo)}` : '');
+  const foto = e.foto ? `<img class="la-f" src="${esc(fotoEsp(e.foto))}" alt="" width="64" height="64" loading="lazy">` : `<span class="la-f vazia" aria-hidden="true">${e.tipo === 'cupom' ? '🎟️' : '🛍️'}</span>`;
+  return `<li class="la-it s-${e.situacao}${primeira ? ' prim' : ''}">
     <button class="esp-ev-bt" data-a="esp-ev" data-n="${esc(e.id)}" aria-expanded="${aberto}">
-      <span class="esp-h">${horaEsp(naFila ? e.sai_em : e.situacao === 'enviada' || e.situacao === 'simulada' ? e.enviado_em : e.criado_em)}</span>
-      <span class="esp-t"><span class="esp-tit">${e.tipo === 'cupom' ? '🎟️ ' : ''}${esc(e.titulo || 'Mensagem')}${e.preco ? ` <span class="esp-p">${esc(e.preco)}</span>` : ''}</span>
-        <span class="esp-s">${ico(ic, 15)}${txt}${quando ? (quando[0] === ',' ? quando : ' ' + quando) : ''}${e.motivo ? `: ${esc(e.motivo)}` : ''}</span>
+      ${foto}
+      <span class="esp-t"><span class="esp-tit">${esc(e.titulo || 'Mensagem')}</span>
+        ${e.preco ? `<span class="la-p">${esc(e.preco)}</span>` : ''}
+        ${status ? `<span class="esp-s">${naFila || saiu ? '' : ico(ic, 14)}${status}</span>` : ''}
         <span class="esp-o">de ${esc(e.origem || '')}</span></span>
+      <span class="chip-h${primeira ? ' on' : ''}">${horaEsp(naFila ? e.sai_em : saiu ? e.enviado_em : e.criado_em)}</span>
     </button>
     ${aberto && !e.texto && !e.original ? '<p class="hint esp-orig">Sem o texto dessa mensagem.</p>' : ''}
-    ${aberto && e.texto ? `<div class="esp-post">${e.foto ? `<img src="${esc(e.foto)}" alt="" width="240" height="240" loading="lazy">` : ''}<div>${fmtWA(e.texto)}</div></div>` : ''}
+    ${aberto && e.texto ? `<div class="esp-post">${e.foto ? `<img src="${esc(fotoEsp(e.foto))}" alt="" width="240" height="240" loading="lazy">` : ''}<div>${fmtWA(e.texto)}</div></div>` : ''}
     ${postar}
     ${aberto && e.original ? `<details class="esp-orig"><summary>Mensagem do grupo de origem</summary><div>${fmtWA(e.original)}</div></details>` : ''}
   </li>`;
@@ -1900,15 +1942,16 @@ function contaEsp(l) {
 function listaEspelho() {
   const evs = S.esp.eventos;
   if (!S.esp.carregado) return '<p class="hint">Carregando…</p>';
+  const dia = 24 * 3600e3;
   const fila = evs.filter(e => e.situacao === 'fila' || e.situacao === 'enviando').sort((a, b) => Date.parse(a.sai_em || a.criado_em) - Date.parse(b.sai_em || b.criado_em));
-  const sairam = evs.filter(e => (e.situacao === 'enviada' || e.situacao === 'simulada') && Date.now() - Date.parse(e.enviado_em || e.criado_em) < 24 * 3600e3)
+  const sairam = evs.filter(e => (e.situacao === 'enviada' || e.situacao === 'simulada') && Date.now() - Date.parse(e.enviado_em || e.criado_em) < dia)
     .sort((a, b) => Date.parse(b.enviado_em || b.criado_em) - Date.parse(a.enviado_em || a.criado_em));
-  const barradas = evs.filter(e => ['bloqueada', 'descartada', 'erro'].includes(e.situacao));
-  const sec = (titulo, conta, l, vazio) => `<h2 class="esp-dia">${titulo}${conta ? ` <span class="hint">${conta}</span>` : ''}</h2>${l.length ? `<ul class="esp-lista">${l.map(linhaEvento).join('')}</ul>` : `<p class="hint esp-vazio">${vazio}</p>`}`;
-  return sec('Próximas a sair', fila.length ? plural(fila.length, 'na fila', 'na fila') : '', fila, 'Nada na fila agora. Quando chegar oferta que passa nas regras, ela aparece aqui com a hora de saída.')
-    + sec('Já saíram', sairam.length ? plural(sairam.length, 'post', 'posts') + ' (24 h)' : '', sairam, 'Nenhum post saiu nas últimas 24 h.')
-    + (barradas.length ? `<button class="esp-barradas" data-a="esp-barradas" aria-expanded="${!!S.esp.verBarradas}">${S.esp.verBarradas ? 'Esconder' : 'Ver'} ${plural(barradas.length, 'que não passou', 'que não passaram')} (24 h) <span aria-hidden="true">${S.esp.verBarradas ? '▴' : '›'}</span></button>`
-      + (S.esp.verBarradas ? `<ul class="esp-lista">${barradas.map(linhaEvento).join('')}</ul>` : '') : '');
+  const barradas = evs.filter(e => ['bloqueada', 'descartada', 'erro'].includes(e.situacao) && Date.now() - Date.parse(e.criado_em) < dia);
+  const ul = l => `<ul class="la">${l.map(linhaEvento).join('')}</ul>`;
+  const gaveta = (k, ic, nome, l, conta) => !l.length ? '' : `<button class="esp-gaveta" data-a="esp-gaveta" data-n="${k}" aria-expanded="${!!S.esp.ver[k]}"><span>${ic} ${nome} <span class="hint">(24 h)</span></span><span class="hint">${conta} <span aria-hidden="true">${S.esp.ver[k] ? '▴' : '›'}</span></span></button>${S.esp.ver[k] ? ul(l) : ''}`;
+  return `<div class="esp-dia"><h2>Próximas a sair</h2>${fila.length ? `<span class="hint">${fila.length} na fila</span>` : ''}</div>`
+    + (fila.length ? ul(fila) : '<p class="hint esp-vazio">Nada na fila agora. Quando chegar oferta que passa nas regras, ela aparece aqui com a hora de saída.</p>')
+    + `<div class="esp-gavetas">${gaveta('sairam', '✓', 'Já saíram', sairam, plural(sairam.length, 'post', 'posts'))}${gaveta('barradas', '✕', 'Não passaram', barradas, barradas.length)}</div>`;
 }
 function telaEspelho() {
   if (S.esp.aberto) return telaEspelhoConfig();
@@ -2068,7 +2111,7 @@ const A = {
   'esp-pede'(n) { S.esp.confirmaSair = false; pedeAoEspelho(n); setTimeout(async () => { await carregaEspelho().catch(() => {}); if (S.view === 'espelho' && S.esp.edita === null) refazEspelho(); }, 8000); },
   'esp-sair'() { S.esp.confirmaSair = true; poe('#esp-numero', blocoNumeroEsp()); },
   'esp-ev'(n) { S.esp.abertoEv = S.esp.abertoEv === n ? null : n; S.esp.confirmaPostar = null; poe('#esp-lista', listaEspelho()); },
-  'esp-barradas'() { S.esp.verBarradas = !S.esp.verBarradas; poe('#esp-lista', listaEspelho()); },
+  'esp-gaveta'(n) { S.esp.ver = { ...S.esp.ver, [n]: !S.esp.ver[n] }; poe('#esp-lista', listaEspelho()); },
   'esp-postar'(n) { S.esp.confirmaPostar = n; poe('#esp-lista', listaEspelho()); },
   'esp-postar-nao'() { S.esp.confirmaPostar = null; poe('#esp-lista', listaEspelho()); },
   async 'esp-postar-ok'(n) {
