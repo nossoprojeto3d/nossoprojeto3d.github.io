@@ -115,3 +115,13 @@ test('mesmo produto só passa de novo se vier mais barato', () => {
   assert.equal(R.decideRepetido([], naFila, ch, 'R$ 89,90', t).acao, 'barra');
   assert.equal(R.decideRepetido([{ chave: ch, em: t - 3600e3 }], [], ch, 'R$ 9,90', t).acao, 'barra');  /* envio antigo sem preço */
 });
+
+test('preço De só aparece quando é maior que o Por', () => {
+  const tpl = '[De {de}] Por {preco}';
+  const igual = montaOferta(P, 'Bico R$ 129,90 https://meli.la/X', { ...CONV, foto: '', antes: 129.9 }, tpl);
+  assert.equal(igual.mensagens[0].texto.replace(/\u00a0/g, ' '), 'Por R$ 129,90');
+  const menor = montaOferta(P, 'Bico R$ 129,90 https://meli.la/X', { ...CONV, foto: '', antes: 99 }, tpl);
+  assert.ok(!menor.mensagens[0].texto.includes('De'));
+  const maior = montaOferta(P, 'Bico R$ 1.099,90 https://meli.la/X', { ...CONV, foto: '', antes: 1299.9 }, tpl);
+  assert.equal(maior.mensagens[0].texto.replace(/\u00a0/g, ' '), 'De R$ 1.299,90 Por R$ 1.099,90');
+});

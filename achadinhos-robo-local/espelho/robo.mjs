@@ -79,11 +79,59 @@ async function leModelos() {
   catch (e) { log('não consegui ler o Template:', e.message); }
 }
 
+/* ---------- avisos no WhatsApp particular do Junior ----------
+   Números em <pasta>/avisos.json ({ "numeros": ["55DDD...", ...] }, Junior e Thai), fora do código. Só uma mensagem por problema,
+   com intervalo mínimo por tipo. O robô não avisa que ele mesmo caiu (o chip cai junto): avisa quando volta. */
+const AVISOS = (() => { try { return JSON.parse(readFileSync(join(PASTA, 'avisos.json'), 'utf8')); } catch (e) { return {}; } })();
+const NUMEROS_AVISO = AVISOS.numeros || (AVISOS.numero ? [AVISOS.numero] : []);
+const jidsAviso = {};
+let avisosPendentes = [];
+const hora = ms => new Date(ms).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+async function avisa(tipo, texto, intervaloMin = 60) {
+  if (!NUMEROS_AVISO.length) return;
+  E.avisos = E.avisos || {};
+  if (Date.now() - (E.avisos[tipo] || 0) < intervaloMin * 60e3) return;
+  E.avisos[tipo] = Date.now(); guarda();
+  if (conexao.estado() !== 'conectado') { avisosPendentes.push(texto); return; }
+  for (const [i, num] of NUMEROS_AVISO.entries()) {
+    try {
+      if (i) await espera(3000 + Math.random() * 3000);
+      jidsAviso[num] = jidsAviso[num] || await conexao.contato(num);
+      if (!jidsAviso[num]) { log(`o número ${num} não tem WhatsApp`); continue; }
+      await conexao.enviaTexto(jidsAviso[num], '🤖 *Robô do Achadinhos*\n' + texto);
+      log(`aviso "${tipo}" enviado para ${num.slice(-4)}`);
+    } catch (e) { log('aviso não saiu:', e.message); }
+  }
+}
+async function mandaPendentes() {
+  const l = avisosPendentes; avisosPendentes = [];
+  for (const t of l) { E.avisos.pendente = 0; await avisa('pendente', t, 0); }
+}
+let errosSeguidos = 0;
+function resultadoEnvio(erro) {
+  if (!erro) { errosSeguidos = 0; return; }
+  if (++errosSeguidos === 3) avisa('erros', `⚠️ 3 envios seguidos falharam. Último erro: ${erro}. Confira o app (aba Espelhar).`);
+}
+function marcaMl(vencido) {
+  if (vencido && !mlVencido) avisa('ml', '⚠️ A conexão com o Mercado Livre venceu: as ofertas do Espelhar não estão saindo. Reconecte em Ajustes › Mercado Livre no app.', 180);
+  if (!vencido && mlVencido && E.avisos?.ml) avisa('ml-ok', '✅ Mercado Livre reconectado: as ofertas voltaram a sair.', 0);
+  mlVencido = vencido;
+}
+
 /* ---------- WhatsApp ---------- */
-let grupos = [], publicar = () => {};
+let grupos = [], publicar = () => {}, foraDesde = 0;
 const conexao = criaConexao(join(PASTA, 'sessao'), ev => {
   log({ qr: 'QR Code pronto na tela Espelhar.', conectado: `Conectado ao WhatsApp (${conexao.numero()}).`, saiu: 'O número foi desconectado.' }[ev] || ev);
-  if (ev === 'conectado') atualizaGrupos();
+  if (ev === 'conectado') {
+    atualizaGrupos();
+    const fora = foraDesde ? Date.now() - foraDesde : 0;
+    if (fora > 10 * 60e3) avisa('volta', `🔄 O WhatsApp do robô voltou às ${hora(Date.now())}. Ficou fora desde ${hora(foraDesde)}.`, 0);
+    foraDesde = 0;
+    setTimeout(mandaPendentes, 3000);
+    /* uma vez por lista de números: confirma que o aviso chega */
+    const lista = NUMEROS_AVISO.join(',');
+    if (lista && E.avisosConfirmados !== lista) setTimeout(() => { E.avisosConfirmados = lista; avisa('confirma', '✅ Avisos ligados. Vou mandar mensagem aqui quando:\n• a conexão com o Mercado Livre vencer;\n• 3 envios seguidos falharem;\n• eu voltar depois de ficar parado (Mac desligado, dormindo ou sem internet).', 0); }, 8000);
+  } else if (!foraDesde) foraDesde = Date.now();
   publicar(true);
 }, { aoMensagem: m => { corrente = corrente.then(() => recebe(m)).catch(e => log('erro ao processar:', e.message)); } });
 let corrente = Promise.resolve();
@@ -137,11 +185,11 @@ async function processa(fila, m, id) {
 
   let conv = null;
   if (cls.tipo === 'oferta') {
-    try { conv = await worker('/api/converter', { url: cls.link }); mlVencido = false; }
+    try { conv = await worker('/api/converter', { url: cls.link }); marcaMl(false); }
     catch (e) {
       if (viraCupom(P, m.texto, e.codigo)) cls = { tipo: 'cupom' };
       else {
-        if (e.codigo === 'sessao' || e.codigo === 'sem-sessao') { mlVencido = true; publicar(true); }
+        if (e.codigo === 'sessao' || e.codigo === 'sem-sessao') { marcaMl(true); publicar(true); }
         item.situacao = 'erro'; item.motivo = ERRO_ML[e.codigo] || 'não consegui gerar o nosso link'; registra(item); return;
       }
     }
@@ -228,6 +276,7 @@ async function envia(fila, item) {
   }
   item.enviado_em = Date.now();
   item.situacao = !destinos.length ? 'erro' : falhas.length === destinos.length ? 'erro' : 'enviada';
+  resultadoEnvio(falhas[0] || (!destinos.length ? 'fila sem grupo de destino' : null));
   item.motivo = !destinos.length ? 'a fila não tem grupo de destino' : falhas.join('; ') || null;
   registra(item); guarda();
   log(`[${fila.nome}] ${item.situacao}: ${item.titulo}${item.motivo ? ' (' + item.motivo + ')' : ''}`);
@@ -294,6 +343,7 @@ async function atendeEnvios() {
       const r = await manual({ acao: 'enviar', jid: v.jid, mensagens: v.mensagens });
       const erro = r.status === 200 ? null : (r.dados && r.dados.erro) || 'o WhatsApp recusou a mensagem';
       log(`envio manual para ${nomeDoGrupo(v.jid)}: ${erro || 'ok'}`);
+      resultadoEnvio(erro);
       await rpc('envio_fim', { id: v.id, erro }).catch(e => log('não marquei o envio:', e.message));
     }
   } catch (e) { log('não li os envios:', e.message); }
@@ -302,12 +352,15 @@ async function atendeEnvios() {
 
 /* ---------- laço principal ---------- */
 async function laco() {
+  E.sinal = Date.now(); guarda();
   try { await leConfig(); await atendePedido(); } catch (e) { log('não li a configuração:', e.message); }
   await tique().catch(e => log('erro na fila:', e.message));
   await publicar(false);
 }
 
 log(`Espelho ligado. Pasta: ${PASTA}`);
+/* o robô estava parado (Mac desligado, dormindo, sem internet ou travado)? avisa assim que o WhatsApp conectar */
+if (E.sinal && Date.now() - E.sinal > 10 * 60e3) { foraDesde = E.sinal; }
 await leModelos();
 setInterval(leModelos, 10 * 60e3);
 setInterval(() => { if (conexao.estado() === 'conectado') atualizaGrupos(); }, 30 * 60e3);

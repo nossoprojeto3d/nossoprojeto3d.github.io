@@ -1084,6 +1084,10 @@ const ERRO_CONV = {
 };
 const ERRO_AJUSTES = ['sem-sessao', 'sessao'];
 const reais = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+/* "R$ 1.234,56" → 1234.56 (0 se não tem número) */
+const numReais = t => { const m = String(t || '').replace(/\s/g, '').match(/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/); return m ? parseFloat(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) : 0; };
+/* preço "De": só aparece se for maior que o "Por" (igual ou menor não faz sentido no post) */
+const precoDe = (antes, por) => antes && (!numReais(por) || antes > numReais(por) + 0.004) ? reais(antes) : '';
 /* cartão do produto com o nosso link curto; se não der, volta o campo de colar o link */
 function campoLink() {
   const c = S.conv;
@@ -1206,7 +1210,7 @@ function camposOferta() {
     cupom: cs.length === 1 ? cs[0] : '',
     cupons: cs.length > 1 ? cs.map(c => `🎟️ ${c}${d.regras && d.regras[c] ? ': ' + d.regras[c] : ''}`).join('\n') : '',
     desconto: ml.desconto ? ml.desconto + '% OFF' : descMsg ? descMsg + '% OFF' : '',
-    de: ml.antes ? reais(ml.antes) : '',
+    de: precoDe(ml.antes, d.preco),
     frete: ml.frete || '',
     avaliacao: ml.nota ? `⭐ ${ml.nota}${ml.vendidos ? ` · +${ml.vendidos} vendidos` : ''}` : '',
     loja: ml.loja ? ml.loja + (ml.oficial ? ' (loja oficial)' : '') : '',
@@ -1991,7 +1995,6 @@ function refazFilaEsp() {
   window.scrollTo(0, y); const m2 = $('.main'); if (m2) m2.scrollTop = t;
 }
 const palavrasDe = v => [...new Set(String(v).split(/[,\n]/).map(p => p.trim()).filter(Boolean))];
-const precoDe = v => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(n) && n > 0 ? n : null; };
 
 function render() {
   const app = $('#app');
@@ -2752,7 +2755,6 @@ document.addEventListener('input', e => {
     else if (c === 'chaves') f.chaves = palavrasDe(v);
     else if (c === 'bloq') f.bloqueadas = palavrasDe(v);
     else if (c === 'origens' || c === 'destinos') { const j = e.target.dataset.n; f[c] = (f[c] || []).filter(x => x !== j).concat(e.target.checked ? [j] : []); }
-    else if (c === 'precoMin' || c === 'precoMax') f[c] = precoDe(v);
     if (S.esp.erro) { S.esp.erro = ''; erro('#erro-esp', ''); }
   }
   else if (k === 'busca') { S.busca = v; poe('#hist-lista', listaHistorico()); }

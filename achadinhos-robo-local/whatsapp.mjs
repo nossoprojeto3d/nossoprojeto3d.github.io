@@ -113,6 +113,8 @@ export function criaConexao(pasta, aoMudar = () => {}, opcoes = {}) {
       if (link) linkPreview = await previaDoLink(link, s.waUploadToServer).catch(() => undefined);
       await s.sendMessage(jid, linkPreview ? { text: texto, linkPreview } : { text: texto });
     },
+    /* número de telefone (só dígitos, com 55) → jid do WhatsApp, ou null se não tem WhatsApp */
+    async contato(num) { const [r] = await pronto().onWhatsApp(String(num).replace(/\D/g, '')); return r && r.exists ? r.jid : null; },
     async enviaImagem(jid, buffer, legenda) { await pronto().sendMessage(jid, { image: buffer, caption: legenda }); },
     async sai() {
       const s = sock; estado = 'desconectado'; numero = ''; qrAtual = '';

@@ -13,7 +13,7 @@ function trecho(src, de, ate) {
 }
 
 const NOMES = ['ML', 'FRASES', 'FRASES_CUPOM', 'ABERTURAS', 'CHAMADA', 'LINK_FIXO_PADRAO', 'MODELO_PADRAO', 'ler', 'lerCupom', 'codigos',
-  'pareceCupom', 'nomeML', 'aplicaModelo', 'escolhe', 'reais'];
+  'pareceCupom', 'nomeML', 'aplicaModelo', 'escolhe', 'reais', 'precoDe', 'numReais'];
 
 export function carregaPagina(caminho) {
   const src = readFileSync(caminho, 'utf8');
