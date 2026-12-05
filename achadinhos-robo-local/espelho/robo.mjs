@@ -330,6 +330,17 @@ async function atendePedido() {
   if (pedido.acao === 'qr' && conexao.estado() !== 'conectado') { await conexao.liga().catch(e => log('não liguei:', e.message)); }
   if (pedido.acao === 'sair') { await conexao.sai(); grupos = []; }
   if (pedido.acao === 'grupos') await atualizaGrupos();
+  /* "Postar agora" da tela: tira o item da fila e manda já, sem esperar o intervalo */
+  if (pedido.acao === 'postar-agora' && pedido.id) {
+    const it = E.fila.find(x => x.id === pedido.id), f = it && filas().find(x => (x.id || x.nome) === it.fila);
+    if (!it || !f) log('postar agora: o item não está mais na fila');
+    else if (enviando) { E.pedidoVisto = null; guarda(); }         /* fila mandando agora: tenta no próximo giro */
+    else {
+      enviando = true;
+      try { E.fila = E.fila.filter(x => x !== it); await envia(f, it); previsao(f); guarda(); }
+      finally { enviando = false; }
+    }
+  }
   /* reenviar um post pronto pela fila (mesmo caminho do espelho: faixa na foto, grupos de destino da fila) */
   if (pedido.acao === 'reenviar' && pedido.item && Array.isArray(pedido.item.mensagens)) {
     const fs = filas(), fila = fs.find(f => (f.id || f.nome) === pedido.item.fila) || fs[0];
