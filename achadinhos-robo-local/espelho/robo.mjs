@@ -327,6 +327,17 @@ async function atendePedido() {
   if (pedido.acao === 'qr' && conexao.estado() !== 'conectado') { await conexao.liga().catch(e => log('não liguei:', e.message)); }
   if (pedido.acao === 'sair') { await conexao.sai(); grupos = []; }
   if (pedido.acao === 'grupos') await atualizaGrupos();
+  if (pedido.acao === 'teste-avisos') {
+    const h = hora(Date.now()), antes = hora(Date.now() - 47 * 60e3);
+    await avisa('teste', [
+      '🧪 *TESTE: nada disso aconteceu.* São os avisos que eu mando quando algo dá errado:',
+      '', '1️⃣ ⚠️ A conexão com o Mercado Livre venceu: as ofertas do Espelhar não estão saindo. Reconecte em Ajustes › Mercado Livre no app.',
+      '', '2️⃣ ✅ Mercado Livre reconectado: as ofertas voltaram a sair.',
+      '', '3️⃣ ⚠️ 3 envios seguidos falharam. Último erro: NOSSOS ACHADINHOS ✨: o número não pode mandar mensagem nesse grupo. Confira o app (aba Espelhar).',
+      '', `4️⃣ 🔄 O WhatsApp do robô voltou às ${h}. Ficou fora desde ${antes}.`,
+      '', 'Cada aviso real chega numa mensagem separada, no máximo 1 por hora de cada tipo.'
+    ].join('\n'), 0);
+  }
   publicar(true);
 }
 
