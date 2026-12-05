@@ -165,8 +165,19 @@ async function processa(fila, m, id) {
   if (!pal.ok) return barra(pal.motivo);
   const preco = R.passaPreco(fila, post.preco);
   if (!preco.ok) return barra(preco.motivo);
-  if (R.repetido(E.enviados, item.chave, agora) || E.fila.some(x => x.chave === item.chave))
-    return barra('esse produto já saiu (ou está na fila) nas últimas 12 h');
+  const rep = R.decideRepetido(E.enviados, E.fila, item.chave, item.preco, agora);
+  if (rep.acao === 'barra') return barra(rep.motivo);
+  if (rep.acao === 'troca') {
+    /* o mesmo produto chegou mais barato: entra no lugar do que estava esperando */
+    const i = E.fila.indexOf(rep.alvo);
+    Object.assign(rep.alvo, { situacao: 'descartada', motivo: `chegou o mesmo produto mais barato (${item.preco})` });
+    registra(rep.alvo);
+    item.motivo = `mais barato que o que estava na fila (${rep.alvo.preco})`;
+    E.fila.splice(i, 1, item);
+    previsao(fila); guarda();
+    return log(`[${fila.nome}] trocado pelo mais barato: ${item.titulo}`);
+  }
+  if (rep.baixou) item.motivo = rep.baixou;
   E.fila.push(item);
   previsao(fila);
   log(`[${fila.nome}] na fila: ${item.titulo}`);
@@ -193,7 +204,7 @@ async function imagem(url) {
 async function envia(fila, item) {
   const agora = Date.now();
   E.ultimo[fila.id || fila.nome] = item.tipo === 'cupom' ? (E.ultimo[fila.id || fila.nome] || 0) : agora;
-  E.enviados = E.enviados.filter(x => agora - x.em < 24 * 3600e3).concat({ chave: item.chave, em: agora });
+  E.enviados = E.enviados.filter(x => agora - x.em < 24 * 3600e3).concat({ chave: item.chave, em: agora, preco: R.numeroDoPreco(item.preco) || null });
   if (conf.modo === 'simular') {
     item.situacao = 'simulada'; item.enviado_em = agora; item.motivo = null;
     registra(item); guarda(); log(`[${fila.nome}] simulada: ${item.titulo}`); return;

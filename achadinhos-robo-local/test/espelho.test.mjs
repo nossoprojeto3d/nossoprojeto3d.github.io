@@ -101,3 +101,17 @@ test('foto do produto ganha a faixa Nosso Projeto 3D em cima', async () => {
   assert.equal(m.width, 1000);
   assert.equal(m.height, 150 + 1000);
 });
+
+test('mesmo produto só passa de novo se vier mais barato', () => {
+  const t = em(5, '15:00'), ch = R.chaveDoProduto('Filamento PLA 1kg');
+  const env = [{ chave: ch, em: t - 6 * 3600e3, preco: 89.9 }];
+  assert.equal(R.decideRepetido(env, [], ch, 'R$ 89,90', t).acao, 'barra');
+  assert.equal(R.decideRepetido(env, [], ch, 'R$ 99,90', t).acao, 'barra');
+  const b = R.decideRepetido(env, [], ch, 'R$ 79,90', t);
+  assert.equal(b.acao, 'passa'); assert.match(b.baixou, /89,90.*79,90/);
+  assert.equal(R.decideRepetido(env, [], ch, 'R$ 99,90', t + 7 * 3600e3).acao, 'passa');   /* passou das 12 h */
+  const naFila = [{ chave: ch, preco: 'R$ 89,90' }];
+  assert.equal(R.decideRepetido([], naFila, ch, 'R$ 79,90', t).acao, 'troca');
+  assert.equal(R.decideRepetido([], naFila, ch, 'R$ 89,90', t).acao, 'barra');
+  assert.equal(R.decideRepetido([{ chave: ch, em: t - 3600e3 }], [], ch, 'R$ 9,90', t).acao, 'barra');  /* envio antigo sem preço */
+});

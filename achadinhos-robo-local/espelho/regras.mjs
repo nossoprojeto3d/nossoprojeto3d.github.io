@@ -85,6 +85,24 @@ export function repetido(enviados, chave, ms, horas = 12) {
   return !!chave && enviados.some(e => e.chave === chave && ms - e.em < horas * 3600e3);
 }
 
+/* mesmo produto de novo (de outro grupo ou mais tarde): só passa se vier mais barato.
+   Na fila: o mais barato toma o lugar do outro ('troca'). Já enviado nas últimas horas: sai de novo só se baixou. */
+const reais = n => 'R$ ' + n.toFixed(2).replace('.', ',');
+export function decideRepetido(enviados, naFila, chave, preco, ms, horas = 12) {
+  if (!chave) return { acao: 'passa' };
+  const p = numeroDoPreco(preco);
+  const fila = naFila.find(x => x.chave === chave);
+  if (fila) {
+    const pf = numeroDoPreco(fila.preco);
+    if (p && pf && p < pf) return { acao: 'troca', alvo: fila };
+    return { acao: 'barra', motivo: 'esse produto já está na fila pelo mesmo preço ou menor' };
+  }
+  const ult = enviados.filter(e => e.chave === chave && ms - e.em < horas * 3600e3).sort((a, b) => b.em - a.em)[0];
+  if (!ult) return { acao: 'passa' };
+  if (p && ult.preco && p < ult.preco) return { acao: 'passa', baixou: `baixou de ${reais(ult.preco)} para ${reais(p)}` };
+  return { acao: 'barra', motivo: `esse produto já saiu nas últimas ${horas} h${ult.preco ? ` por ${reais(ult.preco)}` : ''}` };
+}
+
 /* hora estimada em que cada item da fila sai, na ordem da fila */
 export function previsoes(fila, itens, ms, ultimoEnvio) {
   const passo = (fila.intervaloMin ?? 5) * 60e3;
