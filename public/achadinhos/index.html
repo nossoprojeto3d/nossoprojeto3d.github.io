@@ -1900,14 +1900,13 @@ function contaEsp(l) {
 function listaEspelho() {
   const evs = S.esp.eventos;
   if (!S.esp.carregado) return '<p class="hint">Carregando…</p>';
-  const hoje = new Date().toDateString();
   const fila = evs.filter(e => e.situacao === 'fila' || e.situacao === 'enviando').sort((a, b) => Date.parse(a.sai_em || a.criado_em) - Date.parse(b.sai_em || b.criado_em));
-  const sairam = evs.filter(e => (e.situacao === 'enviada' || e.situacao === 'simulada') && new Date(e.enviado_em || e.criado_em).toDateString() === hoje)
+  const sairam = evs.filter(e => (e.situacao === 'enviada' || e.situacao === 'simulada') && Date.now() - Date.parse(e.enviado_em || e.criado_em) < 24 * 3600e3)
     .sort((a, b) => Date.parse(b.enviado_em || b.criado_em) - Date.parse(a.enviado_em || a.criado_em));
   const barradas = evs.filter(e => ['bloqueada', 'descartada', 'erro'].includes(e.situacao));
   const sec = (titulo, conta, l, vazio) => `<h2 class="esp-dia">${titulo}${conta ? ` <span class="hint">${conta}</span>` : ''}</h2>${l.length ? `<ul class="esp-lista">${l.map(linhaEvento).join('')}</ul>` : `<p class="hint esp-vazio">${vazio}</p>`}`;
   return sec('Próximas a sair', fila.length ? plural(fila.length, 'na fila', 'na fila') : '', fila, 'Nada na fila agora. Quando chegar oferta que passa nas regras, ela aparece aqui com a hora de saída.')
-    + sec('Já saíram hoje', sairam.length ? plural(sairam.length, 'post', 'posts') : '', sairam, 'Nenhum post saiu hoje ainda.')
+    + sec('Já saíram', sairam.length ? plural(sairam.length, 'post', 'posts') + ' (24 h)' : '', sairam, 'Nenhum post saiu nas últimas 24 h.')
     + (barradas.length ? `<button class="esp-barradas" data-a="esp-barradas" aria-expanded="${!!S.esp.verBarradas}">${S.esp.verBarradas ? 'Esconder' : 'Ver'} ${plural(barradas.length, 'que não passou', 'que não passaram')} (24 h) <span aria-hidden="true">${S.esp.verBarradas ? '▴' : '›'}</span></button>`
       + (S.esp.verBarradas ? `<ul class="esp-lista">${barradas.map(linhaEvento).join('')}</ul>` : '') : '');
 }
