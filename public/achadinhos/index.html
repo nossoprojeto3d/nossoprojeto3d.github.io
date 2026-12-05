@@ -81,6 +81,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 .s-bloqueada .esp-tit,.s-descartada .esp-tit{color:var(--muted);font-weight:500}
 .esp-o{font-size:12.5px;color:var(--muted)}
 .esp-post{margin:0 14px 14px 68px;padding:10px 12px;background:var(--wa-out);border-radius:10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:8px}
+.esp-orig{margin:0 14px 14px 68px;font-size:13.5px;color:var(--muted)}
+.esp-orig summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.esp-orig div{white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;background:var(--bg);border-radius:10px;margin-top:4px}
+@media (max-width:520px){.esp-orig{margin-left:14px}}
 .esp-post img{width:100%;max-width:240px;height:auto;border-radius:8px}
 .esp-fila{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font:inherit;color:inherit;width:100%}
 .esp-num-bts{justify-content:flex-start;gap:8px;flex-wrap:wrap}
@@ -1871,7 +1875,9 @@ function linhaEvento(e) {
         <span class="esp-s">${ico(ic, 15)}${txt}${quando ? (quando[0] === ',' ? quando : ' ' + quando) : ''}${e.motivo ? `: ${esc(e.motivo)}` : ''}</span>
         <span class="esp-o">de ${esc(e.origem || '')}</span></span>
     </button>
+    ${aberto && !e.texto && !e.original ? '<p class="hint esp-orig">Sem o texto dessa mensagem.</p>' : ''}
     ${aberto && e.texto ? `<div class="esp-post">${e.foto ? `<img src="${esc(e.foto)}" alt="" width="240" height="240" loading="lazy">` : ''}<div>${fmtWA(e.texto)}</div></div>` : ''}
+    ${aberto && e.original ? `<details class="esp-orig"><summary>Mensagem do grupo de origem</summary><div>${fmtWA(e.original)}</div></details>` : ''}
   </li>`;
 }
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;

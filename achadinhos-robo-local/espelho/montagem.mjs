@@ -2,6 +2,14 @@
    oferta → Template de Oferta + códigos em mensagens separadas; lista de cupons → Template de Cupom + códigos. */
 
 const LINKS = /https?:\/\/[^\s*_~]+/gi;
+const so = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/* códigos de cupom da mensagem, sem os que são só uma palavra do nome do produto (marca em maiúscula, como
+   "VOOLT3D" num filamento Voolt3D, não é cupom) */
+export function codigosDaOferta(P, d, titulo) {
+  const palavras = new Set(String(titulo || '').split(/[^\p{L}\p{N}]+/u).map(so).filter(Boolean));
+  return P.codigos(d).filter(c => !palavras.has(so(c)));
+}
 
 /* o que é essa mensagem do grupo de origem? */
 export function classifica(P, msg) {
@@ -17,8 +25,9 @@ export const viraCupom = (P, msg, erroConversao) => erroConversao === 'lista' &&
 
 /* campos do Template de Oferta, como camposOferta() da página */
 export function camposDaOferta(P, msg, conv) {
-  const d = P.ler(msg), cs = P.codigos(d);
+  const d = P.ler(msg);
   const titulo = conv.titulo ? P.nomeML(conv.titulo) : d.produto;
+  const cs = codigosDaOferta(P, d, (conv.titulo || '') + ' ' + (d.produto || ''));
   const preco = d.preco || (typeof conv.preco === 'number' ? P.reais(conv.preco) : '');
   const descMsg = (msg.match(/(\d{1,2})\s*%\s*(?:off|de desconto)/i) || [])[1] || '';
   const frases = cs.length ? P.FRASES.concat(P.FRASES_CUPOM) : P.FRASES;
@@ -38,7 +47,7 @@ export function camposDaOferta(P, msg, conv) {
 
 /* { titulo, preco, codigos, mensagens: [{ tipo: 'imagem', url, texto } | { tipo: 'texto', texto }] } */
 export function montaOferta(P, msg, conv, modelo, comImagem = true) {
-  const v = camposDaOferta(P, msg, conv), codigos = P.codigos(P.ler(msg));
+  const d = P.ler(msg), v = camposDaOferta(P, msg, conv), codigos = codigosDaOferta(P, d, (conv.titulo || '') + ' ' + (d.produto || ''));
   const texto = P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v);
   const post = comImagem && conv.foto ? { tipo: 'imagem', url: conv.foto, texto } : { tipo: 'texto', texto };
   return { titulo: v.titulo, preco: v.preco, codigos, mensagens: [post, ...codigos.map(c => ({ tipo: 'texto', texto: c }))] };

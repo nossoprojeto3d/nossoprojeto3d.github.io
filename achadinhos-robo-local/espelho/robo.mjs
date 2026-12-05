@@ -146,7 +146,7 @@ function registra(item) {
   pendentes.set(item.id, {
     id: item.id, criado_em: new Date(item.chegou).toISOString(), fila: item.filaNome, origem: item.origemNome, tipo: item.tipo,
     situacao: item.situacao, motivo: item.motivo || null, titulo: item.titulo || null, preco: item.preco || null,
-    texto: item.mensagens ? item.mensagens[0].texto : null, foto: item.mensagens && item.mensagens[0].tipo === 'imagem' && !item.mensagens[0].url.startsWith('arquivo:') ? item.mensagens[0].url : null,
+    original: item.original || null, texto: item.mensagens ? item.mensagens[0].texto : null, foto: item.mensagens && item.mensagens[0].tipo === 'imagem' && !item.mensagens[0].url.startsWith('arquivo:') ? item.mensagens[0].url : null,
     sai_em: item.sai_em ? new Date(item.sai_em).toISOString() : null, enviado_em: item.enviado_em ? new Date(item.enviado_em).toISOString() : null
   });
   clearTimeout(tEventos);
@@ -173,7 +173,7 @@ async function recebe(m) {
 
 async function processa(fila, m, id) {
   const P = pagina(), agora = Date.now();
-  const item = { id, fila: fila.id || fila.nome, filaNome: fila.nome, origemNome: nomeDoGrupo(m.jid), chegou: agora, situacao: 'fila' };
+  const item = { id, fila: fila.id || fila.nome, filaNome: fila.nome, origemNome: nomeDoGrupo(m.jid), chegou: agora, situacao: 'fila', original: m.texto };
   const barra = motivo => { item.situacao = 'bloqueada'; item.motivo = motivo; registra(item); log(`[${fila.nome}] bloqueada: ${motivo}`); };
   let cls = classifica(P, m.texto);
   if (cls.tipo === 'ignorar') return;                        /* conversa do grupo, sem oferta: nem entra na linha do tempo */

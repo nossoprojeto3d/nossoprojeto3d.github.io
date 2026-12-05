@@ -130,3 +130,12 @@ test('Template com "R$ {preco}" não repete o R$', () => {
   const o = montaOferta(P, 'Bico R$ 78,00 https://meli.la/X', { ...CONV, foto: '', antes: 78 }, '👀 De {de}\n✅ *Por R$ {preco}*');
   assert.equal(o.mensagens[0].texto.replace(/\u00a0/g, ' '), '✅ *Por R$ 78,00*');
 });
+
+test('marca em maiúscula no nome do produto não vira cupom', () => {
+  const msg = '🔥 Filamento PLA VOOLT3D vermelho 1kg\n✅ R$ 104,31 no Pix\nhttps://meli.la/X';
+  const o = montaOferta(P, msg, { ...CONV, titulo: 'Filamento PLA Vermelho Voolt3D High Speed 1kg', foto: '' }, '{titulo}\n[Cupom: {cupom}]\n{link}');
+  assert.ok(!o.mensagens[0].texto.includes('Cupom'));
+  assert.equal(o.mensagens.length, 1);
+  const c = montaOferta(P, 'Filamento PLA 1kg R$ 99\nUse o cupom MAKER10\nhttps://meli.la/X', { ...CONV, foto: '' }, '[Cupom: {cupom}]');
+  assert.equal(c.mensagens[0].texto, 'Cupom: MAKER10');
+});
