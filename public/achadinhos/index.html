@@ -370,7 +370,15 @@ details.hint summary{cursor:pointer;min-height:32px;display:flex;align-items:cen
 .sw input{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:#CBD5C9;border:1px solid var(--line);position:relative;flex-shrink:0;transition:background .15s;cursor:pointer}
 .sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .15s,background .15s}
 .btn.sair{color:#C2362B;border-color:#E8B4AD}
-.aj-conta{margin-top:12px;padding-top:20px;border-top:1px solid var(--line)}
+.aj-conta{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.aj-av{width:40px;height:40px;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.aj-lb{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+.aj-col{gap:12px}.ajustes{display:flex;flex-direction:column;gap:20px}
+.aj-cab{display:flex;align-items:center;gap:12px}.aj-cab h2{flex:1;min-width:0;font-size:19px}
+.aj-lg{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:13px;line-height:1;flex:none}
+.aj-lg.ml{background:#FFE600;color:#2D3277}.aj-lg.wa{background:#DCF8C6;font-size:18px}
+.aj-pil{font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 10px;white-space:nowrap;background:var(--bg2);color:var(--muted)}
+.aj-pil.ok{background:#E3F5EA;color:var(--ok)}.aj-pil.warn{background:#FBE9DD;color:var(--warn)}
 .sw input:checked{background:var(--destaque);border-color:var(--destaque)} .sw input:checked::after{transform:translateX(20px);background:#fff}
 /* grupos do bot: uma linha fina por grupo, numa caixa só */
 .grupos{padding:4px 0 6px}
@@ -542,9 +550,8 @@ span.chip:hover{border-color:var(--line);color:inherit}
   .so-web{display:block}
   .passo-tit.so-web{display:flex}
   .estreito{max-width:620px}
-  .ajustes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start;max-width:1100px}
-  .ajustes .aj-robo{grid-column:1;grid-row:1/span 3}
-  .ajustes > section:not(.aj-robo){grid-column:2}
+  .ajustes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+  .main > .ajustes,.main > #aj-hero,.main > .top:has(+ #aj-hero){width:100%;max-width:880px;margin-inline:auto}
   .main{padding:28px 40px 0}
   h1{font-size:34px;font-weight:700}
   .main > .top,.espelho > .row:first-child,.esp-topo > .row:first-child{min-height:56px}
@@ -1796,18 +1803,46 @@ function telaHistorico() {
       <div id="hist-lista" class="stack tight">${listaHistorico()}</div>
     </section></div>`;
 }
+/* Ajustes (opção A, 5/12/2026, celular e computador): painel verde no topo com o resumo, como nos Ajustes do espelho;
+   Conexões (Mercado Livre e bot) e, ao lado no computador, Preferências e Conta */
+function estadoAjustes() {
+  const m = S.sessaoML, d = diasML(m), r = S.robo;
+  const ml = !NUVEM ? ['off', 'Só com login'] : !m ? ['warn', 'Desconectado'] : d !== null && d <= 0 ? ['warn', 'Venceu'] : d !== null && d <= 7 ? ['warn', `Vence em ${d} ${d === 1 ? 'dia' : 'dias'}`] : ['ok', 'Ativo'];
+  const bot = r.estado === 'sem-robo' ? ['off', 'Só no app'] : r.estado === 'carregando' ? ['off', 'Conferindo'] : r.estado === 'erro' ? ['warn', 'Fora do ar'] : r.estado === 'desconectado' ? ['warn', 'Desconectado'] : ['ok', 'Online'];
+  return { ml, bot, grupos: r.estado === 'conectado' ? gruposAtivos().length : null };
+}
+function heroAjustes() {
+  const e = estadoAjustes();
+  const [cor, tit, sub] = e.ml[0] === 'warn' ? ['warn', e.ml[1] === 'Desconectado' ? 'Conecte o Mercado Livre' : `Mercado Livre: ${e.ml[1].toLowerCase()}`, 'Sem ele, o link de afiliado não é gerado']
+    : e.bot[0] === 'warn' ? ['warn', `Bot do WhatsApp ${e.bot[1].toLowerCase()}`, 'O envio pelo seu WhatsApp continua funcionando']
+    : e.bot[0] === 'ok' ? ['ok', 'Tudo conectado', 'Mercado Livre e bot funcionando'] : ['ok', 'Mercado Livre conectado', 'O bot só funciona no app do computador'];
+  const v = x => x[0] === 'ok' ? '✓' : x[0] === 'warn' ? '!' : '—';
+  return [cor, `<div class="aj-hs"><span class="aj-dot" aria-hidden="true"></span><div><b>${tit}</b><span>${sub}</span></div></div>
+    <div class="aj-kp"><div><b>${v(e.ml)}</b><span>Mercado Livre</span></div><div><b>${v(e.bot)}</b><span>Bot</span></div><div><b>${e.grupos === null ? '—' : e.grupos}</b><span>grupos do bot</span></div></div>`];
+}
+const pilAj = ([c, t]) => `<span class="aj-pil ${c}">${t}</span>`;
+function refazCabAjustes() {
+  const h = $('#aj-hero'); if (!h) return;
+  const e = estadoAjustes(), [cor, html] = heroAjustes(); h.className = 'aj-hero ' + cor; h.innerHTML = html;
+  poe('#pil-ml', pilAj(e.ml)); poe('#pil-bot', pilAj(e.bot));
+}
 function telaAjustes() {
+  const e = estadoAjustes(), [cor, h] = heroAjustes();
   return `<div class="top"><h1>Ajustes</h1></div>
-  <div class="stack ajustes">
-    <section class="stack tight"><h2>Mercado Livre</h2><div id="bloco-ml">${blocoML()}</div></section>
-    <section class="stack tight aj-robo"><h2>Bot do WhatsApp</h2><div id="bloco-robo" class="stack tight">${blocoRobo()}</div></section>
-    <section class="stack tight"><h2>Avisos</h2>
-      <label class="sw card"><span>Avisar quando o produto já foi enviado hoje</span><input type="checkbox" data-i="avisar" ${S.avisarRepetido ? 'checked' : ''}></label>
-    </section>
-  </div>
-  <section class="stack tight so-cel aj-conta"><h2>Conta</h2>
-    <div class="card row"><div><div class="lbl">${esc(S.user)}</div><div class="hint">${NUVEM ? 'Conta compartilhada entre vocês dois.' : 'Versão de teste: nada fica salvo.'}</div></div><div class="row">${botoesConta(true)}</div></div>
-  </section>`;
+  <div class="aj-hero ${cor}" id="aj-hero">${h}</div>
+  <div class="ajustes">
+    <div class="stack aj-col">
+      <span class="aj-lb">Conexões</span>
+      <section class="stack tight"><div class="aj-cab"><span class="aj-lg ml" aria-hidden="true">ML</span><h2>Mercado Livre</h2><span id="pil-ml">${pilAj(e.ml)}</span></div><div id="bloco-ml">${blocoML()}</div></section>
+      <section class="stack tight aj-robo"><div class="aj-cab"><span class="aj-lg wa" aria-hidden="true">💬</span><h2>Bot do WhatsApp</h2><span id="pil-bot">${pilAj(e.bot)}</span></div><div id="bloco-robo" class="stack tight">${blocoRobo()}</div></section>
+    </div>
+    <div class="stack aj-col">
+      <span class="aj-lb">Preferências</span>
+      <label class="sw card"><span><span class="lbl">Avisar produto repetido</span><span class="hint" style="display:block">Quando o produto já foi enviado hoje</span></span><input type="checkbox" data-i="avisar" ${S.avisarRepetido ? 'checked' : ''}></label>
+      <span class="aj-lb">Conta</span>
+      <div class="card aj-conta"><span class="aj-av" aria-hidden="true">${esc(String(S.user || '?').trim().charAt(0).toUpperCase())}</span><div style="flex:1;min-width:0"><div class="lbl">${esc(S.user)}</div><div class="hint">${NUVEM ? 'Conta compartilhada entre vocês dois' : 'Versão de teste: nada fica salvo'}</div></div><div class="row">${botoesConta(true)}</div></div>
+    </div>
+  </div>`;
 }
 /* Trocar quem está usando e Sair (vermelho): no pé do menu do computador e no fim dos Ajustes no celular */
 function botoesConta(sm) {
@@ -2156,7 +2191,7 @@ function render() {
 }
 
 /* ---------- atualizações parciais (não tiram o foco do campo) ---------- */
-const poe = (id, html) => { const e = $(id); if (e) e.innerHTML = html; };
+const poe = (id, html) => { const e = $(id); if (e) e.innerHTML = html; if (id === '#bloco-ml' || id === '#bloco-robo' || id === '#gr-conta') refazCabAjustes(); };
 function refazHist() { poe('.hist-graf', numeros()); poe('#hist-lista', listaHistorico()); montaGraficos(); }
 function atualizaOferta(refazPrevia) {
   poe('#chk-msg', chkMsg());
