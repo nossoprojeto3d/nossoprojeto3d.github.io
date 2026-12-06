@@ -162,3 +162,46 @@ test('linha de chamada do grupo ("*IMPRESSORA 3D EM OFERTA 🚨*") não vira o n
   /* asterisco, sublinhado e til do WhatsApp nunca vão pro nome */
   assert.equal(P.ler('*Filamento PETG* R$ 79').produto, 'Filamento PETG');
 });
+
+/* 6/12/2026: ofertas que saíram com o preço errado no NOSSOS ACHADINHOS */
+test('preço por unidade não vira o preço do kit', () => {
+  assert.equal(P.ler('⚡ *Kit 10 Saco À Vácuo 50x60cm*\n\n💸 *R$ 5,00* cada\n🚀 _Kit 10: R$ 49,99_\n\n🔖 Código: `ZTMELI`\n⚠️ Cupom só em compras acima de R$ 99,00\n🛒 https://meli.la/1CioaVe').preco, 'R$ 49,99');
+  assert.equal(P.ler('💣 *Kit 47 De Acessorios*\n\n💵 *R$ 1,65* cada\n🚀 _Kit 47: R$ 77,51_\n\n🔖 Cupom: `ZTMELI`\n⚠️ 10% OFF só  em compras acima de R$ 99,00\n🛒 https://meli.la/1DBvW7L').preco, 'R$ 77,51');
+  assert.equal(P.ler('⚡ *Kit 50 Tag Nfc*\n\n🤑 ~R$ 0,80~ ➜ *R$ 0,50* cada!\n🚀 _Kit 50:  R$ 25,00_\n🛒 https://meli.la/2Nz8QjS').preco, 'R$ 25,00');
+  assert.equal(P.ler('*50 TAGS NFC REGRAVÁVEIS 📲*\n\nKit 50 Tags NFC NTAG 13,56MHz  Regraváveis  (R$ 0,60 por tag)\n\n*💸 Por: R$ 29,99* 🔥\n\n🛒 Compre aqui: https://meli.la/1afPDWe').preco, 'R$ 29,99');
+});
+
+test('valor da regra do cupom não vira preço', () => {
+  const p1s = '*🔥 O MELHOR CUPOM PRA IMPRESSORA CARA!*\n\n*Impressora 3D Bambu Lab P1S Combo AMS*\n\n🎟️ Cupom *CACIFEDEZEMBRO*: *15% OFF, até R$ 1.000*, em produtos da loja Cacifebrand\n⏰ Vence amanhã, *07/12*!\n\n🔗 Link: https://www.mercadolivre.com.br/impressora-3d-bambu-lab-p1s-combo-ams/p/MLB33997681';
+  assert.equal(P.ler(p1s).preco, '');
+  const o = montaOferta(P, p1s, { ...CONV, preco: 6999, antes: null, foto: '' }, 'Por {preco}');
+  assert.equal(o.preco, P.reais(6999));
+  assert.equal(P.ler('Cupom OFFSEMPREML: 8% OFF acima de R$ 199, limite R$ 100\nBico https://meli.la/X').preco, '');
+  assert.equal(P.ler('Hotend\n*💸 Por: R$ 124,00* 🔥\n🎟️ Cupom: *PROMOTECH* (8% OFF acima de R$ 199)\n🛒 https://meli.la/X').preco, 'R$ 124,00');
+});
+
+test('o "Por:" do começo da linha vence o preço do título', () => {
+  assert.equal(P.ler('*MINI  RETÍFICA 76 EM 1 POR R$ 77 🛠️⚡*\n\nMini Retífica\n\nDe: ~R$ 149,99~ ❌\n*💸 Por: R$ 77,99* 🔥 (-48%).\n\n🛒 Compre aqui: https://meli.la/1a4ge43').preco, 'R$ 77,99');
+  assert.equal(P.ler('*PLA VOOLT3D OUTLET R$ 64/KG 🧵🔥*\n\nFilamento\n\n*💸 Por: R$ 64,00* 🔥\n🛒 https://meli.la/X').preco, 'R$ 64,00');
+});
+
+test('preço muito abaixo do anúncio é barrado como suspeito', () => {
+  assert.equal(R.precoSuspeito('R$ 1,65', { preco: 77.51 }).ok, false);
+  assert.equal(R.precoSuspeito('R$ 5,00', { preco: 49.99 }).ok, false);
+  assert.equal(R.precoSuspeito('R$ 1.000', { preco: 6999 }).ok, false);
+  assert.equal(R.precoSuspeito('R$ 1,65', { antes: 337 }).ok, false);
+  assert.equal(R.precoSuspeito('R$ 70,34', { preco: 78.15 }).ok, true);
+  assert.equal(R.precoSuspeito('R$ 1.710,00 no Pix', { preco: 1899 }).ok, true);
+  assert.equal(R.precoSuspeito('R$ 64,00', { antes: 159.9 }).ok, true);
+  assert.equal(R.precoSuspeito('', { preco: 50 }).ok, true);
+});
+
+test('"cada" com "Levando N" continua sendo o preço (só o "Kit N:" troca)', () => {
+  assert.equal(P.ler('⚡ *PLA Silk  Verde 1kg por R$ 155,48 cada*\n🛒 _Filamento Polymaker_\n\n💵 ~R$ 169,00~ ➜ *R$ 155,48 cada*\n🚀 _Levando 2: R$ 310,96_\n🔖 Use o cupom: `PROMOTECH`\n🔗 https://meli.la/15T3ZCZ').preco, 'R$ 155,48');
+  assert.equal(P.ler('🚨 *Filamento Pla Fosforescente*\n\n💸 ~R$ 85,00~ ➜ *R$ 78,20* cada\n🚀 _Levando 3: R$ 234,60_\n> Ou  complete R$ 199 no carrinho\n🔗 https://meli.la/1Kchc7X').preco, 'R$ 78,20');
+  assert.equal(P.ler('🔴💣 *BICO 0.4MM CUSTANDO SÓ R$51,34 CADA!* 🤯💣\n💵 8% OFF acima de R$199, limite R$100!\n✔️ 4 unidades por *R$205,34!*\n🔗 https://meli.la/28Z2Kg5').preco, 'R$ 51,34');
+  assert.equal(P.ler('🔴⚡ *PETG PRETO POR SÓ R$49,17 CADA NO PIX!* 🤯⚡\n🤑 8% OFF acima de R$199, limite R$100!\n🔗 https://meli.la/2JPcHt2').preco, 'R$ 49,17 no Pix');
+  assert.equal(P.ler('⚡ *50pcs. Imã De Neodímio*\n\n💵 *R$ 0,49* cada.\n📦 _Kit 50: R$ 24,60_\n🔖 Use o cupom: `ZTMELI`\n👉 https://meli.la/25ZtVvm').preco, 'R$ 24,60');
+  assert.equal(P.ler('🛒 *Impressora Flashforge Creator 5*\n\n🤑 ~R$ 9.999,99~ ➜ *R$ 7.799,00*\n 18x de R$ 438,83 sem juros\n🛒 LINK: https://meli.la/2GtiPZv\nA VISTA: R$ 7.339,00').preco, 'R$ 7.799,00');
+  assert.equal(P.ler('*PLA  BICOLOR LEVANDO 2 🧵🔥*\n\nFilamento PLA Bicolor (levando 2 unidades, R$ 97,00 cada)\n\n*💸 Por: R$ 97,00* 🔥\n🎟️ Cupom: *GMMELI* (15% OFF acima de R$ 159,90, mín. 2 un.)\n🛒 https://meli.la/1mn1zKY').preco, 'R$ 97,00');
+});

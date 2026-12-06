@@ -213,6 +213,8 @@ async function processa(fila, m, id) {
   if (!pal.ok) return barra(pal.motivo);
   const preco = R.passaPreco(fila, post.preco);
   if (!preco.ok) return barra(preco.motivo);
+  const susp = R.precoSuspeito(post.preco, conv);
+  if (!susp.ok) return barra(susp.motivo);
   const rep = R.decideRepetido(E.enviados, E.fila, item.chave, item.preco, agora);
   if (rep.acao === 'barra') return barra(rep.motivo);
   if (rep.acao === 'troca') {

@@ -1044,12 +1044,25 @@ function ler(msg) {
   const linhas = semLink.split('\n').map(l => l.trim());
   /* preço, com "no Pix" ou parcelamento quando a mensagem diz */
   /* o preço "De" (riscado com ~ ~ ou na linha do "De:") não é o preço de agora: pega o do "Por" ou o primeiro que sobrar */
+  /* não é o preço do produto (6/12/2026: saíram P1S "por R$ 1.000", saco a vácuo "por R$ 5,00", tags NFC "por R$ 0,60"):
+     preço por unidade ("R$ 5,00 cada", "R$ 0,60 por tag") quando a mensagem traz o do kit, e valor de regra de cupom
+     ("15% OFF, até R$ 1.000", "acima de R$ 199", "limite R$ 100", "mín. R$ 199") e total de várias unidades ("4 unidades por R$ 205,34",
+     "Levando 3: R$ 234,60") */
+  const UNIDADE = /^[\s*_~)]*(?:\/\s*(?:un|und|unid|unidade|p[cç]|pe[cç]a|tag|item)\b|(?:por|a)\s+(?:tag|unidade|un|und|unid|p[cç]|pe[cç]a|item|etiqueta)\b)/i;
+  /* "R$ 5,00 cada" só é preço de unidade quando a mensagem traz o do kit ("Kit 10: R$ 49,99"); com "Levando 2: R$ 310,96"
+     o "cada" é o preço certo (filamento) */
+  const CADA = /(?:^|[^a-z])kit\s*\d+\s*[:=-]\s*[*_~]*\s*R\$/i.test(semLink) ? /^[\s*_~!.]*cada\b/i : null;
+  const REGRA = /(?:\bat[eé]|acima\s+de|a\s+partir\s+de|\blimite(?:\s+de)?|\bm[ií]n(?:imo)?\.?(?:\s+de)?|\bm[aá]x(?:imo)?\.?(?:\s+de)?|\bdesconto\s+de|\bcompras?\s+(?:de|acima)|\bacumul\w*\s+at[eé]|\bmais\s+de|\b\d+\s+(?:unidades?\s+|rolos?\s+|p[cç]s?\s+)?por|levando\s*\d+\s*:)\s*[:*_~]*\s*$/i;
   const precos = [...semLink.matchAll(/(~?)R\$\s*(\d[\d.]*(?:,\d{1,2})?)/g)].map(m => {
     const l = linhas.find(x => x.includes(m[0])) || '';
     const riscado = !!m[1] || (semLink.slice(0, m.index).split('~').length - 1) % 2 === 1;
-    return { m: [m[0], m[2]], antigo: riscado || /^\W*(de|antes)\b/i.test(l), por: /\bpor\b/i.test(l) };
+    const depois = semLink.slice(m.index + m[0].length, m.index + m[0].length + 30);
+    const antes = semLink.slice(Math.max(0, m.index - 30), m.index).split('\n').pop();
+    const fora = UNIDADE.test(depois) || (CADA && CADA.test(depois)) || REGRA.test(antes);
+    return { m: [m[0], m[2]], antigo: riscado || /^\W*(de|antes)\b/i.test(l), por: /\bpor\b/i.test(l), porInicio: /^\W*por\b/i.test(l), fora };
   });
-  const atual = precos.find(x => x.por && !x.antigo) || precos.find(x => !x.antigo) || precos[0];
+  const vale = precos.filter(x => !x.fora);
+  const atual = vale.find(x => x.porInicio && !x.antigo) || vale.find(x => x.por && !x.antigo) || vale.find(x => !x.antigo) || vale[0];
   const pm = atual && atual.m, velho = precos.find(x => x.antigo && x !== atual);
   let preco = pm ? 'R$ ' + pm[1] : '';
   const de = velho ? numReais(velho.m[1]) : 0;

@@ -36,6 +36,7 @@ export function passaPalavras(fila, texto) {
   return { ok: true };
 }
 
+const reais = n => 'R$ ' + n.toFixed(2).replace('.', ',');
 /* preço "R$ 1.234,56" → 1234.56 (null se não tem) */
 export function numeroDoPreco(p) {
   if (typeof p === 'number') return p;
@@ -85,9 +86,21 @@ export function repetido(enviados, chave, ms, horas = 12) {
   return !!chave && enviados.some(e => e.chave === chave && ms - e.em < horas * 3600e3);
 }
 
+/* preço que não bate com o do anúncio no ML (6/12/2026: "Por R$ 1,65" num kit de R$ 77,51, "R$ 1.000" que era o limite do
+   cupom): cupom e Pix tiram no máximo uns 20 a 30%, então abaixo de 40% do preço do anúncio (ou de 25% do "De") a leitura
+   errou. Barra em vez de mandar errado. */
+export function precoSuspeito(preco, conv = {}) {
+  const p = numeroDoPreco(preco);
+  if (!p) return { ok: true };
+  const ml = typeof conv.preco === 'number' && conv.preco > 0 ? conv.preco : null;
+  const de = typeof conv.antes === 'number' && conv.antes > 0 ? conv.antes : null;
+  if (ml && p < ml * 0.4) return { ok: false, motivo: `preço suspeito: a mensagem diz ${reais(p)}, mas o anúncio está ${reais(ml)}` };
+  if (!ml && de && p < de * 0.25) return { ok: false, motivo: `preço suspeito: ${reais(p)} contra ${reais(de)} de antes` };
+  return { ok: true };
+}
+
 /* mesmo produto de novo (de outro grupo ou mais tarde): só passa se vier mais barato.
    Na fila: o mais barato toma o lugar do outro ('troca'). Já enviado nas últimas horas: sai de novo só se baixou. */
-const reais = n => 'R$ ' + n.toFixed(2).replace('.', ',');
 export function decideRepetido(enviados, naFila, chave, preco, ms, horas = 12) {
   if (!chave) return { acao: 'passa' };
   const p = numeroDoPreco(preco);
