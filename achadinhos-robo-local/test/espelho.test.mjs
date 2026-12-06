@@ -148,3 +148,17 @@ test('preço riscado do "De" não vira o preço de agora', () => {
   assert.equal(P.ler('Antes R$ 200\nAgora R$ 150 no pix').preco, 'R$ 150 no Pix');
   assert.equal(P.ler('Filamento R$ 89,90 em até 10x sem juros').de, 0);
 });
+
+test('linha de chamada do grupo ("*IMPRESSORA 3D EM OFERTA 🚨*") não vira o nome do produto', () => {
+  assert.equal(P.ler('*IMPRESSORA 3D EM OFERTA 🚨*\n\nImpressora 3D Bambu Lab A1 Mini\n\n~De R$ 2.500~\nPor R$ 1.920\nhttps://meli.la/x').produto, 'Impressora 3D Bambu Lab A1 Mini');
+  assert.equal(P.ler('🔥 *OFERTA RELÂMPAGO* 🔥\n*Filamento PLA Bambu Lab 1kg* por R$ 89,90').produto, 'Filamento PLA Bambu Lab 1kg');
+  assert.equal(P.ler('🚨 ACHADINHO DO DIA 🚨\n\n🛍️ *Mesa Digitalizadora Wacom*\n💰 R$ 299').produto, 'Mesa Digitalizadora Wacom');
+  assert.equal(P.ler('Confira a oferta🔥\nFilamento PLA Plus 1kg 1.75mm High Speed Preto\n\n*💸 Por: R$ 74,10 🔥*\n➡️ COMPRE: https://meli.la/x').produto, 'Filamento PLA Plus 1kg 1.75mm High Speed Preto');
+  assert.equal(P.ler('> Parafuso que entra sozinho, pra montar a impressora sem sofrer.\n\n💥 *Parafusadeira De Impacto 21V Bivolt*\n\n🤑 *R$ 99,90*\n➡️ https://meli.la/x').produto, 'Parafusadeira De Impacto 21V Bivolt');
+  assert.equal(P.ler('🛒 PROMO PRA QUEM IMPRIME 3D 🛒\n\n🔴😱 *PLA SEDA PRETO CUSTANDO SÓ R$87,39 CADA!* 🤯😱\n\n🎫 Com o cupom *LARCONECTADO*\n🛒 https://meli.la/x').produto, 'PLA Seda Preto');
+  /* sem outra linha de nome, fica a primeira (como antes) */
+  assert.equal(P.ler('Kit Promoção Bambu\nPor R$ 50').produto, 'Kit Promoção Bambu');
+  assert.equal(P.ler('Fone JBL Tune 520BT por R$ 199').produto, 'Fone JBL Tune 520BT');
+  /* asterisco, sublinhado e til do WhatsApp nunca vão pro nome */
+  assert.equal(P.ler('*Filamento PETG* R$ 79').produto, 'Filamento PETG');
+});

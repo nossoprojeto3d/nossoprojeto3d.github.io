@@ -1090,14 +1090,25 @@ function ler(msg) {
     const cand = (semLink.match(/\b[A-Z][A-Z0-9]{5,19}\b/g) || []).filter(t => /\d/.test(t));
     if (cand.length) cupons.push(cand[cand.length - 1]);
   }
-  /* nome: primeira linha, sem preço, cupom, emoji, grito de abertura ("PARCELADOOOO!!") nem "por" no fim */
-  let produto = (linhas.find(l => l) || '').split(/R\$/)[0];
+  /* nome: primeira linha com cara de nome, sem preço, cupom, emoji, grito de abertura ("PARCELADOOOO!!") nem "por" no fim.
+     Pula a chamada do grupo ("*IMPRESSORA 3D EM OFERTA 🚨*", "ACHADINHO DO DIA") e linhas só de preço ou cupom;
+     se nenhuma outra linha servir, fica a primeira, como antes. */
+  const limpa = l => l.replace(EMOJI, ' ').replace(/[*_~`>]/g, ' ').replace(/\s+/g, ' ').trim();
+  /* chamada: só maiúsculas ("TÁ IMPERDÍVEL GENTEEE", "*PLA VOOLT3D VERDE 💚*"), curtinha ("Confira a oferta🔥", "Peça já")
+     ou citação ("> Parafuso que entra sozinho..."); só vale se a linha seguinte tiver cara de nome */
+  const chamada = l => { const t = limpa(l), letras = t.replace(/[^a-zà-ú]/gi, ''); return /^>/.test(l) || (letras.length >= 3 && letras === letras.toUpperCase()) || (!/R\$/.test(t) && t.split(' ').length <= 3); };
+  const nome = l => { const t = limpa(l).split(/R\$/)[0].trim(); return t.split(' ').filter(w => /[a-zà-ú]{2,}/i.test(w)).length >= 2 && !/^(de|por|cupom|com o cupom|com cupom|use|link|frete|parcel|à vista|no pix|em at[eé]|compre|ative|aplique|confira|\d+x)\b/i.test(t); };
+  /* o nome vem antes do link: a primeira linha com cara de nome que não é chamada; senão a chamada com preço
+     ("*PLA SEDA PRETO CUSTANDO SÓ R$87,39*"); senão um nome curto depois da chamada ("Mesa Digitalizadora Wacom"); senão a primeira linha */
+  const ateLink = msg.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').split(/https?:\/\//)[0].split('\n').map(l => l.trim()).filter(l => l);
+  const cheias = ateLink.length ? ateLink : linhas.filter(l => l);
+  let produto = (cheias.find(l => nome(l) && !chamada(l)) || cheias.find(l => nome(l) && /R\$/.test(l)) || cheias.find((l, i) => i && nome(l) && !/^>/.test(l) && limpa(l) !== limpa(l).toUpperCase()) || cheias[0] || '').split(/R\$/)[0].replace(/[*_~`]/g, '').replace(/^\s*>\s*/, '');
   for (const c of cupons) produto = produto.replace(c, '');
   produto = produto.replace(EMOJI, ' ');
   const corte = Math.max(produto.lastIndexOf('!'), produto.lastIndexOf('?'));
   if (corte >= 0 && produto.slice(corte + 1).trim().split(/\s+/).length >= 2) produto = produto.slice(corte + 1);
   produto = produto.replace(/\s{2,}/g, ' ').replace(/[\s\-–—:|!?.]+$/, '').trim();
-  for (let x = 0; x < 3; x++) produto = produto.replace(/\s+(por|de|sai|saindo|apenas|s[oó]|a partir de)$/i, '').trim();
+  for (let x = 0; x < 3; x++) produto = produto.replace(/\s+(por|de|sai|saindo|custando|cada|apenas|s[oó]|a partir de)$/i, '').trim();
   return { produto: capitaliza(produto), preco, de, cupom: cupons.join(' '), regras, linkOrig };
 }
 const codigos = d => (d.cupom || '').split(/\s+/).filter(Boolean);
