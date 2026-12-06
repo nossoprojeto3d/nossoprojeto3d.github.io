@@ -60,7 +60,14 @@ case "${1:-ligar}" in
 </plist>
 PLIST
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null
-    launchctl bootstrap "$DOMAIN" "$PLIST"
+    # o bootout termina depois de voltar: ligar logo em seguida dá "Bootstrap failed: 5: Input/output error"
+    for i in $(seq 1 20); do launchctl print "$DOMAIN/$LABEL" >/dev/null 2>&1 || break; sleep 0.5; done
+    ok=""
+    for i in 1 2 3 4 5; do
+      if launchctl bootstrap "$DOMAIN" "$PLIST" 2>/dev/null; then ok=1; break; fi
+      sleep 2
+    done
+    if [ -z "$ok" ]; then echo "Não consegui ligar o serviço (launchctl bootstrap falhou 5 vezes)."; exit 1; fi
     echo "Espelho ligado como serviço. Liga sozinho quando você entra no Mac e religa se cair."
     echo "Conecte o chip pela tela Espelhar do app (engrenagem › Conectar número).   Log: $LOG"
     ;;
