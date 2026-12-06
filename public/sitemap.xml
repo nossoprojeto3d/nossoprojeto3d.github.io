@@ -2,10 +2,12 @@
 <!-- Enviado no Google Search Console (propriedade https://nossoprojeto3d.com.br/).
      Atualize o lastmod quando o conteúdo da página mudar. As antigas /empresas/, /eventos/ e /para-voce/
      hoje só levam pras abas da página única, por isso saíram daqui.
-     Catálogo e calculadora são outros repositórios no mesmo domínio: se mudar o endereço deles, atualize aqui. -->
+     Catálogo, calculadora, Fatiô e Dicas são outros repositórios no mesmo domínio: se mudar o endereço deles, atualize aqui. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://nossoprojeto3d.com.br/</loc><lastmod>2026-11-08</lastmod></url>
-  <url><loc>https://nossoprojeto3d.com.br/catalogo/</loc><lastmod>2026-11-08</lastmod></url>
-  <url><loc>https://nossoprojeto3d.com.br/calculadora/</loc><lastmod>2026-11-08</lastmod></url>
+  <url><loc>https://nossoprojeto3d.com.br/</loc><lastmod>2026-12-06</lastmod></url>
+  <url><loc>https://nossoprojeto3d.com.br/catalogo/</loc><lastmod>2026-12-06</lastmod></url>
+  <url><loc>https://nossoprojeto3d.com.br/calculadora/</loc><lastmod>2026-12-06</lastmod></url>
+  <url><loc>https://nossoprojeto3d.com.br/fatio/</loc><lastmod>2026-12-06</lastmod></url>
+  <url><loc>https://nossoprojeto3d.com.br/dicas/</loc><lastmod>2026-12-06</lastmod></url>
   <url><loc>https://nossoprojeto3d.com.br/privacidade/</loc><lastmod>2026-11-29</lastmod></url>
 </urlset>

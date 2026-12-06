@@ -19,19 +19,37 @@ const canonica = new URL(Astro.url.pathname, "https://nossoprojeto3d.com.br").hr
 // ?v=: muda quando a imagem muda, senão o WhatsApp continua mostrando a prévia antiga guardada em cache
 const og = `${SITE_URL}assets/og/og-image.jpg?v=4`;
 
+// Dados para o Google (aparecem como "cartão" da empresa e ligam os sites da casa).
 const negocio = {
   "@context": "https://schema.org",
-  "@type": "LocalBusiness",
-  name: "Nosso Projeto 3D",
-  description: "Impressão 3D em Goiânia: peças personalizadas, presentes e decoração, e ferramentas gratuitas para quem imprime.",
-  url: SITE_URL,
-  logo: `${SITE_URL}assets/logo.png`,
-  image: og,
-  telephone: TELEFONE,
-  address: { "@type": "PostalAddress", addressLocality: "Goiânia", addressRegion: "GO", addressCountry: "BR" },
-  areaServed: [{ "@type": "City", name: "Goiânia" }, { "@type": "Country", name: "Brasil" }],
-  founder: [{ "@type": "Person", name: "Júnior" }, { "@type": "Person", name: "Thairine" }],
-  sameAs: [LINKS.contato.instagram, LINKS.hub.shopee, LINKS.catalogo.site]
+  "@graph": [
+    {
+      "@type": "LocalBusiness",
+      "@id": `${SITE_URL}#empresa`,
+      name: "Nosso Projeto 3D",
+      alternateName: ["NP3D", "Nosso Projeto 3D Goiânia"],
+      description: "Impressão 3D em Goiânia: peças personalizadas, presentes, decoração e brindes para empresas, e ferramentas gratuitas para quem imprime.",
+      url: SITE_URL,
+      logo: `${SITE_URL}assets/logo.png`,
+      image: og,
+      telephone: TELEFONE,
+      priceRange: "$",
+      address: { "@type": "PostalAddress", addressLocality: "Goiânia", addressRegion: "GO", addressCountry: "BR" },
+      areaServed: [{ "@type": "City", name: "Goiânia" }, { "@type": "State", name: "Goiás" }, { "@type": "Country", name: "Brasil" }],
+      knowsAbout: ["impressão 3D", "impressão 3D em Goiânia", "peças personalizadas impressas em 3D", "brindes impressos em 3D", "fatiamento", "Bambu Lab"],
+      hasOfferCatalog: { "@type": "OfferCatalog", name: "Catálogo de peças impressas em 3D", url: LINKS.catalogo.site },
+      founder: [{ "@type": "Person", name: "Júnior" }, { "@type": "Person", name: "Thairine" }],
+      sameAs: [LINKS.contato.instagram, LINKS.hub.shopee, LINKS.catalogo.site]
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}#site`,
+      name: "Nosso Projeto 3D",
+      url: SITE_URL,
+      inLanguage: "pt-BR",
+      publisher: { "@id": `${SITE_URL}#empresa` }
+    }
+  ]
 };
 ---
 <!doctype html>

@@ -1,0 +1,6 @@
+# Tudo liberado para os buscadores. Páginas internas (Achadinhos, Fôlego, painel do catálogo)
+# se escondem com <meta name="robots" content="noindex">, que o Google só lê se puder abrir a página.
+User-agent: *
+Allow: /
+
+Sitemap: https://nossoprojeto3d.com.br/sitemap.xml
