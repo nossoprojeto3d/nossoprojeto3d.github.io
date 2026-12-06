@@ -143,7 +143,7 @@ Copia as ofertas de grupos de origem para o NOSSOS ACHADINHOS ✨, com o nosso T
 
 **Mandar os códigos** (`telaPassos`, opção A, 5/12/2026, celular e computador): quando o post sai pelo WhatsApp de vocês (sem o bot), painel com o progresso no topo e todos os códigos em lista: enviado ✓, o atual destacado com Copiar e WhatsApp, e os próximos (tocar no selo pula pra ele, `passo-ir`). No computador, "Abrir o post de novo" e "Fazer outro post" ficam ao lado.
 
-**Nome do produto** (`ler`, 5/12/2026): pula a chamada do grupo (linha só em maiúsculas, curtinha como "Confira a oferta🔥" ou citação com `>`) e pega a primeira linha com cara de nome antes do link; sem asterisco, til ou crase. Testado com ~150 mensagens reais da coluna `original`; casos em `test/espelho.test.mjs`.
+**Nome do produto** (`ler`, 5/12/2026): pula a chamada do grupo (linha só em maiúsculas, curtinha como "Confira a oferta🔥" ou citação com `>`) e pega a primeira linha com cara de nome antes do link; sem asterisco, til ou crase. Comparado antes e depois em 21 formatos de mensagem real tirados de ~150 da coluna `original`; casos em `test/espelho.test.mjs`.
 
 **Preço De**: só aparece no post se for maior que o Por (`precoDe` na página, usado também pelo robô).
 
