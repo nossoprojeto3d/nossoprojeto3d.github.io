@@ -455,6 +455,14 @@ span.chip:hover{border-color:var(--line);color:inherit}
 .passo-tit b{width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
 .so-web{display:none}
 .aj-hero.passo-previa{display:none}
+.cd-tk{display:flex;align-items:flex-start;gap:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px}
+.cd-tk.on{border:2px solid var(--accent);box-shadow:0 0 0 4px #FFF3C4;flex-direction:column;align-items:stretch}.cd-tk.on > div:first-child{flex:none}
+.cd-tk.ok{opacity:.72}.cd-cod{font-weight:800;font-size:20px;letter-spacing:.04em}
+.cd-st{font:700 12.5px var(--body);border-radius:99px;padding:5px 11px;white-space:nowrap;background:var(--bg);color:var(--muted);border:0;align-self:center;cursor:pointer}.cd-st.ok{background:#E3F5EA;color:var(--ok);cursor:default}
+.cd-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cd-bts .btn{min-height:46px}
+.cd-prog{height:8px;border-radius:9px;background:rgba(255,255,255,.18);margin-top:12px;overflow:hidden}.cd-prog i{display:block;height:100%;background:#7CE3A6;border-radius:9px}
+.cd-duo{display:flex;flex-direction:column;gap:18px;padding-bottom:20px}
+.aj-hs{display:flex;gap:12px;align-items:center}
 .of-duo .esp-pe{padding-top:4px}.of-duo .esp-pe .btn.link{min-height:36px}
 
 @media (min-width:960px){
@@ -500,6 +508,8 @@ span.chip:hover{border-color:var(--line);color:inherit}
   .modelo-acs .so-cel{display:none}
   /* Clonar e Nova oferta: painel e duas colunas centralizadas; a prévia é um cartão parado ao lado */
   .aj-hero.passo-previa{display:block}
+  .main > .cd-duo,.main > #cd-hero,.main > .top:has(+ #cd-hero){width:100%;max-width:880px;margin-inline:auto}
+  .cd-duo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;align-items:start}
   .main > .of-duo,.main > #of-hero,.main > .top:has(+ #of-hero){width:100%;max-width:880px;margin-inline:auto}
   .duo.of-duo{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-rows:auto;column-gap:24px;flex:none;min-height:auto;overflow:visible;padding:0 0 28px;margin-inline:auto}
   .duo.of-duo > .pane-form{grid-column:1;grid-row:1}
@@ -1655,19 +1665,31 @@ function telaCupom() {
   </div>`;
 }
 function passoHint() { const e = S.envio; if (e && e.copiouMsg && !e.copiado) return 'Toque em copiar, cole no grupo e volte aqui.'; return e && e.copiado ? 'O código já está copiado. Dá pra colar direto na conversa.' : 'Copie para colar na conversa, ou mande pelo botão acima.'; }
+/* Mandar os códigos (opção A, 5/12/2026, celular e computador): painel com o progresso no topo e todos os
+   códigos em lista (o atual destacado, com Copiar e WhatsApp); no computador, "depois" fica ao lado */
 function telaPassos() {
-  const e = S.envio, c = e.passos[e.i], n = e.passos.length, copiar = !!e.copiouMsg;
-  return `<div class="stack estreito">
-    <h1>${n > 1 ? `Código ${e.i + 1} de ${n}` : 'Agora o cupom'}</h1>
-    <p class="muted">${e.i === 0 ? (copiar ? 'Post copiado. Cole no grupo, envie e volte aqui pro código.' : 'O post abriu no WhatsApp. Depois de enviar lá, volte aqui e mande o código.') : (copiar ? 'Cole o código anterior no grupo e copie o próximo.' : 'Mande o próximo código.')}</p>
-    <div class="ticket" style="min-height:72px"><span class="code" id="passo-code" style="font-size:22px">${esc(c)}</span><span class="regra"></span></div>
-    <p class="hint" id="passo-hint">${passoHint()}</p>
-    ${copiar ? '' : `<a class="btn pri block" id="passo" data-a="passo" href="${esc(wa(c))}" target="_blank" rel="noopener">${ico('enviar')}Enviar o código no WhatsApp</a>`}
-    <button class="btn ${copiar ? 'pri ' : ''}block" data-a="copiar-code">${ico('copiar', 18)}${e.i + 1 < n ? 'Copiar e ir pro próximo' : 'Copiar e terminar'}</button>
-    ${e.i ? `<button class="btn link block" data-a="passo-voltar">Voltar pro código ${e.i}</button>` : ''}
-    ${copiar ? `<a class="btn block" id="passo" data-a="passo" href="${esc(wa(c))}" target="_blank" rel="noopener">${ico('enviar')}Enviar o código pelo WhatsApp</a>` : ''}
-    <a class="btn block" href="${esc(wa(e.texto))}" target="_blank" rel="noopener">Abrir o post de novo no WhatsApp</a>
-    <button class="btn block" data-a="novo-de-novo">${ico('mais', 18)}Pronto, fazer outro post</button>
+  const e = S.envio, n = e.passos.length, copiar = !!e.copiouMsg, falta = n - e.i;
+  const regra = c => { const x = (S.cupons || []).find(k => k.code === c); return x ? x.regra : ''; };
+  const tit = e.i === 0 ? (copiar ? 'Post copiado' : 'Post aberto no WhatsApp') : 'Post no grupo ✓';
+  const sub = e.i === 0 ? (copiar ? 'Cole no grupo, envie e volte aqui pro código' : 'Envie lá e volte aqui pro código') : `Falta mandar ${falta} de ${n} ${n === 1 ? 'código' : 'códigos'}`;
+  const lista = e.passos.map((c, i) => {
+    const r = regra(c), cab = `<div style="flex:1;min-width:0"><div class="cd-cod mono">${esc(c)}</div>${r ? `<div class="hint">${esc(r)}</div>` : ''}`;
+    if (i < e.i) return `<div class="cd-tk ok">${cab}</div><span class="cd-st ok">Enviado ✓</span></div>`;
+    if (i > e.i) return `<div class="cd-tk">${cab}</div><button class="cd-st" data-a="passo-ir" data-n="${i}" aria-label="Mandar ${esc(c)} agora">${i === e.i + 1 ? 'Próximo' : 'Na fila'}</button></div>`;
+    return `<div class="cd-tk on" aria-current="step">${cab}
+      <div class="cd-bts"><button class="btn pri" data-a="copiar-code">${ico('copiar', 18)}${e.copiado ? 'Já copiado · ' : ''}${i + 1 < n ? 'Copiar' : 'Copiar e terminar'}</button><a class="btn" id="passo" data-a="passo" href="${esc(wa(c))}" target="_blank" rel="noopener">${ico('enviar', 18)}WhatsApp</a></div>
+      <p class="hint" id="passo-hint">${passoHint()}</p></div></div>`;
+  }).join('');
+  return `<div class="top"><h1>${n > 1 ? 'Mandar os códigos' : 'Agora o cupom'}</h1></div>
+  <div class="aj-hero warn" id="cd-hero"><div class="aj-hs"><span class="aj-dot" aria-hidden="true"></span><div><b>${tit}</b><span>${sub}</span></div></div>
+    <div class="cd-prog" role="progressbar" aria-label="Códigos enviados" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${e.i}"><i style="width:${Math.round((e.i + 1) / (n + 1) * 100)}%"></i></div></div>
+  <div class="cd-duo">
+    <section class="stack tight" aria-label="Códigos"><span class="aj-lb">${n === 1 ? 'Código' : 'Códigos'}</span>${lista}
+      ${e.i ? `<button class="btn link" data-a="passo-voltar" style="align-self:flex-start">Voltar pro ${esc(e.passos[e.i - 1])}</button>` : ''}</section>
+    <section class="stack tight" aria-label="Depois"><span class="aj-lb">Depois</span>
+      <a class="btn block" href="${esc(wa(e.texto))}" target="_blank" rel="noopener">Abrir o post de novo no WhatsApp</a>
+      <button class="btn pri block" data-a="novo-de-novo">${ico('mais', 18)}Pronto, fazer outro post</button>
+      <p class="hint">Copie o código, cole no grupo e volte aqui. O app marca e passa pro próximo.</p></section>
   </div>`;
 }
 /* popup do envio pelo robô (opção C): barra até terminar; tudo certo, fecha sozinho com um aviso;
@@ -2521,6 +2543,7 @@ const A = {
     if (e.i + 1 >= e.passos.length) { concluiEnvio('novo', true); toast(`${c} copiado. Post salvo.`); return; }
     e.i++; e.copiado = false; render(); topo(); toast(`${c} copiado. Agora o próximo.`);
   },
+  'passo-ir'(n) { const e = S.envio; if (!e) return; e.i = +n; e.copiado = false; render(); },
   'passo-voltar'() { const e = S.envio; if (!e || !e.i) return; e.i--; e.copiado = false; render(); topo(); },
   'novo-de-novo'() { concluiEnvio('novo'); toast('Post salvo. Bora pro próximo.'); },
   concluir() { concluiEnvio(); },
