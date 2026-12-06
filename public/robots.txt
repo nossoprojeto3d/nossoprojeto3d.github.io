@@ -4,3 +4,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://nossoprojeto3d.com.br/sitemap.xml
+# Fotos das peças para o Google Imagens (gerado pelo build do catálogo)
+Sitemap: https://nossoprojeto3d.com.br/catalogo/sitemap-imagens.xml
