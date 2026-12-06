@@ -33,7 +33,7 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }), ...a);
 
 /* ---------- estado guardado no disco (sobrevive a reinício) ---------- */
-let E = { fila: [], enviados: [], ultimo: {}, pedidoVisto: '', vistos: [] };
+let E = { fila: [], enviados: [], ultimo: {}, pedidoVisto: '', vistos: [], aprovar: [], codAprova: 0 };
 try { if (existsSync(ARQ_ESTADO)) E = { ...E, ...JSON.parse(readFileSync(ARQ_ESTADO, 'utf8')) }; } catch (e) { log('estado.json ilegível, começando do zero'); }
 let tGuarda;
 function guarda() {
@@ -133,7 +133,10 @@ const conexao = criaConexao(join(PASTA, 'sessao'), ev => {
     if (lista && E.avisosConfirmados !== lista) setTimeout(() => { E.avisosConfirmados = lista; avisa('confirma', '✅ Avisos ligados. Vou mandar mensagem aqui quando:\n• a conexão com o Mercado Livre vencer;\n• 3 envios seguidos falharem;\n• eu voltar depois de ficar parado (Mac desligado, dormindo ou sem internet).', 0); }, 8000);
   } else if (!foraDesde) foraDesde = Date.now();
   publicar(true);
-}, { aoMensagem: m => { corrente = corrente.then(() => recebe(m)).catch(e => log('erro ao processar:', e.message)); } });
+}, {
+  aoMensagem: m => { corrente = corrente.then(() => recebe(m)).catch(e => log('erro ao processar:', e.message)); },
+  aoParticular: m => { corrente = corrente.then(() => respostaAprovacao(m)).catch(e => log('erro na resposta de aprovação:', e.message)); }
+});
 let corrente = Promise.resolve();
 async function atualizaGrupos() {
   try { grupos = await conexao.grupos(); publicar(true); } catch (e) { log('não li os grupos:', e.message); }
@@ -214,7 +217,12 @@ async function processa(fila, m, id) {
   const preco = R.passaPreco(fila, post.preco);
   if (!preco.ok) return barra(preco.motivo);
   const susp = R.precoSuspeito(post.preco, conv);
-  if (!susp.ok) return barra(susp.motivo);
+  if (!susp.ok) {
+    /* preço que não bate com o anúncio: não sai sozinho, vai para o particular do Junior e da Thai aprovarem */
+    if (conf.modo !== 'ligado' || !NUMEROS_AVISO.length) return barra(susp.motivo);
+    item.motivo = susp.motivo;
+    return pedeAprovacao(fila, item);
+  }
   const rep = R.decideRepetido(E.enviados, E.fila, item.chave, item.preco, agora);
   if (rep.acao === 'barra') return barra(rep.motivo);
   if (rep.acao === 'troca') {
@@ -231,6 +239,81 @@ async function processa(fila, m, id) {
   E.fila.push(item);
   previsao(fila);
   log(`[${fila.nome}] na fila: ${item.titulo}`);
+}
+
+/* ---------- preço suspeito: aprovação no particular ----------
+   O post vai para os números de avisos.json com um número (nº 12). Respondem "SIM 12", "NÃO 12" ou "12 25,00"
+   (manda com o preço corrigido). Aprovada, entra na fila normal; sem resposta em 2 h, é descartada. */
+const APROVA_HORAS = 2;
+async function pedeAprovacao(fila, item) {
+  E.codAprova = (E.codAprova % 99) + 1;
+  Object.assign(item, { situacao: 'aprovar', cod: E.codAprova, pedidoEm: Date.now(), avisado: false });
+  E.aprovar = (E.aprovar || []).filter(x => x.cod !== item.cod).concat(item);
+  item.motivo = `nº ${item.cod} esperando aprovação no WhatsApp (${item.motivo})`;
+  registra(item); guarda();
+  log(`[${fila.nome}] preço suspeito, pedi aprovação (nº ${item.cod}): ${item.titulo}`);
+  await avisaAprovacao(item);
+}
+async function avisaAprovacao(item) {
+  if (item.avisado || conexao.estado() !== 'conectado') return;
+  item.avisado = true; guarda();
+  const post = item.mensagens[0], cod = item.cod;
+  const original = String(item.original || '').trim().split('\n').slice(0, 14).map(l => '> ' + l).join('\n');
+  const pedido = [
+    `🤖 *Robô do Achadinhos*\n⚠️ *Oferta nº ${cod}: preço suspeito*`,
+    item.motivo.replace(/^nº \d+ esperando aprovação no WhatsApp \((.*)\)$/, '$1') + '.',
+    `O post acima é como ela sairia no grupo. Mensagem original (${item.origemNome}):\n${original}`,
+    `Responda aqui:\n• *SIM ${cod}* para mandar assim\n• *${cod} 25,00* para mandar com outro preço\n• *NÃO ${cod}* para descartar\nSem resposta em ${APROVA_HORAS} h, ela é descartada.`
+  ].join('\n\n');
+  for (const [i, num] of NUMEROS_AVISO.entries()) {
+    try {
+      if (i) await espera(3000 + Math.random() * 3000);
+      jidsAviso[num] = jidsAviso[num] || await conexao.contato(num);
+      if (!jidsAviso[num]) { log(`o número ${num} não tem WhatsApp`); continue; }
+      if (post.tipo === 'imagem') await conexao.enviaImagem(jidsAviso[num], await imagem(post.url), post.texto);
+      else await conexao.enviaTexto(jidsAviso[num], post.texto);
+      await espera(1500);
+      await conexao.enviaTexto(jidsAviso[num], pedido);
+      log(`pedido de aprovação nº ${cod} enviado para ${num.slice(-4)}`);
+    } catch (e) { log('pedido de aprovação não saiu:', e.message); }
+  }
+}
+/* a mensagem veio do Junior ou da Thai? (compara os 8 últimos dígitos, por causa do 9 a mais e do @lid) */
+const digitos = j => String(j || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+function ehDosAvisos(m) {
+  const meus = NUMEROS_AVISO.map(n => digitos(n).slice(-8)).concat(Object.values(jidsAviso).filter(Boolean).map(j => digitos(j).slice(-8)));
+  return [m.jid, ...(m.alt || [])].some(j => { const d = digitos(j); return d.length >= 8 && meus.includes(d.slice(-8)); });
+}
+async function respostaAprovacao(m) {
+  if (!(E.aprovar || []).length || !ehDosAvisos(m)) return;
+  const r = R.leResposta(m.texto, E.aprovar.map(x => x.cod));
+  if (!r) return;
+  const responde = t => conexao.enviaTexto(m.jid, '🤖 ' + t).catch(e => log('resposta não saiu:', e.message));
+  const it = E.aprovar.find(x => x.cod === r.cod);
+  if (!it) return responde(`Não tem oferta nº ${r.cod} esperando aprovação (já foi respondida ou passou das ${APROVA_HORAS} h).`);
+  E.aprovar = E.aprovar.filter(x => x !== it);
+  if (r.acao === 'nao') {
+    Object.assign(it, { situacao: 'descartada', motivo: 'recusada no WhatsApp' }); registra(it); guarda();
+    log(`nº ${it.cod} recusada no WhatsApp`);
+    return responde(`🗑️ Oferta nº ${it.cod} descartada. Não vai pro grupo.`);
+  }
+  if (r.preco) {
+    const novo = 'R$ ' + r.preco, velho = String(it.preco || '').split(' no ')[0].split(' em ')[0];
+    const sem = v => v.replace(/^R\$\s*/, '');
+    const troca = t => !velho ? t : t.includes(velho) ? t.split(velho).join(novo) : t.split(sem(velho)).join(sem(novo));
+    it.mensagens = it.mensagens.map((x, i) => i ? x : { ...x, texto: troca(x.texto) });
+    it.preco = String(it.preco || novo).replace(velho || /^$/, novo) || novo;
+  }
+  const f = filas().find(x => (x.id || x.nome) === it.fila);
+  if (!f) { Object.assign(it, { situacao: 'descartada', motivo: 'a fila foi desligada' }); registra(it); guarda(); return responde(`A fila dessa oferta foi desligada, então a nº ${it.cod} não saiu.`); }
+  const rep = R.decideRepetido(E.enviados, E.fila, it.chave, it.preco, Date.now());
+  if (rep.acao === 'barra') { Object.assign(it, { situacao: 'descartada', motivo: rep.motivo }); registra(it); guarda(); return responde(`A nº ${it.cod} não vai sair: ${rep.motivo}.`); }
+  if (rep.acao === 'troca') { Object.assign(rep.alvo, { situacao: 'descartada', motivo: `aprovada no WhatsApp mais barata (${it.preco})` }); registra(rep.alvo); E.fila = E.fila.filter(x => x !== rep.alvo); }
+  Object.assign(it, { situacao: 'fila', chegou: Date.now(), motivo: r.preco ? `aprovada no WhatsApp com o preço ${it.preco}` : 'aprovada no WhatsApp' });
+  delete it.avisado;
+  E.fila.push(it); previsao(f); registra(it); guarda();
+  log(`nº ${it.cod} aprovada no WhatsApp: ${it.titulo} (${it.preco})`);
+  return responde(`✅ Oferta nº ${it.cod} aprovada${r.preco ? ` por ${it.preco}` : ''}. Entrou na fila e sai por volta das ${hora(it.sai_em || Date.now())}.`);
 }
 
 /* recalcula o "sai às" de quem está na fila */
@@ -300,6 +383,12 @@ async function tique() {
       if (it.situacao !== 'fila') registra(it);
     }
     E.fila = E.fila.filter(x => x.situacao === 'fila');
+    /* pedidos de aprovação: manda os que ficaram sem aviso (chip estava fora) e descarta os sem resposta */
+    for (const it of E.aprovar || []) {
+      if (agora - it.pedidoEm > APROVA_HORAS * 3600e3) { Object.assign(it, { situacao: 'descartada', motivo: `preço suspeito e ninguém aprovou em ${APROVA_HORAS} h` }); registra(it); }
+      else if (!it.avisado) await avisaAprovacao(it);
+    }
+    E.aprovar = (E.aprovar || []).filter(x => x.situacao === 'aprovar');
     for (const f of fs) {
       const prox = E.fila.find(x => x.fila === (f.id || f.nome));
       if (!prox || !R.podeEnviar(f, agora, E.ultimo[f.id || f.nome])) continue;

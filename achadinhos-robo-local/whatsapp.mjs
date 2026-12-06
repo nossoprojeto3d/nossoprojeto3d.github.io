@@ -44,7 +44,8 @@ export function textoDaMensagem(m) {
   return c.conversation || c.extendedTextMessage?.text || c.imageMessage?.caption || c.videoMessage?.caption || '';
 }
 
-/* opcoes.aoMensagem({ id, jid, texto, em }): mensagens novas de grupo que não fomos nós que mandamos (usado pelo espelho) */
+/* opcoes.aoMensagem({ id, jid, texto, em }): mensagens novas de grupo que não fomos nós que mandamos (usado pelo espelho)
+   opcoes.aoParticular({ id, jid, alt, texto }): mensagens novas no particular (respostas aos pedidos de aprovação) */
 export function criaConexao(pasta, aoMudar = () => {}, opcoes = {}) {
   const logger = pino({ level: 'silent' });
   let sock = null, estado = 'desconectado', qrAtual = '', numero = '', ligando = null;
@@ -61,13 +62,18 @@ export function criaConexao(pasta, aoMudar = () => {}, opcoes = {}) {
         generateHighQualityLinkPreview: true
       });
       sock.ev.on('creds.update', saveCreds);
-      if (opcoes.aoMensagem) sock.ev.on('messages.upsert', ({ messages, type }) => {
+      if (opcoes.aoMensagem || opcoes.aoParticular) sock.ev.on('messages.upsert', ({ messages, type }) => {
         if (type !== 'notify') return;
         for (const m of messages) {
           const jid = m.key?.remoteJid || '';
-          if (m.key?.fromMe || !jid.endsWith('@g.us')) continue;
+          if (m.key?.fromMe) continue;
           const texto = textoDaMensagem(m);
-          if (texto) opcoes.aoMensagem({ id: m.key.id, jid, texto, em: Number(m.messageTimestamp || 0) * 1000 || Date.now() });
+          if (!texto) continue;
+          if (jid.endsWith('@g.us')) opcoes.aoMensagem({ id: m.key.id, jid, texto, em: Number(m.messageTimestamp || 0) * 1000 || Date.now() });
+          /* conversa particular (resposta do Junior ou da Thai a um pedido de aprovação); o jid pode vir como @lid, e o
+             número de telefone em remoteJidAlt */
+          else if (opcoes.aoParticular && /@(s\.whatsapp\.net|lid)$/.test(jid))
+            opcoes.aoParticular({ id: m.key.id, jid, alt: [m.key.remoteJidAlt, m.key.participantAlt, m.key.senderPn].filter(Boolean), texto });
         }
       });
       sock.ev.on('connection.update', async u => {

@@ -205,3 +205,18 @@ test('"cada" com "Levando N" continua sendo o preço (só o "Kit N:" troca)', ()
   assert.equal(P.ler('🛒 *Impressora Flashforge Creator 5*\n\n🤑 ~R$ 9.999,99~ ➜ *R$ 7.799,00*\n 18x de R$ 438,83 sem juros\n🛒 LINK: https://meli.la/2GtiPZv\nA VISTA: R$ 7.339,00').preco, 'R$ 7.799,00');
   assert.equal(P.ler('*PLA  BICOLOR LEVANDO 2 🧵🔥*\n\nFilamento PLA Bicolor (levando 2 unidades, R$ 97,00 cada)\n\n*💸 Por: R$ 97,00* 🔥\n🎟️ Cupom: *GMMELI* (15% OFF acima de R$ 159,90, mín. 2 un.)\n🛒 https://meli.la/1mn1zKY').preco, 'R$ 97,00');
 });
+
+test('resposta ao pedido de aprovação no particular', () => {
+  assert.deepEqual(R.leResposta('SIM 12', [12]), { acao: 'sim', cod: 12 });
+  assert.deepEqual(R.leResposta('sim, 12', [3, 12]), { acao: 'sim', cod: 12 });
+  assert.deepEqual(R.leResposta('*Sim* nº 7', [7]), { acao: 'sim', cod: 7 });
+  assert.deepEqual(R.leResposta('Não 12', [12]), { acao: 'nao', cod: 12 });
+  assert.deepEqual(R.leResposta('nao12', [12]), { acao: 'nao', cod: 12 });
+  assert.deepEqual(R.leResposta('12 25,00', [12]), { acao: 'sim', cod: 12, preco: '25,00' });
+  assert.deepEqual(R.leResposta('12 R$ 1.299,90', [12]), { acao: 'sim', cod: 12, preco: '1.299,90' });
+  assert.deepEqual(R.leResposta('preço 12: 49,99', [12]), { acao: 'sim', cod: 12, preco: '49,99' });
+  assert.deepEqual(R.leResposta('sim', [5]), { acao: 'sim', cod: 5 });       /* um só esperando: vale sem número */
+  assert.equal(R.leResposta('sim', [5, 6]), null);                           /* dois esperando: precisa do número */
+  assert.equal(R.leResposta('bom dia, tudo bem?', [5]), null);
+  assert.equal(R.leResposta('simbora', [5]), null);
+});

@@ -99,6 +99,20 @@ export function precoSuspeito(preco, conv = {}) {
   return { ok: true };
 }
 
+/* resposta ao pedido de aprovação no particular: "SIM 12", "não 12", "12 25,00" (manda com esse preço).
+   Sem número só vale quando há um pedido só esperando. → { acao: 'sim' | 'nao', cod, preco? } ou null */
+export function leResposta(texto, pendentes = []) {
+  const t = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[*_~`]/g, '').trim().toLowerCase();
+  const unico = pendentes.length === 1 ? pendentes[0] : null;
+  let m = t.match(/^(sim|s|ok|pode|manda|envia|aprovo|aprovado)(?![a-z])[\s,#nº°.:-]*(\d{1,3})?\s*!*$/);
+  if (m) { const cod = m[2] ? +m[2] : unico; return cod ? { acao: 'sim', cod } : null; }
+  m = t.match(/^(nao|n|descarta|recuso|cancela)(?![a-z])[\s,#nº°.:-]*(\d{1,3})?\s*!*$/);
+  if (m) { const cod = m[2] ? +m[2] : unico; return cod ? { acao: 'nao', cod } : null; }
+  m = t.match(/^(?:preco\s*)?#?(\d{1,3})\s*[:=-]?\s*(?:por\s*)?(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)$/);
+  if (m) return { acao: 'sim', cod: +m[1], preco: m[2] };
+  return null;
+}
+
 /* mesmo produto de novo (de outro grupo ou mais tarde): só passa se vier mais barato.
    Na fila: o mais barato toma o lugar do outro ('troca'). Já enviado nas últimas horas: sai de novo só se baixou. */
 export function decideRepetido(enviados, naFila, chave, preco, ms, horas = 12) {
