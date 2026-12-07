@@ -185,6 +185,16 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 /* Agenda (opção A, 6/12/2026) e atalhos em Ajustes */
 .aj-links{padding:4px 14px}.aj-link{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .aj-link+.aj-link{border-top:1px solid var(--line)}.aj-link .fx-bt b{font-size:16px}
+.ag-tempo{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}@media (min-width:960px){.ag-tempo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.ag-dia{display:flex;flex-direction:column;gap:8px;min-width:0}.ag-linha{padding:4px 14px}
+.ag-li{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;background:none;border:0;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;position:relative}
+.ag-li+.ag-li{border-top:1px solid var(--line)}
+.ag-h{font-family:var(--disp);font-weight:700;font-size:16px;width:48px;font-variant-numeric:tabular-nums;flex:none}
+.ag-pt{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);flex:none}
+.ag-li.ok .ag-pt{background:var(--ok);border-color:var(--ok)}.ag-li.erro .ag-pt,.ag-li.perdeu .ag-pt{border-color:var(--warn)}.ag-li.agora .ag-pt{background:var(--accent);border-color:var(--accent)}
+.ag-tx{flex:1;min-width:0}.ag-tx b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag-tx span{font-size:12.5px;color:var(--muted)}
+.ag-st{font-size:12.5px;font-weight:700;border-radius:99px;padding:4px 9px;background:var(--bg);white-space:nowrap}
+.ag-li.ok .ag-st{background:#E3F5EA;color:var(--ok)}.ag-li.erro .ag-st,.ag-li.perdeu .ag-st{background:#FBE9DD;color:var(--warn)}
 .ag-falta{background:#FBE9DD!important;color:var(--warn)}
 .ag-grade{display:grid;gap:16px}@media (min-width:960px){.ag-grade{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
 .agenda textarea.in{min-height:0;resize:vertical;font-size:16px;line-height:1.4}
@@ -1994,8 +2004,7 @@ function telaAjustes() {
     </div>
     <div class="stack aj-col">
       <span class="aj-lb">Mensagens</span>
-      <div class="card aj-links"><button class="aj-link" data-a="ir" data-n="modelo"><span class="aj-lg av" aria-hidden="true">📝</span><span class="fx-bt"><b>Template</b><span>Como sai o texto da oferta e do cupom</span></span><span class="fx-ar" aria-hidden="true">›</span></button>
-        <button class="aj-link" data-a="ir" data-n="agenda"><span class="aj-lg wa" aria-hidden="true">🗓️</span><span class="fx-bt"><b>Agenda</b><span>Bom dia, lembretes e enquetes automáticas</span></span><span class="fx-ar" aria-hidden="true">›</span></button></div>
+      <div class="card aj-links"><button class="aj-link" data-a="ir" data-n="modelo"><span class="aj-lg av" aria-hidden="true">📝</span><span class="fx-bt"><b>Template</b><span>Como sai o texto da oferta e do cupom</span></span><span class="fx-ar" aria-hidden="true">›</span></button></div>
       <span class="aj-lb">Preferências</span>
       <section class="stack tight"><div class="aj-cab"><span class="aj-lg av" aria-hidden="true">🔔</span><h2>Avisos</h2></div>
         <label class="sw card aj-pref"><span><span class="lbl">Avisar produto repetido</span><span class="hint" style="display:block">Quando o produto já foi enviado hoje</span></span><input type="checkbox" data-i="avisar" ${S.avisarRepetido ? 'checked' : ''}></label></section>
@@ -2049,10 +2058,10 @@ function telaLogin() {
 /* Nova oferta e Clonar oferta são a mesma tela (view 'novo'), no modo Do zero ou Mensagem pronta.
    O histórico não tem aba: os posts continuam salvos (achadinhos_posts) e servem para o aviso de produto repetido.
    A tela antiga do histórico (telaHistorico) ficou no código, sem caminho até ela, caso volte um dia. */
-const ABAS = [['clonar', 'Clonar oferta', 'copiar'], ['zero', 'Nova oferta', 'mais'], ['espelho', 'Espelhar', 'espelho'], ['vendas', 'Vendas', 'vendas'], ['ajustes', 'Ajustes', 'ajustes']];
+const ABAS = [['clonar', 'Clonar oferta', 'copiar'], ['zero', 'Nova oferta', 'mais'], ['espelho', 'Automático', 'espelho'], ['vendas', 'Vendas', 'vendas'], ['ajustes', 'Ajustes', 'ajustes']];
 const modoZero = () => S.tipo === 'oferta' ? !!S.manual : !!S.cZero;
-const abaAtual = () => S.view === 'modelo' || S.view === 'agenda' ? 'ajustes' : S.view !== 'novo' ? S.view : modoZero() ? 'zero' : 'clonar';
-const abas = () => ABAS.map(([id, nome, ic]) => `<button class="tab" data-a="${id === 'zero' || id === 'clonar' ? 'ir-novo' : 'ir'}" data-n="${id}" ${abaAtual() === id ? 'aria-current="page"' : ''}>${ico(ic, 22)}${nome}</button>`).join('');
+const abaAtual = () => S.view === 'agenda' ? 'espelho' : S.view === 'modelo' ? 'ajustes' : S.view !== 'novo' ? S.view : modoZero() ? 'zero' : 'clonar';
+const abas = () => ABAS.map(([id, nome, ic]) => `<button class="tab" data-a="${id === 'zero' || id === 'clonar' ? 'ir-novo' : 'ir'}" data-n="${id === 'espelho' ? (le('na-auto') || 'espelho') : id}" ${abaAtual() === id ? 'aria-current="page"' : ''}>${ico(ic, 22)}${nome}</button>`).join('');
 /* põe a oferta ou o cupom no modo da aba (as trocas guardam o que estava no outro modo) */
 function sincModo(zero) {
   if (S.tipo === 'oferta' && !!S.manual !== zero) A.origem(zero ? 'zero' : 'pronta');
@@ -2139,7 +2148,8 @@ function topoEspelho() {
   const resumo = fs.length ? fs.map(f => `<div class="esp-rota"><b>${esc(f.nome)}</b>${f.tipo === 'chave' ? ' · só com palavra-chave' : ''}<br>${(f.origens || []).length} ${(f.origens || []).length === 1 ? 'origem' : 'origens'} → ${(f.destinos || []).map(j => esc(nomeGrupoEsp(j))).join(', ') || 'sem destino'}</div>`).join('')
     : '<p class="hint">Nenhuma fila ainda. Crie a primeira na engrenagem.</p>';
   return `<div class="esp-topo">
-      <div class="row"><h1>Espelhar</h1><button class="btn sm esp-eng" data-a="esp-config" aria-label="Grupos, regras e número">${ico('ajustes', 20)}<span>Ajustes</span></button></div>
+      <div class="row"><h1>Automático</h1><button class="btn sm esp-eng" data-a="esp-config" aria-label="Grupos, regras e número">${ico('ajustes', 20)}<span>Ajustes</span></button></div>
+      ${trocaAuto('espelho')}
       ${cartaoModoEsp(modo, naFila)}
       <div class="card esp-resumo">${resumo}</div>
     </div>`;
@@ -2425,7 +2435,7 @@ const A = {
     if (await salvaEspelho({ ...S.esp.conf, filas })) { S.esp.edita = null; S.esp.rasc = null; toast('Fila apagada.'); }
     S.esp.confirmaApagar = false; render(); topo();
   },
-  ir(n) { if (S.envio) { concluiEnvio(n, true); toast('Post salvo.'); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); return; } if (S.disparo && S.disparo.ativo) return toast('Espere o envio terminar ou toque em Parar.'); if (S.disparo) fechaDisparo(); S.view = n; if (n === 'vendas') { if (!S.vendas.dados) carregaVendas().then(() => { if (S.view === 'vendas') render(); }); if (!S.esp.carregado) carregaEspelho().catch(() => {}); } if (n === 'agenda') { S.ag.edita = null; carregaAgenda().then(() => { if (S.view === 'agenda') render(); }); } if (n === 'espelho') { S.esp.aberto = false; S.esp.edita = null; carregaEspelho().then(() => { if (S.view === 'espelho') refazEspelho(); }).catch(() => {}); vigiaEspelho(); } render(); topo(); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); },
+  ir(n) { if (S.envio) { concluiEnvio(n, true); toast('Post salvo.'); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); return; } if (S.disparo && S.disparo.ativo) return toast('Espere o envio terminar ou toque em Parar.'); if (S.disparo) fechaDisparo(); S.view = n; if (n === 'vendas') { if (!S.vendas.dados) carregaVendas().then(() => { if (S.view === 'vendas') render(); }); if (!S.esp.carregado) carregaEspelho().catch(() => {}); } if (n === 'agenda' || n === 'espelho') guarda('na-auto', n); if (n === 'agenda') { S.ag.edita = null; carregaAgenda().then(() => { if (S.view === 'agenda') render(); }); } if (n === 'espelho') { S.esp.aberto = false; S.esp.edita = null; carregaEspelho().then(() => { if (S.view === 'espelho') refazEspelho(); }).catch(() => {}); vigiaEspelho(); } render(); topo(); if (n === 'historico' && sb) carregaHistorico().then(() => { if (S.view === 'historico') render(); }); },
   tipo(n) { const zero = modoZero(); S.tipo = n; sincModo(zero); render(); },
   'ir-novo'(n) {
     const zero = n === 'zero';
@@ -3229,6 +3239,27 @@ function previaRotina(r) {
   const campos = { saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', dia_semana: DIAS_L[agora.getDay()], data: agora.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }), hora: hora(agora), cupons: '🎟️ CUPOM10\n🎟️ FRETEGRATIS' };
   return String(r.texto || '').split('\n').map(l => l.replace(/\{(\w+)\}/g, (t, k) => (k in campos ? campos[k] : t))).join('\n').trim();
 }
+/* troca no topo da aba Automático (opção B, 7/12/2026): o que o robô faz sozinho fica junto */
+const trocaAuto = at => `<div class="aj-abas" role="tablist" aria-label="Automático">${[['espelho', 'Espelhar'], ['agenda', 'Agenda']].map(([k, n]) => `<button role="tab" aria-selected="${at === k}" data-a="ir" data-n="${k}">${n}</button>`).join('')}</div>`;
+/* Hoje e Amanhã: cada rotina ligada que cai no dia, na ordem da hora, com o que já saiu */
+function linhaAgenda(rs, res) {
+  const hoje = new Date(), lig = rs.map((r, i) => [r, i]).filter(([r]) => r.ativa !== false && !validaRotina(r));
+  const dia = d => { const dt = new Date(hoje); dt.setDate(hoje.getDate() + d); return dt; };
+  const blocos = [[0, 'Hoje'], [1, 'Amanhã']].map(([d, tit]) => {
+    const dt = dia(d), l = lig.filter(([r]) => r.dias.includes(dt.getDay())).sort((a, b) => a[0].hora.localeCompare(b[0].hora));
+    const itens = l.map(([r, i]) => {
+      const [h, m] = r.hora.split(':').map(Number), t = new Date(dt); t.setHours(h, m, 0, 0);
+      const u = res[r.id], saiu = d === 0 && u && new Date(u.em).toDateString() === hoje.toDateString();
+      const mins = Math.round((t - Date.now()) / 6e4);
+      const [cls, st] = saiu ? (u.erro ? ['erro', '⚠️ falhou'] : ['ok', '✓ saiu']) : d === 0 && mins < -30 ? ['perdeu', 'não saiu'] : d === 0 && mins <= 0 ? ['agora', 'saindo…']
+        : d === 0 ? ['', mins < 60 ? `daqui ${mins} min` : `daqui ${Math.round(mins / 60)} h`] : ['', ''];
+      return `<button class="ag-li ${cls}" data-a="ag-edita" data-n="${i}"><span class="ag-h">${esc(r.hora)}</span><span class="ag-pt" aria-hidden="true"></span>
+        <span class="ag-tx"><b>${r.tipo === 'enquete' ? '📊' : '💬'} ${esc(r.nome || 'Rotina')}</b><span>${plural((r.destinos || []).length, 'grupo', 'grupos')}</span></span>${st ? `<span class="ag-st">${st}</span>` : ''}</button>`;
+    }).join('');
+    return `<section class="ag-dia"><span class="aj-lb">${tit} · ${DIAS[dt.getDay()]}</span>${itens ? `<div class="card ag-linha">${itens}</div>` : '<p class="hint">Nada marcado.</p>'}</section>`;
+  }).join('');
+  return `<div class="ag-tempo">${blocos}</div>`;
+}
 function telaAgenda() {
   if (S.ag.edita !== null) return telaRotina();
   const rs = S.ag.rotinas, lig = rs.filter(r => r.ativa !== false && !validaRotina(r));
@@ -3236,10 +3267,13 @@ function telaAgenda() {
   const res = (S.esp.estado && S.esp.estado.agenda) || {};
   const on = espOnline() && S.esp.estado && S.esp.estado.conectado;
   return `<div class="stack espelho agenda">
-    <div class="row" style="justify-content:flex-start"><button class="btn link" data-a="ir" data-n="ajustes" aria-label="Voltar para Ajustes" style="margin-left:-10px">${ico('voltar', 24)}</button><h1>Agenda</h1></div>
+    <div class="esp-topo"><div class="row"><h1>Automático</h1><button class="btn sm" data-a="ag-nova">${ico('mais', 18)}<span>Nova</span></button></div>
+    ${trocaAuto('agenda')}</div>
     <div class="aj-hero ${!S.ag.carregado ? 'off' : !on ? 'warn' : lig.length ? 'ok' : 'off'}"><div class="aj-hs"><span class="aj-dot" aria-hidden="true"></span><div>
       <b>${!on ? 'Robô do Mac sem número conectado' : lig.length ? plural(lig.length, 'rotina ligada', 'rotinas ligadas') : 'Nenhuma rotina ligada'}</b>
       <span>${prox ? `Próxima: ${esc(prox[0].nome || 'sem nome')}, ${quandoTxt(prox[1])}` : 'O robô manda sozinho no dia e hora marcados'}</span></div></div></div>
+    ${linhaAgenda(rs, res)}
+    <span class="aj-lb">Todas as rotinas · ${rs.length}</span>
     <div class="aj-filas">${rs.map((r, i) => { const p = proximaRotina(r), u = res[r.id], fal = validaRotina(r);
       return `<div class="card aj-fila"><div class="aj-fl"><button class="aj-fa" data-a="ag-edita" data-n="${i}"><span class="fx-bi" aria-hidden="true">${r.tipo === 'enquete' ? '📊' : '💬'}</span><span class="fx-bt"><b>${esc(r.nome || (r.tipo === 'enquete' ? 'Enquete' : 'Mensagem'))}</b><span>${esc(r.hora)} · ${diasTxt(r.dias || [])}</span></span></button>
         <button class="fx-sw" role="switch" aria-checked="${r.ativa !== false}" data-a="ag-liga" data-n="${i}" aria-label="Rotina ${esc(r.nome)} ligada"><span class="esw"></span></button></div>
