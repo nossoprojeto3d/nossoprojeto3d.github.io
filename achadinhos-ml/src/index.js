@@ -2,14 +2,17 @@
    Faz o mesmo que o Gerador de links do ML (afiliados/linkbuilder), com a sessão da conta guardada aqui.
    GET  /api/sessao     sessão salva? ({ tag, em, validade }; o cookie nunca sai daqui)
    POST /api/sessao     { curl }: o "Copy as cURL (bash)" do createLink no Chrome; testa e guarda cookie, csrf e etiqueta
-   POST /api/converter  { url }: abre o link de outro grupo, acha o produto e devolve o meli.la da conta
-                        (com título, foto, preço, preço antigo, desconto, frete, nota, vendidos e loja, para o modelo do post)
+   POST /api/converter  { url, etiqueta? }: abre o link de outro grupo, acha o produto e devolve o meli.la da conta
+                        (com título, foto, preço, preço antigo, desconto, frete, nota, vendidos e loja, para o modelo do post).
+                        etiqueta = etiqueta do ML já criada no Administrador de etiquetas (sem ela, a da sessão)
+   GET  /api/vendas?de=AAAA-MM-DD&ate=AAAA-MM-DD  vendas e comissões do painel de afiliados: por etiqueta, por dia e venda a venda
+                        (guardado 15 min no KV; ?novo=1 busca de novo)
    GET  /api/modelo     modelos das mensagens ({ oferta: { texto, em }, cupom: { texto, em } }; o que não tiver fica de fora)
    POST /api/modelo     { tipo: 'oferta' | 'cupom', texto }: guarda o modelo (vazio = volta ao padrão do app)
    POST /api/robo       { acao: status | qr | grupos | enviar | desconectar }: ponte para o robô do WhatsApp (src/robo.js)
    Só atende quem está logado no app e é membro (achadinhos_membros no Supabase), ou o robô do espelho com a chave dele (x-robo-chave). */
 import { criaRobo } from './robo.js';
-import { ehML, limpaProduto, produtoDireto, produtoDaVitrine, ehLista, sessaoDoCurl, juntaCookies, validadeDe } from './ml.js';
+import { ehML, limpaProduto, produtoDireto, produtoDaVitrine, ehLista, sessaoDoCurl, juntaCookies, validadeDe, periodo, urlPainel, resumoVendas } from './ml.js';
 
 const UA_CEL = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const UA_PC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36';
@@ -65,7 +68,7 @@ async function abre(url) {
 }
 
 /* pede o meli.la ao Gerador de links com a sessão; renova os cookies que o ML mandar */
-async function geraMeli(env, s, url) {
+async function geraMeli(env, s, url, etiqueta) {
   const r = await fetch(CRIA, {
     method: 'POST', redirect: 'manual',
     headers: {
@@ -73,7 +76,7 @@ async function geraMeli(env, s, url) {
       origin: 'https://www.mercadolivre.com.br', referer: 'https://www.mercadolivre.com.br/afiliados/linkbuilder',
       'user-agent': UA_PC, 'x-csrf-token': s.csrf, cookie: s.cookie
     },
-    body: JSON.stringify({ urls: [url], tag: s.tag })
+    body: JSON.stringify({ urls: [url], tag: etiqueta || s.tag })
   });
   const novos = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
   if (novos.length) {
@@ -88,8 +91,9 @@ async function geraMeli(env, s, url) {
 }
 
 async function converter(req, env) {
-  const { url } = await req.json().catch(() => ({}));
+  const { url, etiqueta } = await req.json().catch(() => ({}));
   if (!url || !ehML(url)) return json(req, { erro: 'nao-ml' }, 400);
+  if (etiqueta != null && etiqueta !== '' && !ETIQUETA.test(etiqueta)) return json(req, { erro: 'etiqueta-invalida' }, 400);
   const s = JSON.parse((await env.DADOS.get('sessao')) || 'null');
   if (!s) return json(req, { erro: 'sem-sessao' }, 409);
   let prod = produtoDireto(url);
@@ -101,9 +105,52 @@ async function converter(req, env) {
     if (!prod) return json(req, { erro: 'sem-produto' }, 422);
   }
   try {
-    const m = await geraMeli(env, s, limpaProduto(prod.url));
+    const m = await geraMeli(env, s, limpaProduto(prod.url), etiqueta || '');
     const { url: _u, ...extra } = prod;
     return json(req, { ...extra, titulo: prod.titulo || m.titulo, preco: prod.preco ?? null, foto: prod.foto || '', curto: m.curto });
+  } catch (e) {
+    return json(req, { erro: e.codigo || 'ml-fora' }, e.codigo === 'sessao' ? 409 : 502);
+  }
+}
+
+/* etiqueta do ML: só letras minúsculas e números (regra do Administrador de etiquetas) */
+const ETIQUETA = /^[a-z0-9]{2,30}$/;
+
+/* GET no painel de afiliados com a sessão; login vencido vira 'sessao' */
+async function painel(s, url) {
+  const r = await fetch(url, {
+    redirect: 'manual',
+    headers: { accept: 'application/json, text/plain, */*', 'accept-language': 'pt-BR,pt;q=0.9', referer: 'https://www.mercadolivre.com.br/afiliados/dashboard', 'user-agent': UA_PC, cookie: s.cookie }
+  });
+  if (r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400)) throw falha('sessao');
+  if (!r.ok) throw falha('ml-fora');
+  const j = await r.json().catch(() => null);
+  if (!j || typeof j !== 'object') throw falha('ml-fora');
+  return j;
+}
+
+async function vendas(req, env) {
+  const q = new URL(req.url).searchParams;
+  const faixa = periodo(q.get('de'), q.get('ate'));
+  if (!faixa) return json(req, { erro: 'periodo' }, 400);
+  const chave = 'vendas:' + faixa;
+  if (!q.get('novo')) {
+    const c = JSON.parse((await env.DADOS.get(chave)) || 'null');
+    if (c && Date.now() - Date.parse(c.em) < 15 * 60e3) return json(req, c);
+  }
+  const s = JSON.parse((await env.DADOS.get('sessao')) || 'null');
+  if (!s) return json(req, { erro: 'sem-sessao' }, 409);
+  try {
+    const [ganhos, diario, primeira] = await Promise.all([
+      painel(s, urlPainel('ganancias', faixa)), painel(s, urlPainel('detalle-diario/general', faixa)), painel(s, urlPainel('sales/general', faixa))
+    ]);
+    /* venda a venda vem de 10 em 10: busca o resto (no máximo 20 páginas) */
+    const lista = [...(primeira.item_list || [])];
+    const paginas = Math.min(20, Math.ceil((primeira.total_results || 0) / (primeira.items_per_page || 10)));
+    for (let p = 2; p <= paginas; p++) lista.push(...((await painel(s, urlPainel('sales/general', faixa, '&page=' + p))).item_list || []));
+    const r = { ...resumoVendas(ganhos, diario, lista), de: q.get('de'), ate: q.get('ate'), em: new Date().toISOString() };
+    await env.DADOS.put(chave, JSON.stringify(r), { expirationTtl: 3600 });
+    return json(req, r);
   } catch (e) {
     return json(req, { erro: e.codigo || 'ml-fora' }, e.codigo === 'sessao' ? 409 : 502);
   }
@@ -133,6 +180,7 @@ export default {
     }
     if (p === '/api/sessao' && req.method === 'POST') return salvaSessao(req, env);
     if (p === '/api/converter' && req.method === 'POST') return converter(req, env);
+    if (p === '/api/vendas' && req.method === 'GET') return vendas(req, env);
     if (p === '/api/robo' && req.method === 'POST') {
       const r = await criaRobo(env)(await req.json().catch(() => ({})));
       return json(req, r.dados, r.status);

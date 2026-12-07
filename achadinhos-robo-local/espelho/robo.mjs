@@ -19,6 +19,7 @@ import { paginaViva } from './pagina.mjs';
 import { comMarca } from './marca.mjs';
 import { classifica, viraCupom, montaOferta, montaCupom } from './montagem.mjs';
 import * as R from './regras.mjs';
+import * as A from './agenda.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const SITE = join(AQUI, '..', '..', 'public', 'achadinhos');
@@ -67,12 +68,14 @@ const ERRO_ML = {
 };
 
 /* ---------- configuração vinda da tela Espelhar ---------- */
-let conf = { modo: 'desligado', filas: [] }, pedido = null, modelos = { oferta: '', cupom: '' }, mlVencido = false;
-const filas = () => (conf.filas || []).filter(f => f && f.ativa !== false).map(f => ({ ...R.FILA_PADRAO, ...f }));
+let conf = { modo: 'desligado', filas: [] }, agenda = { rotinas: [] }, pedido = null, modelos = { oferta: '', cupom: '' }, mlVencido = false;
+/* etiqueta do ML: a 1ª fila usa achadosfila1 e a 2ª achadosfila2 se a tela ainda não gravou outra ('' = a da conta) */
+const filas = () => (conf.filas || []).map((f, i) => f && { ...R.FILA_PADRAO, etiqueta: i < 2 ? 'achadosfila' + (i + 1) : '', ...f }).filter(f => f && f.ativa !== false);
 async function leConfig() {
   const r = await rpc('ler');
   conf = { modo: 'desligado', filas: [], ...(r.espelho || {}) };
   pedido = r.espelho_pedido || null;
+  agenda = { rotinas: [], ...(r.agenda || {}) };
 }
 async function leModelos() {
   try { const m = await worker('/api/modelo'); modelos = { oferta: m.oferta?.texto || '', cupom: m.cupom?.texto || '' }; }
@@ -188,7 +191,7 @@ async function processa(fila, m, id) {
 
   let conv = null;
   if (cls.tipo === 'oferta') {
-    try { conv = await worker('/api/converter', { url: cls.link }); marcaMl(false); }
+    try { conv = await worker('/api/converter', { url: cls.link, etiqueta: fila.etiqueta || '' }); marcaMl(false); }
     catch (e) {
       if (viraCupom(P, m.texto, e.codigo)) cls = { tipo: 'cupom' };
       else {
@@ -204,7 +207,7 @@ async function processa(fila, m, id) {
     const palC = R.passaPalavras(fila, m.texto);
     if (!palC.ok) return barra(palC.motivo);
     const post = montaCupom(P, m.texto, modelos.cupom, conf.linkCupons, IMG_CUPOM);
-    Object.assign(item, { titulo: post.titulo, mensagens: post.mensagens, chave: 'cupom:' + [...post.codigos].sort().join(',') });
+    Object.assign(item, { titulo: post.titulo, mensagens: post.mensagens, codigos: [...post.codigos], chave: 'cupom:' + [...post.codigos].sort().join(',') });
     if (R.repetido(E.enviados, item.chave, agora)) return barra('essa lista já saiu nas últimas 12 h');
     log(`[${fila.nome}] lista de cupons: sai agora`);
     return envia(fila, item);                                 /* lista sai na hora, fora do intervalo */
@@ -366,8 +369,46 @@ async function envia(fila, item) {
   item.situacao = !destinos.length ? 'erro' : falhas.length === destinos.length ? 'erro' : 'enviada';
   resultadoEnvio(falhas[0] || (!destinos.length ? 'fila sem grupo de destino' : null));
   item.motivo = !destinos.length ? 'a fila não tem grupo de destino' : falhas.join('; ') || null;
+  /* cupons da última lista que saiu: a Agenda usa no campo {cupons} */
+  if (item.tipo === 'cupom' && item.situacao === 'enviada' && item.codigos && item.codigos.length) E.cupons = { codigos: item.codigos, em: Date.now() };
   registra(item); guarda();
   log(`[${fila.nome}] ${item.situacao}: ${item.titulo}${item.motivo ? ' (' + item.motivo + ')' : ''}`);
+}
+
+/* ---------- Agenda: mensagens e enquetes no dia e hora marcados (achadinhos_ajustes 'agenda') ---------- */
+E.agenda = E.agenda || {};          /* { [id]: 'AAAA-MM-DD' do último envio } */
+E.agendaRes = E.agendaRes || {};    /* { [id]: { em, erro } } para a tela */
+let agendando = false;
+async function mandaRotina(r) {
+  const agora = Date.now();
+  const cupons = E.cupons && agora - E.cupons.em < 24 * 3600e3 ? E.cupons.codigos : [];
+  const texto = A.preenche(r.texto, agora, { cupons });
+  const opcoes = (r.opcoes || []).map(o => String(o).trim()).filter(Boolean);
+  const falhas = [], destinos = (r.destinos || []).filter(j => /@g\.us$/.test(j));
+  for (const [i, jid] of destinos.entries()) {
+    if (i) await espera(10000 + Math.random() * 10000);        /* 10 a 20 s entre grupos */
+    try {
+      if (r.tipo === 'enquete') await conexao.enviaEnquete(jid, texto, opcoes, !!r.multipla);
+      else await conexao.enviaTexto(jid, texto);
+    } catch (e) { falhas.push(`${nomeDoGrupo(jid)}: ${traduzErroRobo(e && e.message)}`); }
+  }
+  const erro = falhas.length ? falhas.join('; ') : null;
+  E.agendaRes[r.id] = { em: new Date().toISOString(), erro };
+  resultadoEnvio(erro);
+  log(`[agenda] ${r.nome || r.id}: ${erro || 'enviada'}`);
+  guarda(); publicar(true);
+}
+async function atendeAgenda() {
+  if (agendando || conexao.estado() !== 'conectado') return;
+  const lista = A.vencidas(agenda.rotinas, Date.now(), E.agenda);
+  if (!lista.length) return;
+  agendando = true;
+  try {
+    for (const r of lista) {
+      E.agenda[r.id] = A.dataDe(Date.now()); guarda();          /* marca antes: se cair no meio, não repete */
+      await mandaRotina(r);
+    }
+  } finally { agendando = false; }
 }
 
 async function tique() {
@@ -405,7 +446,7 @@ let ultimoEstado = '', ultimoEnvioEstado = 0;
 publicar = async (forcar) => {
   const est = {
     conectado: conexao.estado() === 'conectado', situacao: conexao.estado(), numero: conexao.numero(), qr: conexao.qr() || '',
-    grupos, mlVencido, naFila: E.fila.length, visto_em: new Date().toISOString()
+    grupos, mlVencido, naFila: E.fila.length, agenda: E.agendaRes, visto_em: new Date().toISOString()
   };
   const sem = JSON.stringify({ ...est, visto_em: 0 });
   if (!forcar && sem === ultimoEstado && Date.now() - ultimoEnvioEstado < 60000) return;
@@ -440,6 +481,13 @@ async function atendePedido() {
       await envia(fila, { id, chave: id, fila: fila.id || fila.nome, filaNome: fila.nome, origemNome: 'reenvio pelo app', chegou: Date.now(),
         situacao: 'fila', tipo: 'oferta', titulo: pedido.item.titulo, preco: pedido.item.preco, mensagens: pedido.item.mensagens });
     }
+  }
+  /* "Enviar agora" de uma rotina da Agenda (teste): manda já, sem mexer no envio do dia */
+  if (pedido.acao === 'agenda-agora' && pedido.id && conexao.estado() === 'conectado') {
+    const r = (agenda.rotinas || []).find(x => x.id === pedido.id);
+    if (!r || A.valida(r)) log('agenda agora: rotina não encontrada ou incompleta');
+    else if (agendando) { E.pedidoVisto = null; guarda(); }
+    else { agendando = true; try { await mandaRotina(r); } finally { agendando = false; } }
   }
   if (pedido.acao === 'teste-avisos') {
     const h = hora(Date.now()), antes = hora(Date.now() - 47 * 60e3);
@@ -480,6 +528,7 @@ async function laco() {
   E.sinal = Date.now(); guarda();
   try { await leConfig(); await atendePedido(); } catch (e) { log('não li a configuração:', e.message); }
   await tique().catch(e => log('erro na fila:', e.message));
+  atendeAgenda().catch(e => log('erro na agenda:', e.message));
   await publicar(false);
 }
 

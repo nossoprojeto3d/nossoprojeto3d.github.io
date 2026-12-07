@@ -122,6 +122,10 @@ export function criaConexao(pasta, aoMudar = () => {}, opcoes = {}) {
     /* número de telefone (só dígitos, com 55) → jid do WhatsApp, ou null se não tem WhatsApp */
     async contato(num) { const [r] = await pronto().onWhatsApp(String(num).replace(/\D/g, '')); return r && r.exists ? r.jid : null; },
     async enviaImagem(jid, buffer, legenda) { await pronto().sendMessage(jid, { image: buffer, caption: legenda }); },
+    /* enquete do WhatsApp: pergunta + 2 a 12 opções; multipla = cada pessoa pode marcar várias */
+    async enviaEnquete(jid, pergunta, opcoes, multipla = false) {
+      await pronto().sendMessage(jid, { poll: { name: pergunta, values: opcoes, selectableCount: multipla ? 0 : 1 } });
+    },
     async sai() {
       const s = sock; estado = 'desconectado'; numero = ''; qrAtual = '';
       if (s) { try { await s.logout(); } catch (e) {} }

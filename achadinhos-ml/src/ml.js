@@ -140,3 +140,57 @@ export function juntaCookies(cookie, setCookies) {
   }
   return [...mapa].map(([n, v]) => `${n}=${v}`).join('; ');
 }
+
+/* ---------- Métricas do painel de afiliados (afiliados/dashboard) ----------
+   O painel usa estas rotas, todas com ?metric_tab=general&type=GENERAL&filter_time_range=<início>--<fim> (fim exclusivo):
+   ganancias (por etiqueta), detalle-diario/general (por dia) e sales/general (venda a venda, 10 por página, sem etiqueta).
+   Os números chegam com ~1 dia de atraso e as comissões ficam "IN_REVIEW" até o ML liberar. */
+export const PAINEL = 'https://www.mercadolivre.com.br/affiliate-program/api/dashboard/';
+const dia = /^\d{4}-\d{2}-\d{2}$/;
+
+/* período de/até (inclusivo, AAAA-MM-DD, horário de Brasília) no formato do painel */
+export function periodo(de, ate) {
+  if (!dia.test(de || '') || !dia.test(ate || '') || de > ate) return null;
+  const fim = new Date(Date.parse(ate + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  if ((Date.parse(fim) - Date.parse(de)) / 864e5 > 92) return null;      /* no máximo ~3 meses por pedido */
+  return `${de}T00:00:00.000-03:00--${fim}T00:00:00.000-03:00`;
+}
+export const urlPainel = (rota, faixa, extra = '') =>
+  `${PAINEL}${rota}?metric_tab=general&type=GENERAL&filter_time_range=${encodeURIComponent(faixa)}${extra}`;
+
+const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+const centavos = v => Math.round(num(v) * 100) / 100;
+/* nome que aparece na tela: a etiqueta da conta, ou a rede ligada ao perfil (-ext_instagram_nossoprojeto3d) */
+export const nomeEtiqueta = t => { const m = /^-ext_([a-z]+)_/.exec(t || ''); return m ? m[1][0].toUpperCase() + m[1].slice(1) : t || '(sem etiqueta)'; };
+
+/* junta as três respostas do painel num resumo só */
+export function resumoVendas(ganhos, diario, vendas) {
+  const porEtiqueta = ((ganhos && ganhos.item_list) || []).map(x => ({
+    etiqueta: x.tag, nome: nomeEtiqueta(x.tag), cliques: num(x.clicks), unidades: num(x.quantity), ganho: centavos(x.earnings)
+  })).sort((a, b) => b.ganho - a.ganho || b.cliques - a.cliques);
+  const porDia = ((diario && diario.item_list) || []).map(x => ({
+    data: x.date, pedidos: num(x.orders), unidades: num(x.quantity), ganho: centavos(x.earnings), cliques: num(x.touchpoints)
+  })).sort((a, b) => a.data.localeCompare(b.data));
+  const lista = (vendas || []).map(x => ({
+    data: (x.date || '').split('/').reverse().join('-'), produto: x.productName || '', foto: x.productImage || '', link: x.link || '',
+    loja: x.storeName || '', categoria: x.categoryName || '', valor: centavos(x.saleValue), unidades: num(x.saleUnits),
+    comissao: centavos(x.commissionValue), pct: num(x.commissionPercentage), situacao: x.status || '', direta: x.saleType === 'DIRECT'
+  }));
+  /* mais vendidos: o mesmo produto somado */
+  const prod = new Map();
+  for (const v of lista) {
+    const p = prod.get(v.produto) || { produto: v.produto, foto: v.foto, link: v.link, unidades: 0, comissao: 0, vendas: 0 };
+    p.unidades += v.unidades; p.comissao = centavos(p.comissao + v.comissao); p.vendas++;
+    prod.set(v.produto, p);
+  }
+  return {
+    total: {
+      ganho: centavos(porDia.reduce((s, d) => s + d.ganho, 0) || porEtiqueta.reduce((s, e) => s + e.ganho, 0)),
+      pedidos: porDia.reduce((s, d) => s + d.pedidos, 0),
+      unidades: porEtiqueta.reduce((s, e) => s + e.unidades, 0),
+      cliques: porEtiqueta.reduce((s, e) => s + e.cliques, 0)
+    },
+    porEtiqueta, porDia, vendas: lista,
+    maisVendidos: [...prod.values()].sort((a, b) => b.comissao - a.comissao || b.unidades - a.unidades).slice(0, 10)
+  };
+}
