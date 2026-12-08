@@ -268,3 +268,12 @@ test('cupom: "Código: `X` ou `Y`", grito "OFF FULL" e regra sem asterisco nem p
   assert.match(t, /OFERTATECHCASA: 10% OFF acima de R\$199, limite R\$150, a partir de 3 un/);
   assert.match(t, /UDMELI: R\$40 OFF acima de R\$399, Leve 5 unidades por R\$86,90 cada/);
 });
+
+test('nome comprido do ML é cortado só no post; o título inteiro continua sendo a chave (8/12/2026)', () => {
+  const longo = 'Filamento PLA Laranja 1Kg Voolt3D High Speed Premium Para Impressora 3D Fabricação Nacional 1,75mm Modelagem Criação de Objetos Peças Funcionais e Decorativas';
+  assert.equal(P.nomeCurto(longo), 'Filamento PLA Laranja 1Kg Voolt3D High Speed Premium');
+  assert.equal(P.nomeCurto('Impressora 3D Bambu Lab A1 Combo'), 'Impressora 3D Bambu Lab A1 Combo');
+  const r = montaOferta(P, `${longo}\n🔥 Por: R$ 89,90\n👉 https://meli.la/abc123`, { titulo: longo, curto: 'https://meli.la/x', preco: 89.9 }, null, false);
+  assert.match(r.mensagens[0].texto, /\*Filamento PLA Laranja 1Kg Voolt3D High Speed Premium\*/);
+  assert.equal(r.titulo, longo);
+});

@@ -1195,6 +1195,14 @@ function partesCupom(d) {
 }
 /* nome que vem do ML junto com o meli.la: siglas em maiúsculas (Pla → PLA, 3d → 3D) */
 const nomeML = t => t.replace(/\S+/g, w => /^\d+d$/i.test(w) || SIGLAS.test(w.toUpperCase()) ? w.toUpperCase() : w).replace(/\s{2,}/g, ' ').trim();
+/* nome no post: acima de 90 letras (títulos do ML com lista de usos), corta antes de "Para…", vírgula ou " - " depois da 45ª letra,
+   ou na última palavra que cabe em 80; sem "de/com/para/e" pendurado no fim. Só no texto do post: o nome inteiro segue para o resto. */
+const nomeCurto = t => {
+  t = String(t || '').trim(); if (t.length <= 90) return t;
+  const cortes = [...t.slice(0, 81).matchAll(/,\s|\s+para\s|\s-\s/gi)].map(m => m.index).filter(i => i >= 45);
+  const c = cortes.length ? t.slice(0, cortes[cortes.length - 1]) : t.slice(0, 81).replace(/\s+\S*$/, '');
+  return c.replace(/(?:[\s,/\-–]+|\s+(?:de|da|do|com|para|e|em|a|o))+$/i, '').trim();
+};
 const tituloML = () => S.conv && S.conv.estado === 'ok' && S.conv.d.titulo && S.conv.orig === ler(S.msg).linkOrig ? nomeML(S.conv.d.titulo) : '';
 /* o que o ML conta do produto (preço antigo, desconto, frete, nota, loja), para o modelo da mensagem */
 const extraML = () => { const c = S.conv; if (!c || c.estado !== 'ok' || c.orig !== ler(S.msg).linkOrig) return null; const { antes, desconto, frete, nota, vendidos, loja, oficial } = c.d; return { antes, desconto, frete, nota, vendidos, loja, oficial }; };
@@ -1423,7 +1431,7 @@ function camposOferta() {
   const d = dados(), cs = codigos(d), ml = d.ml || {};
   const descMsg = (S.manual ? '' : (S.msg.match(/(\d{1,2})\s*%\s*(?:off|de desconto)/i) || [])[1]) || '';
   return {
-    titulo: (d.produto || '').trim(), preco: (d.preco || '').trim(),
+    titulo: nomeCurto(d.produto), preco: (d.preco || '').trim(),
     cupom: cs.length === 1 ? cs[0] : '',
     cupons: cs.length > 1 ? cs.map(c => `🎟️ ${c}${d.regras && d.regras[c] ? ': ' + d.regras[c] : ''}`).join('\n') : '',
     desconto: ml.desconto ? ml.desconto + '% OFF' : descMsg ? descMsg + '% OFF' : '',

@@ -32,7 +32,7 @@ export function camposDaOferta(P, msg, conv) {
   const descMsg = (msg.match(/(\d{1,2})\s*%\s*(?:off|de desconto)/i) || [])[1] || '';
   const frases = cs.length ? P.FRASES.concat(P.FRASES_CUPOM) : P.FRASES;
   return {
-    titulo: (titulo || '').trim(), preco: preco.trim(),
+    titulo: P.nomeCurto(titulo), preco: preco.trim(),
     cupom: cs.length === 1 ? cs[0] : '',
     cupons: cs.length > 1 ? cs.map(c => `🎟️ ${c}${d.regras && d.regras[c] ? ': ' + d.regras[c] : ''}`).join('\n') : '',
     desconto: conv.desconto ? conv.desconto + '% OFF' : descMsg ? descMsg + '% OFF' : '',
@@ -57,7 +57,8 @@ export function montaOferta(P, msg, conv, modelo, comImagem = true) {
   const d = P.ler(msg), v = camposDaOferta(P, msg, conv), codigos = codigosDaOferta(P, d, (conv.titulo || '') + ' ' + (d.produto || ''));
   const texto = comCodigos(P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v), codigos);
   const post = comImagem && conv.foto ? { tipo: 'imagem', url: conv.foto, texto } : { tipo: 'texto', texto };
-  return { titulo: v.titulo, preco: v.preco, codigos, mensagens: [post] };
+  /* titulo inteiro (não o cortado do post): é a chave de produto repetido, e cores diferentes ficam no fim do nome */
+  return { titulo: (conv.titulo ? P.nomeML(conv.titulo) : d.produto || '').trim(), preco: v.preco, codigos, mensagens: [post] };
 }
 
 export function montaCupom(P, msg, modelo, linkCupons, imagemUrl) {
