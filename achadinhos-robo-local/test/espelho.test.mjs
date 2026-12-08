@@ -262,8 +262,8 @@ test('lista de códigos com "ou" e código que começa com número viram cupom',
 test('cupom: "Código: `X` ou `Y`", grito "OFF FULL" e regra sem asterisco nem parêntese (8/12/2026)', () => {
   const conv = { titulo: 'Filamento PLA Basic Preto 1kg', curto: 'https://meli.la/x', preco: 99.9 };
   const oferta = linha => montaOferta(P, `Filamento PLA Basic Preto 1kg\n🔥 Por: R$ 99,90\n${linha}\n👉 https://meli.la/abc123`, conv, null, false);
-  assert.deepEqual(oferta('🔖 Código: `OFERTATECHCASA` ou `PROMOMELI`').codigos, ['OFERTATECHCASA', 'PROMOMELI']);
-  assert.deepEqual(oferta('*🚨 CUPOM 15% OFF FULL NO MERCADO LIVRE 🔥*').codigos, []);
+  assert.deepEqual([...oferta('🔖 Código: `OFERTATECHCASA` ou `PROMOMELI`').codigos], ['OFERTATECHCASA', 'PROMOMELI']);
+  assert.deepEqual([...oferta('*🚨 CUPOM 15% OFF FULL NO MERCADO LIVRE 🔥*').codigos], []);
   const t = oferta('🎟️ Cupons: *OFERTATECHCASA* (10% OFF acima de R$199, limite R$150), a partir de 3 un.\n🎟️ Cupom *UDMELI* (R$40 OFF acima de R$399), Leve *5 unidades por R$86,90 cada.*').mensagens[0].texto;
   assert.match(t, /OFERTATECHCASA: 10% OFF acima de R\$199, limite R\$150, a partir de 3 un/);
   assert.match(t, /UDMELI: R\$40 OFF acima de R\$399, Leve 5 unidades por R\$86,90 cada/);
