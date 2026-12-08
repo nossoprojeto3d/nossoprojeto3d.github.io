@@ -17,7 +17,7 @@ import { criaConexao } from '../whatsapp.mjs';
 import { traduzErroRobo, criaRobo } from '../nucleo.mjs';
 import { paginaViva } from './pagina.mjs';
 import { comMarca } from './marca.mjs';
-import { classifica, viraCupom, montaOferta, montaCupom } from './montagem.mjs';
+import { classifica, viraCupom, montaOferta, montaCupom, comCodigos } from './montagem.mjs';
 import * as R from './regras.mjs';
 import * as A from './agenda.mjs';
 
@@ -356,6 +356,8 @@ async function envia(fila, item) {
   item.situacao = 'enviando'; registra(item);
   let buf = null;
   const falhas = [];
+  /* item que entrou na fila antes de 8/12/2026 tem os códigos em mensagens separadas: junta no post (uma mensagem só) */
+  if (item.mensagens.length > 1) item.mensagens = [{ ...item.mensagens[0], texto: comCodigos(item.mensagens[0].texto, item.mensagens.slice(1).map(m => m.texto)) }];
   const destinos = (fila.destinos || []).filter(j => /@g\.us$/.test(j));
   for (const [i, jid] of destinos.entries()) {
     if (i) await espera(10000 + Math.random() * 10000);        /* 10 a 20 s entre grupos (cuidado contra banimento) */
