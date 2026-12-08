@@ -1172,6 +1172,9 @@ function ler(msg) {
   return { produto: capitaliza(produto), preco, de, cupom: cupons.join(' '), regras, linkOrig };
 }
 const codigos = d => (d.cupom || '').split(/\s+/).filter(Boolean);
+/* pelo bot, o post sai numa mensagem só com os códigos dentro (8/12/2026: mensagens seguidas arriscam bloqueio no WhatsApp);
+   Template sem {cupom}/{cupons}/{codigos}: o código que faltar entra no fim do post */
+const comCodigos = (texto, cs) => { const f = cs.filter(c => !texto.includes(c)); return f.length ? texto.replace(/\s+$/, '') + '\n\n🎟️ Cupom: ' + f.join(' ou ') : texto; };
 /* post de cupom colado de outro grupo: os códigos com a regra de cada e o aviso em negrito ("*PARA QUEM RESGATOU ANTES DAS 00H*") */
 function lerCupom(msg) {
   const d = ler(msg), cs = codigos(d);
@@ -2475,7 +2478,7 @@ const A = {
     const job = { tipo: 'aviso', titulo: (voltou ? 'Voltou: ' : 'Esgotou: ') + j.code, detalhe: voltou ? 'Cupom de volta' : 'Cupom esgotado', cupom: j.code, dados: { acao: j.acao, code: j.code } };
     S.avisoAberto = null;
     if (roboAtivo() || voltou) S.view = 'novo';
-    if (roboAtivo()) return disparo({ ...job, mensagens: [{ tipo: 'texto', texto: j.texto }].concat(voltou ? [{ tipo: 'texto', texto: j.code }] : []) });
+    if (roboAtivo()) return disparo({ ...job, mensagens: [{ tipo: 'texto', texto: voltou ? comCodigos(j.texto, [j.code]) : j.texto }] });
     iniciaEnvio({ ...job, texto: j.texto, passos: voltou ? [j.code] : [] });
   },
   reusar(n) {
@@ -2618,7 +2621,7 @@ const A = {
   'enviar-oferta'(n, ev) {
     if (!podeOferta()) { ev.preventDefault(); return; }
     const d = dados();
-    if (n !== 'manual' && roboAtivo()) return disparo({ tipo: 'oferta', titulo: d.produto.trim(), detalhe: d.preco || 'Sem preço', cupom: d.cupom, dados: dadosPost('oferta'), mensagens: [{ tipo: 'texto', texto: txtO() }].concat(codigos(d).map(c => ({ tipo: 'texto', texto: c }))) });
+    if (n !== 'manual' && roboAtivo()) return disparo({ tipo: 'oferta', titulo: d.produto.trim(), detalhe: d.preco || 'Sem preço', cupom: d.cupom, dados: dadosPost('oferta'), mensagens: [{ tipo: 'texto', texto: comCodigos(txtO(), codigos(d)) }] });
     iniciaEnvio({ tipo: 'oferta', titulo: d.produto.trim(), detalhe: d.preco || 'Sem preço', cupom: d.cupom, dados: dadosPost('oferta'), texto: txtO(), passos: codigos(d) });
   },
   'abrir-add'() { S.addAberto = true; poe('#add', formCupom()); $('#c-code').focus(); },
@@ -2627,7 +2630,7 @@ const A = {
   'enviar-cupom'(n, ev) {
     if (!podeCupom()) { ev.preventDefault(); return; }
     const q = S.cupons.length;
-    if (n !== 'manual' && roboAtivo()) return disparo({ tipo: 'cupom', titulo: `Post de cupom, ${q} ${q === 1 ? 'código' : 'códigos'}`, detalhe: 'Cupons', cupom: S.cupons.map(c => c.code).join(' '), dados: dadosPost('cupom'), mensagens: [{ tipo: 'imagem', texto: txtC() }].concat(S.cupons.map(c => ({ tipo: 'texto', texto: c.code }))) });
+    if (n !== 'manual' && roboAtivo()) return disparo({ tipo: 'cupom', titulo: `Post de cupom, ${q} ${q === 1 ? 'código' : 'códigos'}`, detalhe: 'Cupons', cupom: S.cupons.map(c => c.code).join(' '), dados: dadosPost('cupom'), mensagens: [{ tipo: 'imagem', texto: comCodigos(txtC(), S.cupons.map(c => c.code)) }] });
     iniciaEnvio({ tipo: 'cupom', titulo: `Post de cupom, ${q} ${q === 1 ? 'código' : 'códigos'}`, detalhe: 'Cupons', cupom: S.cupons.map(c => c.code).join(' '), dados: dadosPost('cupom'), texto: txtC(), passos: S.cupons.map(c => c.code) });
   },
   passo() { const e = S.envio; if (!e) return; const prox = e.passos[e.i + 1]; e.copiado = prox ? copiaJa(prox) : false; setTimeout(() => { if (S.envio !== e) return; e.i++; if (e.i >= e.passos.length) concluiEnvio(); else { render(); topo(); } }, 500); },

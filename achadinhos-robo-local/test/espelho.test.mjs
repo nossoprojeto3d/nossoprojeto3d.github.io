@@ -81,7 +81,7 @@ test('oferta sai com o Template, o nosso link e os códigos à parte', () => {
   assert.equal(o.mensagens[0].url, CONV.foto);
   assert.equal(o.mensagens[0].texto.replace(/\u00a0/g, ' '), 'Filamento PLA bambu 1kg\nDe R$ 129,90 Por R$ 99,90\nBAMBU10\nhttps://meli.la/NOSSO');
   assert.ok(!o.mensagens[0].texto.includes('DELES'));
-  assert.deepEqual(o.mensagens.slice(1), [{ tipo: 'texto', texto: 'BAMBU10' }]);
+  assert.equal(o.mensagens.length, 1);                 /* código só dentro do post */
   const sem = montaOferta(P, 'Bico R$ 10 https://meli.la/1', { ...CONV, foto: '' }, '');
   assert.equal(sem.mensagens[0].tipo, 'texto');
   assert.ok(sem.mensagens[0].texto.includes('https://meli.la/NOSSO'));
@@ -92,7 +92,7 @@ test('lista de cupons usa o Template de Cupom e o nosso link fixo', () => {
   const c = montaCupom(P, msg, '{cupons}\n{link}', '', 'https://x/cupom.jpg');
   assert.equal(c.mensagens[0].texto, 'MAKER10: 10% OFF acima de R$ 99\nFRETE20: R$ 20 OFF\n' + P.LINK_FIXO_PADRAO);
   assert.deepEqual([...c.codigos], ['MAKER10', 'FRETE20']);
-  assert.equal(c.mensagens.length, 3);
+  assert.equal(c.mensagens.length, 1);
 });
 
 test('foto do produto ganha a faixa Nosso Projeto 3D em cima', async () => {
@@ -252,6 +252,9 @@ test('lista de códigos com "ou" e código que começa com número viram cupom',
   assert.equal(P.ler('Filamento PLA bom\n`🎟️ Use o cupom: PROMOTECH OU OFFSEMPREML`\nhttps://meli.la/x').cupom, 'PROMOTECH OFFSEMPREML');
   assert.equal(P.ler('Filamento PLA bom\n🎟️ Cupom PROMOTECH ou OFFSEMPREML: 8% OFF acima de R$ 199\nhttps://meli.la/x').regras.OFFSEMPREML, '8% OFF acima de R$ 199');
   assert.equal(P.ler('Filamento PLA bom\n🎟️ Cupom: *9LMELI* (10% OFF acima de R$159)\nhttps://meli.la/x').cupom, '9LMELI');
+  /* Template sem campo de cupom: o código entra no fim do post */
+  const semCampo = montaOferta(P, msg, { ...CONV, titulo: 'Impressora 3D Bambu Lab A1 Combo', foto: '' }, '{titulo}\n{link}');
+  assert.match(semCampo.mensagens[0].texto, /🎟️ Cupom: OFERTAS ou OFFPRATECHCASA$/);
   /* grito continua não sendo cupom */
   assert.equal(P.ler('Filamento PLA bom\n*PETG MASTERPRINT VERMELHO COM CUPOM!*\nhttps://meli.la/x').cupom, '');
 });

@@ -1,5 +1,5 @@
 /* Monta o post do espelho com as funções da página (P = carregaPagina(...)), igual ao "Clonar oferta":
-   oferta → Template de Oferta + códigos em mensagens separadas; lista de cupons → Template de Cupom + códigos. */
+   oferta → Template de Oferta; lista de cupons → Template de Cupom. Tudo numa mensagem só, com os códigos dentro. */
 
 const LINKS = /https?:\/\/[^\s*_~]+/gi;
 const so = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -45,12 +45,19 @@ export function camposDaOferta(P, msg, conv) {
   };
 }
 
-/* { titulo, preco, codigos, mensagens: [{ tipo: 'imagem', url, texto } | { tipo: 'texto', texto }] } */
+/* 8/12/2026: os códigos vão só dentro do post, sem mensagens separadas (mensagens seguidas arriscam bloqueio no WhatsApp).
+   Template sem {cupom}/{cupons}/{codigos}: o código que faltar entra no fim do post, para não sumir. */
+export function comCodigos(texto, codigos) {
+  const faltam = codigos.filter(c => !texto.includes(c));
+  return faltam.length ? texto.replace(/\s+$/, '') + '\n\n🎟️ Cupom: ' + faltam.join(' ou ') : texto;
+}
+
+/* { titulo, preco, codigos, mensagens: [{ tipo: 'imagem', url, texto } | { tipo: 'texto', texto }] } (uma mensagem só) */
 export function montaOferta(P, msg, conv, modelo, comImagem = true) {
   const d = P.ler(msg), v = camposDaOferta(P, msg, conv), codigos = codigosDaOferta(P, d, (conv.titulo || '') + ' ' + (d.produto || ''));
-  const texto = P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v);
+  const texto = comCodigos(P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v), codigos);
   const post = comImagem && conv.foto ? { tipo: 'imagem', url: conv.foto, texto } : { tipo: 'texto', texto };
-  return { titulo: v.titulo, preco: v.preco, codigos, mensagens: [post, ...codigos.map(c => ({ tipo: 'texto', texto: c }))] };
+  return { titulo: v.titulo, preco: v.preco, codigos, mensagens: [post] };
 }
 
 export function montaCupom(P, msg, modelo, linkCupons, imagemUrl) {
@@ -61,8 +68,8 @@ export function montaCupom(P, msg, modelo, linkCupons, imagemUrl) {
     codigos: lc.cupons.map(c => c.code).join(' · '),
     chamada: P.CHAMADA.trim(), link: linkCupons || P.LINK_FIXO_PADRAO
   };
-  const texto = P.aplicaModelo(modelo || P.MODELO_PADRAO.cupom, v);
   const codigos = lc.cupons.map(c => c.code);
+  const texto = comCodigos(P.aplicaModelo(modelo || P.MODELO_PADRAO.cupom, v), codigos);
   const post = imagemUrl ? { tipo: 'imagem', url: imagemUrl, texto } : { tipo: 'texto', texto };
-  return { titulo: 'Lista de cupons: ' + codigos.join(', '), preco: '', codigos, mensagens: [post, ...codigos.map(c => ({ tipo: 'texto', texto: c }))] };
+  return { titulo: 'Lista de cupons: ' + codigos.join(', '), preco: '', codigos, mensagens: [post] };
 }
