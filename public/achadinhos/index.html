@@ -2119,6 +2119,7 @@ async function pedeAoEspelho(acao, extra = {}) {
   const { error } = await sb.from('achadinhos_ajustes').upsert({ chave: 'espelho_pedido', valor: { ...extra, acao, em: new Date().toISOString() }, quem: S.user || null, atualizado_em: new Date().toISOString() });
   if (error) return toast('Não consegui falar com o robô. Confira a internet.');
   if (acao === 'postar-agora') return toast('Pedido enviado. O robô posta em até 10 segundos.');
+  if (acao === 'cancelar') return toast('Tirada da fila. O robô confirma em até 10 segundos.');
   toast(acao === 'qr' ? 'Pedido enviado. O QR aparece aqui em até 20 segundos.' : acao === 'sair' ? 'Pedido enviado. O número sai em instantes.' : 'Atualizando os grupos…');
 }
 
@@ -2161,9 +2162,15 @@ function linhaEvento(e) {
   const aberto = S.esp.abertoEv === e.id, naFila = e.situacao === 'fila', saiu = e.situacao === 'enviada' || e.situacao === 'simulada';
   const simula = S.esp.conf && S.esp.conf.modo !== 'ligado';
   const primeira = naFila && S.esp.eventos.filter(x => x.situacao === 'fila').every(x => Date.parse(x.sai_em) >= Date.parse(e.sai_em));
-  const postar = !aberto || !naFila ? '' : S.esp.confirmaPostar === e.id
-    ? `<div class="esp-postar"><button class="btn pri" data-a="esp-postar-ok" data-n="${esc(e.id)}">${ico('enviar', 18)}Confirmar: postar agora${simula ? ' (simulado)' : ''}</button><button class="btn" data-a="esp-postar-nao">Cancelar</button></div>`
-    : `<div class="esp-postar"><button class="btn pri" data-a="esp-postar" data-n="${esc(e.id)}">${ico('enviar', 18)}Postar agora${simula ? ' (simulado)' : ''}</button><span class="hint">Sai na hora, sem esperar o intervalo.</span></div>`;
+  /* na fila: Postar agora e Tirar da fila; esperando aprovação (preço suspeito): só Tirar da fila. Os dois pedem confirmação */
+  const cancelavel = naFila || e.situacao === 'aprovar', ide = esc(e.id);
+  const tirar = `<button class="btn sair" data-a="esp-tirar" data-n="${ide}">${ico('x', 18)}Tirar da fila</button>`;
+  const postar = !aberto || !cancelavel ? '' : S.esp.confirmaTirar === e.id
+    ? `<div class="esp-postar"><button class="btn sair" data-a="esp-tirar-ok" data-n="${ide}">${ico('x', 18)}Confirmar: tirar da fila</button><button class="btn" data-a="esp-postar-nao">Voltar</button><span class="hint">Ela não vai pro grupo.</span></div>`
+    : S.esp.confirmaPostar === e.id
+    ? `<div class="esp-postar"><button class="btn pri" data-a="esp-postar-ok" data-n="${ide}">${ico('enviar', 18)}Confirmar: postar agora${simula ? ' (simulado)' : ''}</button><button class="btn" data-a="esp-postar-nao">Cancelar</button></div>`
+    : naFila ? `<div class="esp-postar"><button class="btn pri" data-a="esp-postar" data-n="${ide}">${ico('enviar', 18)}Postar agora${simula ? ' (simulado)' : ''}</button>${tirar}<span class="hint">Postar sai na hora, sem esperar o intervalo.</span></div>`
+    : `<div class="esp-postar">${tirar}</div>`;
   const status = naFila ? '' : e.situacao === 'enviando' ? 'enviando agora…' : saiu ? (e.situacao === 'simulada' ? 'simulada (não enviou)' : 'enviada') : txt + (e.motivo ? `: ${esc(e.motivo)}` : '');
   const foto = e.foto ? `<img class="la-f" src="${esc(fotoEsp(e.foto))}" alt="" width="64" height="64" loading="lazy">` : `<span class="la-f vazia" aria-hidden="true">${e.tipo === 'cupom' ? '🎟️' : '🛍️'}</span>`;
   return `<li class="la-it s-${e.situacao}${primeira ? ' prim' : ''}">
@@ -2395,10 +2402,21 @@ const A = {
   },
   'esp-pede'(n) { S.esp.confirmaSair = false; pedeAoEspelho(n); setTimeout(async () => { await carregaEspelho().catch(() => {}); if (S.view === 'espelho' && S.esp.edita === null) refazEspelho(); }, 8000); },
   'esp-sair'() { S.esp.confirmaSair = true; poe('#esp-numero', blocoNumeroEsp()); },
-  'esp-ev'(n) { S.esp.abertoEv = S.esp.abertoEv === n ? null : n; S.esp.confirmaPostar = null; poe('#esp-lista', listaEspelho()); },
+  'esp-ev'(n) { S.esp.abertoEv = S.esp.abertoEv === n ? null : n; S.esp.confirmaPostar = S.esp.confirmaTirar = null; poe('#esp-lista', listaEspelho()); },
   'esp-gaveta'(n) { S.esp.ver = { ...S.esp.ver, [n]: !S.esp.ver[n] }; poe('#esp-lista', listaEspelho()); },
-  'esp-postar'(n) { S.esp.confirmaPostar = n; poe('#esp-lista', listaEspelho()); },
-  'esp-postar-nao'() { S.esp.confirmaPostar = null; poe('#esp-lista', listaEspelho()); },
+  'esp-postar'(n) { S.esp.confirmaPostar = n; S.esp.confirmaTirar = null; poe('#esp-lista', listaEspelho()); },
+  'esp-postar-nao'() { S.esp.confirmaPostar = S.esp.confirmaTirar = null; poe('#esp-lista', listaEspelho()); },
+  'esp-tirar'(n) { S.esp.confirmaTirar = n; S.esp.confirmaPostar = null; poe('#esp-lista', listaEspelho()); },
+  async 'esp-tirar-ok'(n) {
+    S.esp.confirmaTirar = null; S.esp.abertoEv = null;
+    /* o pedido é uma chave só: manda junto o que foi cancelado nos últimos 5 min, para um cancelamento não apagar o outro */
+    const agora = Date.now();
+    S.esp.tirados = (S.esp.tirados || []).filter(x => agora - x.em < 5 * 60e3).concat({ id: n, em: agora });
+    const e = S.esp.eventos.find(x => x.id === n); if (e) Object.assign(e, { situacao: 'descartada', motivo: 'cancelada no app' });
+    poe('#esp-lista', listaEspelho());
+    await pedeAoEspelho('cancelar', { ids: S.esp.tirados.map(x => x.id) });
+    for (const ms of [12000, 25000]) setTimeout(async () => { await carregaEspelho().catch(() => {}); if (S.view === 'espelho' && S.esp.edita === null && !S.esp.aberto) poe('#esp-lista', listaEspelho()); }, ms);
+  },
   async 'esp-postar-ok'(n) {
     S.esp.confirmaPostar = null; S.esp.abertoEv = null;
     const e = S.esp.eventos.find(x => x.id === n); if (e) e.situacao = 'enviando';

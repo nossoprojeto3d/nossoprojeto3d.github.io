@@ -95,7 +95,37 @@ export function precoSuspeito(preco, conv = {}) {
   const ml = typeof conv.preco === 'number' && conv.preco > 0 ? conv.preco : null;
   const de = typeof conv.antes === 'number' && conv.antes > 0 ? conv.antes : null;
   if (ml && p < ml * 0.4) return { ok: false, motivo: `preço suspeito: a mensagem diz ${reais(p)}, mas o anúncio está ${reais(ml)}` };
+  /* 8/12/2026: "R$ 2.487,70" de uma impressora num link de filamento de R$ 100: mais do dobro do anúncio também é erro */
+  if (ml && p > ml * 2) return { ok: false, motivo: `preço suspeito: a mensagem diz ${reais(p)}, mas o anúncio está só ${reais(ml)}` };
   if (!ml && de && p < de * 0.25) return { ok: false, motivo: `preço suspeito: ${reais(p)} contra ${reais(de)} de antes` };
+  return { ok: true };
+}
+
+/* o link leva ao produto da mensagem? (8/12/2026: o grupo de origem mandou "Impressora Creality Sparkx i7" e "Kit 24 velas LED"
+   com links que no ML caíam num filamento; saiu o nome do filamento com o preço da impressora.)
+   Palavras marcantes = sem as genéricas (filamento, 3d, 1kg, cores...). Errado quando nenhuma palavra marcante do anúncio
+   aparece na mensagem, ou quando o nome lido da mensagem não tem nada do anúncio e a mensagem cita pouco dele.
+   Calibrado em 990 ofertas reais da linha do tempo: barrou 34, todas com produto trocado ou mensagem sem produto. */
+const GENERICAS = new Set(('para com sem por the and das dos kit unidade unidades und pecas peca cor cores novo nova original oficial produto ' +
+  'oferta promo promocao impressao impressora impressoras filamento filamentos alta qualidade premium pro plus max mini preto preta branco branca ' +
+  'cinza azul vermelho verde amarelo rosa roxo laranja marrom bege prata dourado transparente natural').split(' '));
+const raiz = w => w.replace(/(oes|aes|ais|eis|res|ns|s)$/, '').slice(0, 6);
+const marcantes = t => [...new Set(normaliza(t).replace(/[^a-z0-9]+/g, ' ').split(' ')
+  .filter(w => w.length >= 3 && !GENERICAS.has(w) && !/^\d+(mm|kg|g|ml|cm|v|w)?$/.test(w)).map(raiz))];
+/* parte das palavras marcantes de `a` que aparecem em `b` (null quando uma das duas não tem nenhuma) */
+function cobre(a, b) {
+  const pa = marcantes(a), pb = marcantes(b);
+  if (!pa.length || !pb.length) return null;
+  return pa.filter(w => pb.some(x => x === w || (x.length >= 4 && w.length >= 4 && (x.startsWith(w) || w.startsWith(x))))).length / pa.length;
+}
+const NOME_LIXO = /off|min:|max:|juros|chama|comigo|cupo|resgat|mercado livre|link|levando|comprando|leve \d|^\d/i;
+export function produtoBate(texto, nomeDaMensagem, tituloML) {
+  if (!tituloML) return { ok: true };
+  const doML = cobre(tituloML, texto);
+  const nome = String(nomeDaMensagem || '');
+  const doNome = !NOME_LIXO.test(nome) && marcantes(nome).length >= 2 ? cobre(nome, tituloML) : null;
+  if (doML === 0 || (doNome === 0 && doML < 0.5))
+    return { ok: false, motivo: `o link leva a outro produto: no ML é "${tituloML}"${doNome === 0 ? `, mas a mensagem fala de "${nome}"` : ''}` };
   return { ok: true };
 }
 

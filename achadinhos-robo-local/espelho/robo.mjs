@@ -213,8 +213,12 @@ async function processa(fila, m, id) {
     return envia(fila, item);                                 /* lista sai na hora, fora do intervalo */
   }
 
+  const nomeDaMensagem = item.titulo;
   const post = montaOferta(P, m.texto, conv, modelos.oferta, fila.comImagem !== false);
   Object.assign(item, { titulo: post.titulo, preco: post.preco, mensagens: post.mensagens, chave: R.chaveDoProduto(post.titulo) });
+  /* link que cai em outro produto no ML: nem aprovação resolve (o link está errado), então barra */
+  const bate = R.produtoBate(m.texto, nomeDaMensagem, conv && conv.titulo);
+  if (!bate.ok) return barra(bate.motivo);
   const pal = R.passaPalavras(fila, m.texto + '\n' + post.titulo);   /* mensagem + nome do produto no ML */
   if (!pal.ok) return barra(pal.motivo);
   const preco = R.passaPreco(fila, post.preco);
@@ -472,6 +476,18 @@ async function atendePedido() {
       try { E.fila = E.fila.filter(x => x !== it); await envia(f, it); previsao(f); guarda(); }
       finally { enviando = false; }
     }
+  }
+  /* "Tirar da fila" da tela: a tela manda todos os ids que cancelou nos últimos minutos (o pedido é uma chave só,
+     então um cancelamento logo depois do outro não se perde) */
+  if (pedido.acao === 'cancelar' && Array.isArray(pedido.ids)) {
+    const ids = new Set(pedido.ids.map(String));
+    for (const it of E.fila.concat(E.aprovar || []).filter(x => ids.has(x.id))) {
+      Object.assign(it, { situacao: 'descartada', motivo: 'cancelada no app' }); registra(it);
+      log(`cancelada no app: ${it.titulo}`);
+    }
+    E.fila = E.fila.filter(x => !ids.has(x.id)); E.aprovar = (E.aprovar || []).filter(x => !ids.has(x.id));
+    for (const f of filas()) previsao(f);
+    guarda();
   }
   /* reenviar um post pronto pela fila (mesmo caminho do espelho: faixa na foto, grupos de destino da fila) */
   if (pedido.acao === 'reenviar' && pedido.item && Array.isArray(pedido.item.mensagens)) {

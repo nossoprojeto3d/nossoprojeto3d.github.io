@@ -220,3 +220,23 @@ test('resposta ao pedido de aprovação no particular', () => {
   assert.equal(R.leResposta('bom dia, tudo bem?', [5]), null);
   assert.equal(R.leResposta('simbora', [5]), null);
 });
+
+test('link que cai em outro produto no ML é barrado (8/12/2026)', () => {
+  const errado = (texto, ml) => R.produtoBate(texto, P.ler(texto).produto, ml).ok === false;
+  /* os três que saíram errados: impressora/velas na mensagem, filamento no link */
+  assert.ok(errado('> Só restam 2! Nivelamento automático  pra começar sem dor de cabeça.\n\n💥 *Impressora 3d Creality Sparkx  I7 Nivelamento Automático 127/220v Branco*\n\n💵 ~R$ 2.687,00~ ➜ *R$ 2.487,70*\n\n🔖 Cupom: `KFMELI`\n🔗 https://meli.la/1dwyFoa', 'Filamento PET-G Bambu Lab PETG Basic Cinza 1kg para Impressora 3D'));
+  assert.ok(errado('⚡ CORRE QUE TÁ BARATO ⚡\n\n🚨 *Impressora 3d Bambu Lab A2l 110v Pf005lus*\n\n💸 ~R$ 4.283,00~ ➜ *R$ 3.999,00*\n🔗 https://meli.la/2MuBw61', 'Filamento 3D Flashforge PETG Metálico Azul 1.75mm'));
+  assert.ok(errado('🔥 OFERTA IMPERDÍVEL 🔥\n\n💥 *Kit 24 Mini Velas  LED Decorativas Artificial  Luz Quente A Bateria Festa Eventos Residencia*\n\n💵 *R$ 41,31* cada\n👉 https://meli.la/1hN31NG', 'Filamento PETG HF Preto 1kg Impressão Fabricação Nacional Voolt3D'));
+  assert.ok(errado('💥 *Filamento Abs Preto 3d 1.75mm 1kg Sufilanex Impressora Preto*\n\n🤑 ~R$ 72,90~ ➜ *R$ 65,61* cada!\n🛒 https://meli.la/1hN31NG', 'Filamento PETG HF Preto 1kg Impressão Fabricação Nacional Voolt3D'));
+  assert.ok(errado('*Estante de Aço Reforçada 2 Prateleiras 150kg por Nível Empilhável para Estoque Grafite BAFF*\nFilamento em promoção\n🔗 https://meli.la/x', 'Filamento 3D PETG Translúcido 1.75mm Rolo De 1kg Masterprint Cor Vermelho translúcido'));
+  /* certos, mesmo com nomes bem diferentes */
+  assert.equal(errado('*🎬Três WD-40: até para a gaveta que vive emperrada!*\n\n*Kit 3 Óleo Wd40 Multiusos - Desengripante Lubrifica 300ml*\n\n~De: R$ 125,00~\n💰 R$ 99,99\n\n🔗 Link: https://meli.la/x', 'Kit 3 Óleo Wd40 Multiusos - Desengripante Lubrifica 300ml'), false);
+  assert.equal(errado('*FLASHFORGE PETG METÁLICO AZUL 💙*\n\nFilamento Flashforge Rapid PETG Metálico  Azul 1,75mm\n\nDe: ~R$ 257,62~ ❌\n*💸 Por: R$ 237,01*\n🛒 Compre aqui: https://meli.la/33EEEXb', 'Filamento 3D Flashforge PETG Metálico Azul 1.75mm'), false);
+  assert.equal(errado('*Kit Mini Retífica Sem Fio 76 em 1 (lixar e dar acabamento em peças 3D)*\nR$ 89,90\nhttps://meli.la/x', 'Mini Retífica Portátil Kit Profissional 76 em 1 Potente Sem fio Recarregável'), false);
+  assert.equal(R.produtoBate('qualquer coisa', 'x', '').ok, true);          /* sem título do ML: não julga */
+});
+
+test('preço mais do dobro do anúncio também é suspeito', () => {
+  assert.equal(R.precoSuspeito('R$ 2.487,70', { preco: 109.9 }).ok, false);
+  assert.equal(R.precoSuspeito('R$ 199,00', { preco: 109.9 }).ok, true);
+});
