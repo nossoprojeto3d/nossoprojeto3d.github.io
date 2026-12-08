@@ -240,3 +240,18 @@ test('preço mais do dobro do anúncio também é suspeito', () => {
   assert.equal(R.precoSuspeito('R$ 2.487,70', { preco: 109.9 }).ok, false);
   assert.equal(R.precoSuspeito('R$ 199,00', { preco: 109.9 }).ok, true);
 });
+
+/* 8/12/2026: "Cupom *OFERTAS* ou *OFFPRATECHCASA*" (dois códigos sem número) era lido como grito e o post da
+   Bambu A1 Combo saiu com o preço do cupom e sem o cupom */
+test('lista de códigos com "ou" e código que começa com número viram cupom', () => {
+  const msg = '*BAMBU LAB A1 COMBO COM AMS LITE POR R$ 3.632!*\n\nImpressora 3D Bambu Lab A1 Combo com AMS Lite Multicor (A1C) 127/220V Prateado\n\n*💸 Por: R$ 3.632,00* 🔥\n\n🎟️ Cupom *OFERTAS* ou *OFFPRATECHCASA*\n\n⚠️ Confira o cupom no carrinho\n\n🛒 Compre aqui: https://meli.la/2QgaZ72';
+  assert.equal(P.ler(msg).cupom, 'OFERTAS OFFPRATECHCASA');
+  const o = montaOferta(P, msg, { ...CONV, titulo: 'Impressora 3D Bambu Lab A1 Combo Com AMS Lite Multicor', foto: '' }, '{titulo}\n[Cupom: {cupom}]\n{cupons}\n{link}');
+  assert.match(o.mensagens[0].texto, /🎟️ OFERTAS\n🎟️ OFFPRATECHCASA/);
+  assert.equal(o.codigos.join(' '), 'OFERTAS OFFPRATECHCASA');
+  assert.equal(P.ler('Filamento PLA bom\n`🎟️ Use o cupom: PROMOTECH OU OFFSEMPREML`\nhttps://meli.la/x').cupom, 'PROMOTECH OFFSEMPREML');
+  assert.equal(P.ler('Filamento PLA bom\n🎟️ Cupom PROMOTECH ou OFFSEMPREML: 8% OFF acima de R$ 199\nhttps://meli.la/x').regras.OFFSEMPREML, '8% OFF acima de R$ 199');
+  assert.equal(P.ler('Filamento PLA bom\n🎟️ Cupom: *9LMELI* (10% OFF acima de R$159)\nhttps://meli.la/x').cupom, '9LMELI');
+  /* grito continua não sendo cupom */
+  assert.equal(P.ler('Filamento PLA bom\n*PETG MASTERPRINT VERMELHO COM CUPOM!*\nhttps://meli.la/x').cupom, '');
+});
