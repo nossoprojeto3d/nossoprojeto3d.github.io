@@ -165,7 +165,55 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 .aj-mini span{background:var(--bg);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:600}.aj-mini .aj-ed{background:none;color:var(--ok);margin-left:auto;padding-right:0}
 .aj-nova{display:flex;align-items:center;justify-content:center;gap:6px;min-height:56px;border:1.5px dashed var(--line);border-radius:16px;background:rgba(255,255,255,.5);font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
 /* Vendas (opção A, 6/12/2026) */
-.vendas{width:100%;max-width:880px;margin-inline:auto}
+.vendas{width:100%;max-width:1180px;margin-inline:auto}
+/* Vendas, opção A "Extrato" (8/12/2026): período em chips, botão Filtros com os ligados em etiquetas, extrato por dia */
+.vd-topo{display:flex;flex-direction:column;gap:10px}
+.chips.vd-per{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible}.vd-per .chip{min-height:40px}
+.vd-filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vd-fbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font:600 14px var(--body);cursor:pointer;transition:transform .08s}
+.vd-fbtn b{background:var(--verde);color:#fff;border-radius:99px;min-width:20px;height:20px;display:inline-grid;place-items:center;font-size:12px;padding:0 6px}
+.vd-fbtn:disabled{background:var(--surface);border-color:var(--line);color:var(--muted);cursor:not-allowed}
+.vd-fbtn:active:not(:disabled),.vd-tag:active{transform:scale(.97)}
+.vd-tag{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px 0 12px;border-radius:999px;border:0;background:#DCEBE3;color:var(--verde);font:600 13.5px var(--body);cursor:pointer}
+.vd-tag:hover{background:#CFE3D8}
+.vd-pers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+.vd-pers label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600;min-width:0}
+.vd-pers .in{min-height:44px;padding:8px 12px;font-size:15px}.vd-pers .btn{grid-column:1/-1}.vd-pers .erro{grid-column:1/-1}.vd-pers .erro:empty{display:none}
+.vd-extrato{display:flex;flex-direction:column;gap:8px}.vd-extrato h2,.vd-bloco h2{font-size:18px}
+.vd-busca{min-height:44px;padding:8px 14px;border-radius:999px;font-size:15px}
+.vd-dia{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:600;color:var(--muted);padding:10px 0 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.vd-venda{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;color:inherit;text-decoration:none;min-height:56px}
+.vd-venda+.vd-venda{border-top:1px solid var(--line)}
+.vd-venda:hover .vd-pt b{text-decoration:underline}
+.vd-venda img,.vd-venda .vd-sem{width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.vd-pt>span{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.vd-sit{font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}
+.vd-sit.analise{background:#FFF1C9;color:#7A5A00}.vd-sit.liberada{background:#DDF1E6;color:#17704A}.vd-sit.cancelada{background:#F6DEDB;color:#9A2F27}
+.vd-ind{font-size:12px;color:var(--muted)}
+.vd-vc{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.vd-vc b{display:block;font-family:var(--disp);font-size:16px;color:var(--ok)}.vd-vc span{font-size:12px;color:var(--muted)}
+.vd-vazio{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:8px 0}
+.card.vd-bloco{padding:0}.vd-bloco summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;min-height:52px;cursor:pointer}
+.vd-bloco summary::-webkit-details-marker{display:none}.vd-bloco summary svg{transition:transform .2s}.vd-bloco[open] summary svg{transform:rotate(180deg)}
+.vd-bloco>div{padding:0 14px 14px}
+.vd-carrega{display:flex;flex-direction:column;gap:10px}.vd-carrega span{height:44px;border-radius:10px;background:var(--bg2);animation:vdPisca 1.2s ease-in-out infinite alternate}
+@keyframes vdPisca{from{opacity:.55}to{opacity:1}}
+/* gaveta de filtros: sobe de baixo no celular, janela no centro no computador */
+.veu.vd-veu{place-items:end center;padding:0}
+.pop.vd-gaveta{width:min(520px,100%);max-height:86dvh;display:flex;flex-direction:column;gap:12px;border-radius:22px 22px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));animation:vdSobe .22s ease-out}
+.vd-gcorpo{overflow-y:auto;display:flex;flex-direction:column;gap:14px;min-height:0;overscroll-behavior:contain}
+.vd-gcorpo fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.vd-gcorpo legend{font-size:14px;font-weight:600;color:var(--muted);padding:0;margin-bottom:4px}
+.vd-gcorpo .hint{font-size:12.5px;margin-top:6px}.vd-gcorpo .in{min-height:44px;padding:8px 12px;font-size:15px}
+.vd-gcorpo .chip[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
+.vd-ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.vd-ck input{width:20px;height:20px;accent-color:var(--verde);margin:0}.vd-ck span{flex:1}.vd-ck em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+@keyframes vdSobe{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.vd-gaveta,.vd-carrega span{animation:none}.vd-bloco summary svg{transition:none}}
+@media (min-width:960px){
+  .vd-topo{flex-direction:row;justify-content:space-between;align-items:center;gap:16px}.chips.vd-per{display:flex;flex-wrap:wrap}.vd-filtros{justify-content:flex-end}
+  .vd-pers{grid-template-columns:200px 200px auto;justify-content:start}.vd-pers .btn{grid-column:auto}
+  .veu.vd-veu{place-items:center;padding:16px}.pop.vd-gaveta{border-radius:22px;max-height:84dvh}
+}
 .vd-per{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.vd-per::-webkit-scrollbar{display:none}.vd-per .chip{flex:none}
 .vd-per .chip[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
 .vd-hero{padding:18px}.vd-rot{font-size:13px;opacity:.8;font-weight:600}
@@ -174,7 +222,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:0
 .vd-barras span{flex:1;min-width:2px;background:rgba(255,255,255,.35);border-radius:3px 3px 0 0}.vd-barras span:last-child{background:var(--accent)}
 .vd-eixo{display:flex;justify-content:space-between;font-size:11.5px;opacity:.7;margin-top:4px}
 .vd-cols{display:grid;gap:12px}.vd-cols h2{font-size:18px}
-@media (min-width:960px){.vd-cols{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}}
+@media (min-width:960px){.vd-cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}}
 .vd-fila+.vd-fila{margin-top:6px}.vd-fl{display:flex;justify-content:space-between;gap:10px;font-size:15px}.vd-fl span{font-weight:700;font-variant-numeric:tabular-nums}
 .vd-trilho{height:10px;border-radius:99px;background:var(--bg);margin:6px 0 4px;overflow:hidden}.vd-trilho span{display:block;height:100%;border-radius:99px;background:var(--ok)}
 .vd-prod{display:flex;align-items:center;gap:10px;padding:8px 0;color:inherit;text-decoration:none;min-height:56px}.vd-prod+.vd-prod{border-top:1px solid var(--line)}
@@ -1047,6 +1095,8 @@ const fraseAviso = (acao, c) => { const l = acao === 'voltou' ? FRASES_VOLTOU : 
 /* ---------- ícones ---------- */
 const P = {
   acima: '<path d="m7 14 5-5 5 5"/>',
+  abaixo: '<path d="m7 10 5 5 5-5"/>',
+  filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   mais: '<path d="M12 5v14M5 12h14"/>',
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   modelo: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
@@ -3136,22 +3186,38 @@ async function arquivoImagem() {
 function refazMsgs(tipo) { if (tipo === 'oferta') { poe('#bolhas', bolhasOferta()); ligaEnviar('enviar-oferta', podeOferta(), txtO); } else { poe('#bolhas-c', bolhasCupom()); ligaEnviar('enviar-cupom', podeCupom(), txtC); } }
 function refazImagem() { poe('#bloco-img', blocoImagem()); poe('#bolhas-c', bolhasCupom()); if (S.view === 'modelo') poe('#modelo-previa', previaModelo()); }
 
-/* ---------- Vendas (painel de afiliados do ML pelo Worker, /api/vendas) — opção A, 6/12/2026 ----------
+/* ---------- Vendas (painel de afiliados do ML pelo Worker, /api/vendas) — opção A "Extrato", 8/12/2026 ----------
    Cada fila do Espelhar gera o meli.la com a etiqueta dela (achadosfila1, achadosfila2); Clonar e Nova oferta usam achadosmanual;
-   jrmartins (a etiqueta da sessão) fica com links antigos e os da EVOLT. O ML só mostra ganho por etiqueta, não venda a venda. */
+   jrmartins (a etiqueta da sessão) fica com links antigos e os da EVOLT. O ML só mostra ganho por etiqueta, não venda a venda:
+   por isso a fila não é filtro do extrato, só o bloco "Por fila". Filtros (situação, tipo, categoria, loja, busca, ordem)
+   valem para o extrato, Mais vendidos e Por categoria; o painel verde mostra o período inteiro. */
 const ETIQUETAS = [['achadosfila1', 'Fila 1'], ['achadosfila2', 'Fila 2'], ['achadosmanual', 'Posts manuais']];
 const ETIQ_MANUAL = 'achadosmanual';
-S.vendas = { per: 'mes', dados: null, carregando: false, erro: '' };
+const FILTRO_VD = () => ({ sit: [], tipo: '', cat: [], loja: '', busca: '', ordem: 'data' });
+S.vendas = { per: '7d', de: '', ate: '', dados: null, carregando: false, erro: '', f: FILTRO_VD(), gaveta: false };
 const diaISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function periodoVendas(per) {
   const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
-  const menos = n => { const d = new Date(hoje); d.setDate(d.getDate() - n); return d; };
-  if (per === '7d') return [diaISO(menos(6)), diaISO(hoje)];
-  if (per === '30d') return [diaISO(menos(29)), diaISO(hoje)];
-  if (per === 'passado') { const ini = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1), fim = new Date(hoje.getFullYear(), hoje.getMonth(), 0); return [diaISO(ini), diaISO(fim)]; }
-  return [diaISO(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), diaISO(hoje)];
+  const menos = n => { const d = new Date(hoje); d.setDate(d.getDate() - n); return diaISO(d); };
+  if (per === 'hoje') return [menos(0), menos(0)];
+  if (per === 'ontem') return [menos(1), menos(1)];
+  if (per === '3d') return [menos(2), menos(0)];
+  if (per === '30d') return [menos(29), menos(0)];
+  if (per === 'pers') return [S.vendas.de, S.vendas.ate];
+  return [menos(6), menos(0)];
 }
-const PERIODOS_VD = [['mes', 'Este mês'], ['7d', '7 dias'], ['30d', '30 dias'], ['passado', 'Mês passado']];
+const PERIODOS_VD = [['hoje', 'Hoje'], ['ontem', 'Ontem'], ['3d', '3 dias'], ['7d', '7 dias'], ['30d', '30 dias'], ['pers', 'Personalizado']];
+/* datas do personalizado: até 92 dias (limite do Worker) e nada no futuro */
+function erroDatasVd(de, ate) {
+  if (!de || !ate) return 'Escolha as duas datas.';
+  if (de > ate) return 'A data inicial vem depois da final.';
+  if (ate > diaISO(new Date())) return 'A data final não pode ser depois de hoje.';
+  if ((Date.parse(ate) - Date.parse(de)) / 864e5 > 91) return 'Escolha até 92 dias de uma vez.';
+  return '';
+}
+/* situação do ML: IN_REVIEW = em análise; cancelada/recusada; o resto já foi liberado */
+const SIT_VD = [['analise', 'Em análise'], ['liberada', 'Liberada'], ['cancelada', 'Cancelada']];
+const sitVd = s => /REVIEW|PENDING/i.test(s || '') ? 'analise' : /CANCEL|REJECT|REFUND|DEVOL/i.test(s || '') ? 'cancelada' : 'liberada';
 /* nome de cada etiqueta: a fila que usa ela, "Posts manuais", "Instagram" ou "Outros" (a da sessão: links antigos e da EVOLT) */
 function nomeEtiq(e) {
   const f = (S.esp.conf.filas || []).find((x, i) => (x.etiqueta ?? etiquetaPadrao(i)) === e.etiqueta);
@@ -3163,20 +3229,40 @@ function nomeEtiq(e) {
 const etiquetaPadrao = i => (ETIQUETAS[i] && i < 2 ? ETIQUETAS[i][0] : '');
 async function carregaVendas(novo) {
   if (!sb || !CFG.ml) { S.vendas.erro = 'teste'; return; }
-  const [de, ate] = periodoVendas(S.vendas.per), per = S.vendas.per;
+  const [de, ate] = periodoVendas(S.vendas.per), chave = de + ate;
+  if (erroDatasVd(de, ate)) return;
   S.vendas.carregando = true; S.vendas.erro = '';
   try {
     const d = await apiLinks(`/api/vendas?de=${de}&ate=${ate}${novo ? '&novo=1' : ''}`);
-    if (S.vendas.per === per) S.vendas.dados = d;
-  } catch (e) { if (S.vendas.per === per) { S.vendas.erro = e.codigo || 'falha'; S.vendas.dados = null; } }
+    if (periodoVendas(S.vendas.per).join('') === chave) S.vendas.dados = d;
+  } catch (e) { if (periodoVendas(S.vendas.per).join('') === chave) { S.vendas.erro = e.codigo || 'falha'; S.vendas.dados = null; } }
   S.vendas.carregando = false;
 }
 const reaisV = v => reais(+v || 0);
 const diaCurto = iso => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
+const SEMANA_VD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function nomeDiaVd(iso) {
+  const [hoje, ontem] = [periodoVendas('hoje')[0], periodoVendas('ontem')[0]];
+  if (iso === hoje) return `Hoje, ${diaCurto(iso)}`;
+  if (iso === ontem) return `Ontem, ${diaCurto(iso)}`;
+  const s = SEMANA_VD[new Date(iso + 'T12:00:00').getDay()];
+  return `${s[0].toUpperCase() + s.slice(1)}, ${diaCurto(iso)}`;
+}
+const semAcento = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+/* vendas do período com os filtros aplicados e na ordem escolhida */
+function vendasFiltradas(d, semBusca) {
+  const f = S.vendas.f, b = semBusca ? '' : semAcento(f.busca.trim());
+  const l = ((d && d.vendas) || []).filter(v => (!f.sit.length || f.sit.includes(sitVd(v.situacao)))
+    && (!f.tipo || (f.tipo === 'direta') === !!v.direta) && (!f.cat.length || f.cat.includes(v.categoria))
+    && (!f.loja || v.loja === f.loja) && (!b || semAcento(v.produto + ' ' + v.loja).includes(b)));
+  const ord = { data: (a, z) => z.data.localeCompare(a.data), comissao: (a, z) => z.comissao - a.comissao, valor: (a, z) => z.valor - a.valor };
+  return l.sort(ord[f.ordem] || ord.data);
+}
+const filtrosAtivosVd = () => { const f = S.vendas.f; return f.sit.length + (f.tipo ? 1 : 0) + f.cat.length + (f.loja ? 1 : 0) + (f.ordem !== 'data' ? 1 : 0); };
 function heroVendas(d) {
   const t = d ? d.total : { ganho: 0, pedidos: 0, cliques: 0 }, dias = d ? d.porDia : [];
   const max = Math.max(...dias.map(x => x.ganho), 0.01);
-  const barras = dias.length ? `<div class="vd-barras" role="img" aria-label="Ganho por dia">${dias.map(x => `<span style="height:${Math.max(4, Math.round(x.ganho / max * 100))}%" title="${diaCurto(x.data)}: ${reaisV(x.ganho)}"></span>`).join('')}</div>
+  const barras = dias.length > 1 ? `<div class="vd-barras" role="img" aria-label="Ganho por dia">${dias.map(x => `<span style="height:${Math.max(4, Math.round(x.ganho / max * 100))}%" title="${diaCurto(x.data)}: ${reaisV(x.ganho)}"></span>`).join('')}</div>
     <div class="vd-eixo"><span>${diaCurto(dias[0].data)}</span><span>${diaCurto(dias.at(-1).data)}</span></div>` : '';
   return `<div class="aj-hero vd-hero"><span class="vd-rot">Comissão no período</span>
     <b class="vd-total">${S.vendas.carregando && !d ? '…' : reaisV(t.ganho)}</b>
@@ -3189,30 +3275,107 @@ function porFilaVendas(d) {
   const max = Math.max(...l.map(e => e.ganho), 0.01);
   return l.map(e => `<div class="vd-fila"><div class="vd-fl"><b>${esc(nomeEtiq(e))}</b><span>${reaisV(e.ganho)}</span></div>
     <div class="vd-trilho"><span style="width:${Math.max(2, Math.round(e.ganho / max * 100))}%"></span></div>
-    <div class="hint">${plural(e.cliques, 'clique', 'cliques')} · ${plural(e.unidades, 'unidade vendida', 'unidades vendidas')}</div></div>`).join('');
+    <div class="hint">${plural(e.cliques, 'clique', 'cliques')}, ${plural(e.unidades, 'unidade vendida', 'unidades vendidas')}</div></div>`).join('');
 }
-function maisVendidos(d) {
-  const l = d.maisVendidos || [];
-  if (!l.length) return '<p class="hint">Nenhuma venda no período.</p>';
-  return l.map((p, i) => `<a class="vd-prod" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">
+/* mais vendidos e por categoria saem das vendas filtradas */
+function maisVendidos(l) {
+  const m = new Map();
+  for (const v of l) { const p = m.get(v.produto) || { produto: v.produto, foto: v.foto, link: v.link, unidades: 0, comissao: 0 }; p.unidades += v.unidades; p.comissao += v.comissao; m.set(v.produto, p); }
+  const top = [...m.values()].sort((a, z) => z.comissao - a.comissao || z.unidades - a.unidades).slice(0, 10);
+  if (!top.length) return '<p class="hint">Nenhuma venda com esses filtros.</p>';
+  return top.map((p, i) => `<a class="vd-prod" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">
     <span class="vd-n">${i + 1}</span>${p.foto ? `<img src="${esc(p.foto)}" alt="" width="48" height="48" loading="lazy">` : '<span class="vd-sem"></span>'}
     <span class="vd-pt"><b>${esc(p.produto)}</b><span>${plural(p.unidades, 'unidade', 'unidades')}</span></span><span class="vd-com">${reaisV(p.comissao)}</span></a>`).join('');
 }
+function porCategoriaVd(l) {
+  const m = new Map();
+  for (const v of l) { const k = v.categoria || 'Sem categoria', c = m.get(k) || { n: 0, com: 0 }; c.n++; c.com += v.comissao; m.set(k, c); }
+  const cs = [...m].sort((a, z) => z[1].com - a[1].com);
+  if (!cs.length) return '<p class="hint">Nenhuma venda com esses filtros.</p>';
+  const max = Math.max(...cs.map(c => c[1].com), 0.01);
+  return cs.map(([k, c]) => `<div class="vd-fila"><div class="vd-fl"><b>${esc(k)}</b><span>${reaisV(c.com)}</span></div>
+    <div class="vd-trilho"><span style="width:${Math.max(2, Math.round(c.com / max * 100))}%"></span></div><div class="hint">${plural(c.n, 'venda', 'vendas')}</div></div>`).join('');
+}
+function linhaVenda(v) {
+  const s = sitVd(v.situacao), nome = SIT_VD.find(x => x[0] === s)[1];
+  return `<a class="vd-venda" href="${esc(v.link || '#')}" target="_blank" rel="noopener noreferrer">
+    ${v.foto ? `<img src="${esc(v.foto)}" alt="" width="44" height="44" loading="lazy">` : '<span class="vd-sem"></span>'}
+    <span class="vd-pt"><b>${esc(v.produto)}</b><span>${esc(v.loja || 'Loja')}<span class="vd-sit ${s}">${nome}</span>${v.direta ? '' : '<span class="vd-ind">indireta</span>'}</span></span>
+    <span class="vd-vc"><b>${reaisV(v.comissao)}</b><span>de ${reaisV(v.valor)}</span></span></a>`;
+}
+/* extrato: agrupado por dia na ordem por data; nas outras ordens, lista corrida */
+function extratoVd(d) {
+  if (!d) return '';
+  const l = vendasFiltradas(d), todas = (d.vendas || []).length;
+  if (!todas) return '<p class="hint">Nenhuma venda no período. O Mercado Livre mostra as vendas de hoje só amanhã.</p>';
+  if (!l.length) return `<div class="vd-vazio"><p class="hint">Nenhuma venda com esses filtros.</p><button class="btn sm" data-a="vd-limpa">Limpar filtros</button></div>`;
+  if (S.vendas.f.ordem !== 'data') return l.map(linhaVenda).join('');
+  const dias = new Map(); for (const v of l) { if (!dias.has(v.data)) dias.set(v.data, []); dias.get(v.data).push(v); }
+  return [...dias].map(([dia, vs]) => `<div class="vd-dia"><span>${nomeDiaVd(dia)}</span><span>${reaisV(vs.reduce((s, v) => s + v.comissao, 0))}</span></div>${vs.map(linhaVenda).join('')}`).join('');
+}
+function cabExtratoVd(d) {
+  const l = vendasFiltradas(d), filtrado = l.length !== ((d && d.vendas) || []).length;
+  return filtrado ? `${plural(l.length, 'venda', 'vendas')}, ${reaisV(l.reduce((s, v) => s + v.comissao, 0))}` : plural(l.length, 'venda', 'vendas');
+}
+/* filtros ligados viram etiquetas com ✕ ao lado do botão Filtros */
+function etiquetasVd() {
+  const f = S.vendas.f, t = [];
+  f.sit.forEach(s => t.push(['sit', s, SIT_VD.find(x => x[0] === s)[1]]));
+  if (f.tipo) t.push(['tipo', '', f.tipo === 'direta' ? 'Venda direta' : 'Venda indireta']);
+  f.cat.forEach(c => t.push(['cat', c, c]));
+  if (f.loja) t.push(['loja', '', f.loja]);
+  if (f.ordem !== 'data') t.push(['ordem', '', f.ordem === 'comissao' ? 'Maior comissão' : 'Maior valor']);
+  return t.map(([k, v, n]) => `<button class="vd-tag" data-a="vd-tira" data-n="${esc(k + ':' + v)}" aria-label="Tirar filtro ${esc(n)}">${esc(n)}${ico('x', 14)}</button>`).join('');
+}
+function gavetaVd() {
+  const d = S.vendas.dados, f = S.vendas.f, base = (d && d.vendas) || [];
+  const conta = (fn) => base.filter(fn).length;
+  const cats = [...new Set(base.map(v => v.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const lojas = [...new Set(base.map(v => v.loja).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const ck = (k, v, nome, n, on) => `<label class="vd-ck"><input type="checkbox" data-i="vd-${k}" data-n="${esc(v)}" ${on ? 'checked' : ''}><span>${esc(nome)}</span><em>${n}</em></label>`;
+  const op = (k, v, nome) => `<button class="chip" data-a="vd-${k}" data-n="${v}" aria-pressed="${f[k] === v}">${nome}</button>`;
+  return `<div class="veu vd-veu" data-a="vd-fecha-fora"><div class="pop vd-gaveta" role="dialog" aria-modal="true" aria-labelledby="vd-gt">
+    <div class="row"><h2 id="vd-gt">Filtros</h2><button class="btn sm" data-a="vd-limpa">Limpar</button></div>
+    <div class="vd-gcorpo">
+      <fieldset><legend>Situação</legend>${SIT_VD.map(([k, n]) => ck('sit', k, n, conta(v => sitVd(v.situacao) === k), f.sit.includes(k))).join('')}</fieldset>
+      <fieldset><legend>Tipo de venda</legend><div class="chips">${op('tipo', '', 'Todas')}${op('tipo', 'direta', 'Direta')}${op('tipo', 'indireta', 'Indireta')}</div>
+        <p class="hint">Direta: compraram o produto do link. Indireta: clicaram no link e compraram outra coisa.</p></fieldset>
+      ${cats.length ? `<fieldset><legend>Categoria</legend>${cats.map(c => ck('cat', c, c, conta(v => v.categoria === c), f.cat.includes(c))).join('')}</fieldset>` : ''}
+      ${lojas.length ? `<fieldset><legend>Loja</legend><select class="in" data-i="vd-loja" aria-label="Loja"><option value="">Todas as lojas</option>${lojas.map(l => `<option ${f.loja === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></fieldset>` : ''}
+      <fieldset><legend>Ordenar</legend><div class="chips">${op('ordem', 'data', 'Mais recentes')}${op('ordem', 'comissao', 'Maior comissão')}${op('ordem', 'valor', 'Maior valor')}</div></fieldset>
+    </div>
+    <button class="btn pri" data-a="vd-fecha">Ver ${plural(vendasFiltradas(d, true).length, 'venda', 'vendas')}</button>
+  </div></div>`;
+}
 function telaVendas() {
-  const v = S.vendas, d = v.dados;
+  const v = S.vendas, d = v.dados, nf = filtrosAtivosVd();
   const erro = v.erro === 'teste' ? 'Versão de teste: entre com a conta para ver as vendas.'
     : v.erro === 'sessao' || v.erro === 'sem-sessao' ? 'A conexão com o Mercado Livre venceu. Reconecte em Ajustes para ver as vendas.'
     : v.erro ? 'Não consegui buscar as vendas agora. Tente de novo em instantes.' : '';
+  const pers = v.per === 'pers' ? `<div class="vd-pers"><label><span>De</span><input class="in" type="date" data-i="vd-de" value="${v.de}" max="${diaISO(new Date())}"></label>
+      <label><span>Até</span><input class="in" type="date" data-i="vd-ate" value="${v.ate}" max="${diaISO(new Date())}"></label>
+      <button class="btn sm pri" data-a="vd-ver">Ver</button><p class="erro" id="vd-erro-datas" role="alert"></p></div>` : '';
+  const vazio = !d && !v.carregando && !erro && v.per === 'pers' && erroDatasVd(v.de, v.ate) ? '<p class="hint">Escolha as datas e toque em Ver.</p>' : '';
   return `<div class="stack vendas">
     <div class="row"><h1>Vendas</h1><button class="btn sm" data-a="vd-atualiza" ${v.carregando ? 'disabled' : ''} aria-label="Atualizar">${ico('trocar', 18)}<span class="so-web">${v.carregando ? 'Buscando…' : 'Atualizar'}</span></button></div>
-    <div class="chips vd-per" role="group" aria-label="Período">${PERIODOS_VD.map(([k, n]) => `<button class="chip" data-a="vd-per" data-n="${k}" aria-pressed="${v.per === k}">${n}</button>`).join('')}</div>
+    <div class="vd-topo"><div class="chips vd-per" role="group" aria-label="Período">${PERIODOS_VD.map(([k, n]) => `<button class="chip" data-a="vd-per" data-n="${k}" aria-pressed="${v.per === k}">${n}</button>`).join('')}</div>
+      <div class="vd-filtros"><button class="vd-fbtn" data-a="vd-abre" ${d ? '' : 'disabled'}>${ico('filtro', 16)}Filtros${nf ? ` <b>${nf}</b>` : ''}</button>${etiquetasVd()}</div></div>
+    ${pers}
     ${erro ? `<div class="card esp-alerta stack tight"><p class="chk warn">${ico('alerta', 18)}<span>${erro}</span></p>${/venceu/.test(erro) ? '<button class="btn sm" data-a="ir" data-n="ajustes">Ir para Ajustes</button>' : ''}</div>` : ''}
-    ${heroVendas(d)}
-    ${d ? `<div class="vd-cols"><section class="card stack tight"><h2>Por fila</h2>${porFilaVendas(d)}</section>
-      <section class="card stack tight"><h2>Mais vendidos</h2>${maisVendidos(d)}</section></div>` : v.carregando ? '<p class="hint">Buscando as vendas no Mercado Livre…</p>' : ''}
+    ${vazio}
+    ${d || v.carregando ? `<div class="vd-cols"><div class="stack">${heroVendas(d)}
+      ${d ? `<section class="card vd-extrato"><div class="row"><h2>Extrato</h2><span class="hint" id="vd-cab">${cabExtratoVd(d)}</span></div>
+        <input class="in vd-busca" type="search" data-i="vd-busca" value="${esc(v.f.busca)}" placeholder="Buscar produto ou loja" aria-label="Buscar produto ou loja">
+        <div id="vd-lista">${extratoVd(d)}</div></section>` : '<div class="card vd-carrega" aria-busy="true"><span></span><span></span><span></span></div>'}</div>
+      ${d ? `<div class="stack"><section class="card stack tight"><h2>Por fila</h2>${porFilaVendas(d)}</section>
+        <details class="card vd-bloco"><summary><h2>Mais vendidos</h2>${ico('abaixo', 18)}</summary><div id="vd-mais">${maisVendidos(vendasFiltradas(d))}</div></details>
+        <details class="card vd-bloco"><summary><h2>Por categoria</h2>${ico('abaixo', 18)}</summary><div id="vd-cat">${porCategoriaVd(vendasFiltradas(d))}</div></details></div>` : ''}</div>` : ''}
     <p class="hint">O Mercado Livre atualiza as vendas no dia seguinte e a comissão fica "em análise" até a entrega. ${d && d.em ? `Atualizado às ${hora(d.em)}.` : ''}</p>
-  </div>`;
+  </div>${v.gaveta && d ? gavetaVd() : ''}`;
 }
+/* busca: refaz só a lista, sem tirar o foco do campo */
+function refazListaVd() { const d = S.vendas.dados; if (!d) return; poe('#vd-lista', extratoVd(d)); poe('#vd-cab', cabExtratoVd(d)); poe('#vd-mais', maisVendidos(vendasFiltradas(d))); poe('#vd-cat', porCategoriaVd(vendasFiltradas(d))); }
+function recarregaVd() { S.vendas.dados = null; carregaVendas().then(() => { if (S.view === 'vendas') render(); }); render(); }
 
 /* ---------- Agenda (mensagens e enquetes que o robô manda no dia e hora marcados) — opção A, 6/12/2026 ----------
    Fica em achadinhos_ajustes 'agenda' = { rotinas: [...] }; o robô lê a cada 10 s (espelho/agenda.mjs) e conta em espelho_estado.agenda
@@ -3356,7 +3519,20 @@ function refazRotina() {
   render(); window.scrollTo(0, y); const m2 = $('.main'); if (m2) m2.scrollTop = t;
 }
 Object.assign(A, {
-  'vd-per'(n) { if (S.vendas.per === n) return; S.vendas.per = n; S.vendas.dados = null; carregaVendas().then(() => { if (S.view === 'vendas') render(); }); render(); },
+  'vd-per'(n) { const v = S.vendas; if (v.per === n) return; v.per = n;
+    if (n === 'pers' && !v.de) { [v.de, v.ate] = periodoVendas('7d'); }
+    recarregaVd(); },
+  'vd-ver'() { const v = S.vendas, de = ($('[data-i="vd-de"]') || {}).value || '', ate = ($('[data-i="vd-ate"]') || {}).value || '', e = erroDatasVd(de, ate);
+    if (e) return erro('#vd-erro-datas', e); v.de = de; v.ate = ate; recarregaVd(); },
+  'vd-abre'() { S.vendas.gaveta = true; render(); const g = $('.vd-gaveta'); if (g) g.querySelector('input,button').focus(); },
+  'vd-fecha'() { S.vendas.gaveta = false; render(); const b = $('.vd-fbtn'); if (b) b.focus(); },
+  'vd-fecha-fora'(n, e) { if (e.target.classList.contains('vd-veu')) A['vd-fecha'](); },
+  'vd-limpa'() { const b = S.vendas.f.busca; S.vendas.f = { ...FILTRO_VD(), busca: S.vendas.gaveta ? b : '' }; render(); },
+  'vd-tipo'(n) { S.vendas.f.tipo = n; render(); },
+  'vd-ordem'(n) { S.vendas.f.ordem = n; render(); },
+  'vd-tira'(n) { const f = S.vendas.f, [k, v] = n.split(/:(.*)/s);
+    if (k === 'sit' || k === 'cat') f[k] = f[k].filter(x => x !== v); else if (k === 'ordem') f.ordem = 'data'; else f[k] = '';
+    render(); const b = $('.vd-fbtn'); if (b) b.focus(); },
   'vd-atualiza'() { carregaVendas(true).then(() => { if (S.view === 'vendas') render(); }); render(); },
   'ag-nova'() { S.ag.edita = -1; S.ag.rasc = ROTINA_NOVA(); S.ag.erro = ''; S.ag.confirmaApagar = false; render(); topo(); },
   'ag-edita'(n) { S.ag.edita = +n; S.ag.rasc = JSON.parse(JSON.stringify({ ...ROTINA_NOVA(), ...S.ag.rotinas[+n] })); S.ag.erro = ''; S.ag.confirmaApagar = false; render(); topo(); },
@@ -3405,6 +3581,17 @@ document.addEventListener('input', e => {
   if (S.ag.erro) { S.ag.erro = ''; erro('#erro-ag', ''); }
 });
 
+/* Vendas: busca refaz só a lista; caixinhas e loja da gaveta refazem a tela (o número do botão Ver muda) */
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.i, f = S.vendas.f; if (!k || !k.startsWith('vd-')) return;
+  if (k === 'vd-busca') { f.busca = e.target.value; refazListaVd(); return; }
+  if (k === 'vd-sit' || k === 'vd-cat') { const c = k.slice(3), n = e.target.dataset.n; f[c] = f[c].filter(x => x !== n).concat(e.target.checked ? [n] : []); }
+  else if (k === 'vd-loja') f.loja = e.target.value;
+  else return;
+  const sel = `[data-i="${k}"]${e.target.dataset.n ? `[data-n="${CSS.escape(e.target.dataset.n)}"]` : ''}`;
+  render(); const de = $(sel); if (de) de.focus();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.vendas.gaveta && S.view === 'vendas') A['vd-fecha'](); });
 document.addEventListener('click', e => {
   const m = document.querySelector('.conta-menu[open]'); if (m && !m.contains(e.target)) m.open = false;
   const b = e.target.closest('[data-a]');
