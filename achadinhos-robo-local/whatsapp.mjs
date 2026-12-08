@@ -63,12 +63,15 @@ export function criaConexao(pasta, aoMudar = () => {}, opcoes = {}) {
       });
       sock.ev.on('creds.update', saveCreds);
       if (opcoes.aoMensagem || opcoes.aoParticular) sock.ev.on('messages.upsert', ({ messages, type }) => {
-        if (type !== 'notify') return;
+        /* 'append' = o que chegou enquanto o Mac estava sem internet (8/12/2026: a oferta das 17:07 da GC Makers se perdeu
+           assim); só de grupo e de até 24 h. O robô conta o tempo na fila a partir da hora da mensagem. */
+        if (type !== 'notify' && type !== 'append') return;
         for (const m of messages) {
           const jid = m.key?.remoteJid || '';
           if (m.key?.fromMe) continue;
           const texto = textoDaMensagem(m);
           if (!texto) continue;
+          if (type === 'append' && (!jid.endsWith('@g.us') || Date.now() - Number(m.messageTimestamp || 0) * 1000 > 864e5)) continue;
           if (jid.endsWith('@g.us')) opcoes.aoMensagem({ id: m.key.id, jid, texto, em: Number(m.messageTimestamp || 0) * 1000 || Date.now() });
           /* conversa particular (resposta do Junior ou da Thai a um pedido de aprovação); o jid pode vir como @lid, e o
              número de telefone em remoteJidAlt */

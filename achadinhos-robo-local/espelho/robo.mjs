@@ -179,7 +179,7 @@ async function recebe(m) {
 
 async function processa(fila, m, id) {
   const P = pagina(), agora = Date.now();
-  const item = { id, fila: fila.id || fila.nome, filaNome: fila.nome, origemNome: nomeDoGrupo(m.jid), chegou: agora, situacao: 'fila', original: m.texto };
+  const item = { id, fila: fila.id || fila.nome, filaNome: fila.nome, origemNome: nomeDoGrupo(m.jid), chegou: Math.min(agora, m.em || agora), situacao: 'fila', original: m.texto };  /* hora da mensagem: a que chegou atrasada (sem internet) vence pelo tempo real */
   const barra = motivo => { item.situacao = 'bloqueada'; item.motivo = motivo; registra(item); log(`[${fila.nome}] bloqueada: ${motivo}`); };
   let cls = classifica(P, m.texto);
   if (cls.tipo === 'ignorar') return;                        /* conversa do grupo, sem oferta: nem entra na linha do tempo */
