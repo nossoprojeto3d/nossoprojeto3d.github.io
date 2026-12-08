@@ -1071,8 +1071,8 @@ const ico = (n, s = 20) => `<svg aria-hidden="true" width="${s}" height="${s}" v
 /* siglas que ficam em maiúsculas quando o nome vem todo em caixa alta */
 const SIGLAS = /^(PLA|PETG|ABS|ASA|TPU|PEI|AMS|USB|LED|UV|RGB|CF|HF|SSD|HD|TV|PC|LCD|FDM|CNC|DIY)$/;
 const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}️‍]/gu;
-const NAO_CUPOM = /^(CUPOM|CUPONS|OFF|PIX|MIN|MAX|FRETE|GRATIS|MERCADO|LIVRE|PAGO|LINK|AQUI|USE|CODIGO)$/;
-const TEM_CUPOM = /\u{1F39F}|cupo[mn]/iu;
+const NAO_CUPOM = /^(CUPOM|CUPONS|OFF|PIX|MIN|MAX|FRETE|GRATIS|MERCADO|LIVRE|PAGO|LINK|AQUI|USE|CODIGO|FULL)$/; /* FULL: "CUPOM 15% OFF FULL" */
+const TEM_CUPOM = /\u{1F39F}|cupo[mn]|c[oó]digo\s*:\s*`/iu; /* "🔖 Código: `X` ou `Y`" */
 function capitaliza(t) {
   const l = t.replace(/[^A-Za-zÀ-ÿ]/g, '');
   if (l.length < 4 || l !== l.toUpperCase()) return t;
@@ -1137,14 +1137,16 @@ function ler(msg) {
     cupons.push(...cs);
     const r = [];
     const mesma = ini !== i ? '' : cs.reduce((t, c) => t.replace(c, ' '), l.replace(EMOJI, ' ').replace(/[*`]/g, ' ')).replace(/\b(use o cupom|use o c[oó]digo|use|cupom|cupons|c[oó]digo)\b\s*:?/gi, ' ').replace(lista ? /\b(ou|e)\b/gi : /$^/, ' ').replace(/\s+/g, ' ').replace(/^[\s:.,\-–—]+|[\s:.\-–—!]+$/g, '');
-    if (/%|R\$/.test(mesma)) r.push(mesma.replace(/\ba partir de\b/i, 'acima de').replace(/,\s*limitad[oa] a\s*(.*)$/i, ' (até $1)'));
+    if (/%|R\$/.test(mesma)) r.push(mesma.replace(/\ba partir de(?=\s*R\$)/i, 'acima de').replace(/,\s*limitad[oa] a\s*(.*)$/i, ' (até $1)'));
     for (let k = ini + 1; k < linhas.length && linhas[k] && !TEM_CUPOM.test(linhas[k]); k++) {
       const t = linhas[k].replace(EMOJI, '').trim();
       const mn = t.match(/MIN\s*:?\s*(\d+)/i);
       if (mn) { if (+mn[1] > 1) r.push(`a partir de ${mn[1]} un.`); continue; }
-      if (/%|R\$/.test(t)) r.push(t.replace(/[!.\s]+$/, '').replace(/\ba partir de\b/i, 'acima de').replace(/,\s*limitad[oa] a\s*(.*)$/i, ' (até $1)'));
+      if (/%|R\$/.test(t)) r.push(t.replace(/[!.\s]+$/, '').replace(/\ba partir de(?=\s*R\$)/i, 'acima de').replace(/,\s*limitad[oa] a\s*(.*)$/i, ' (até $1)'));
     }
-    if (r.length) for (const c of cs) regras[c] = r.join(', ');
+    /* sem negrito/itálico solto ("Leve *5 unidades*") nem parêntese em volta ("X: (10% OFF...)") */
+    const regra = r.map(t => t.replace(/[*_~`]/g, '').replace(/^\(([^()]*)\)/, '$1').trim()).filter(Boolean).join(', ');
+    if (regra) for (const c of cs) regras[c] = regra;
   });
   if (!cupons.length) {
     const cand = (semLink.match(/\b[A-Z][A-Z0-9]{5,19}\b/g) || []).filter(t => /\d/.test(t));
