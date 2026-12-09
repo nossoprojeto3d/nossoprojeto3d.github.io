@@ -98,9 +98,9 @@ test('worker: converter usa a etiqueta pedida (ou a da sessão) e recusa etiquet
   fetchFalso(); const { env } = ambiente();
   const url = 'https://www.mercadolivre.com.br/filamento/p/MLB24741975';
   assert.equal((await pede(env, '/api/converter', { url, etiqueta: 'achadosfila1' })).status, 200);
-  assert.equal(pedidos.at(-1).corpo.tag, 'achadosfila1');
+  assert.equal(pedidos.findLast(p => p.url.includes("createLink")).corpo.tag, 'achadosfila1');
   await pede(env, '/api/converter', { url });
-  assert.equal(pedidos.at(-1).corpo.tag, 'jrmartins');
+  assert.equal(pedidos.findLast(p => p.url.includes("createLink")).corpo.tag, 'jrmartins');
   const r = await pede(env, '/api/converter', { url, etiqueta: 'Fila 1!' });
   assert.equal(r.status, 400); assert.equal((await r.json()).erro, 'etiqueta-invalida');
 });

@@ -12,7 +12,7 @@
    POST /api/robo       { acao: status | qr | grupos | enviar | desconectar }: ponte para o robô do WhatsApp (src/robo.js)
    Só atende quem está logado no app e é membro (achadinhos_membros no Supabase), ou o robô do espelho com a chave dele (x-robo-chave). */
 import { criaRobo } from './robo.js';
-import { ehML, limpaProduto, produtoDireto, produtoDaVitrine, ehLista, sessaoDoCurl, juntaCookies, validadeDe, periodo, urlPainel, resumoVendas } from './ml.js';
+import { ehML, limpaProduto, produtoDireto, produtoDaVitrine, vitrineComProduto, ehLista, sessaoDoCurl, juntaCookies, validadeDe, periodo, urlPainel, resumoVendas } from './ml.js';
 
 const UA_CEL = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const UA_PC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36';
@@ -105,7 +105,14 @@ async function converter(req, env) {
     if (!prod) return json(req, { erro: 'sem-produto' }, 422);
   }
   try {
-    const m = await geraMeli(env, s, limpaProduto(prod.url), etiqueta || '');
+    /* confere a vitrine do link novo: vazia, pede outro; vazia de novo, não devolve link (o post abriria o perfil sem o item) */
+    let m = null;
+    for (let i = 0; i < 2 && !m; i++) {
+      const g = await geraMeli(env, s, limpaProduto(prod.url), etiqueta || '');
+      const v = await abre(g.curto).catch(() => null);
+      if (!v || vitrineComProduto(v.html)) m = g;
+    }
+    if (!m) throw falha('ml-recusou');
     const { url: _u, ...extra } = prod;
     return json(req, { ...extra, titulo: prod.titulo || m.titulo, preco: prod.preco ?? null, foto: prod.foto || '', curto: m.curto });
   } catch (e) {

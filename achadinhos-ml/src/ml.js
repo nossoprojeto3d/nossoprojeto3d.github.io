@@ -68,6 +68,9 @@ export function produtoDaVitrine(html) {
   };
 }
 
+/* a vitrine do nosso meli.la mostra um produto em destaque (às vezes o ML gera o link com a vitrine vazia) */
+export const vitrineComProduto = html => /"page_type":"affiliate-profile"[^}]*?"item_id":"MLB\d+"/.test(html);
+
 /* lista ou perfil sem produto (posts de cupom) */
 export const ehLista = urlFinal => /\/lists\//.test(new URL(urlFinal).pathname);
 

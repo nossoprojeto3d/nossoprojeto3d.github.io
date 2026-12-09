@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { limpaProduto, produtoDaVitrine, produtoDireto, ehML, ehLista, sessaoDoCurl, juntaCookies, validadeDe } from '../src/ml.js';
+import { limpaProduto, produtoDaVitrine, vitrineComProduto, produtoDireto, ehML, ehLista, sessaoDoCurl, juntaCookies, validadeDe } from '../src/ml.js';
 import worker from '../src/index.js';
 
 const fx = n => readFileSync(new URL(`./fixtures/${n}.html`, import.meta.url), 'utf8');
@@ -150,4 +150,10 @@ test('worker: sessão vencida, lista e link que não é do ML', async () => {
   assert.equal((await pede(env, '/api/sessao', { curl: CURL })).status, 422);
   assert.equal((await pede(env, '/api/converter', { url: 'https://meli.la/lista' })).status, 422);
   assert.equal((await pede(env, '/api/converter', { url: 'https://golpe.com/x' })).status, 400);
+});
+
+test('vitrine do nosso meli.la: com o produto em destaque ou vazia (9/12/2026, o ML gerou um link sem o item)', () => {
+  const f = n => readFileSync(new URL('./fixtures/' + n, import.meta.url), 'utf8');
+  assert.equal(vitrineComProduto(f('vitrine-com-item.txt')), true);
+  assert.equal(vitrineComProduto(f('vitrine-vazia.txt')), false);
 });
