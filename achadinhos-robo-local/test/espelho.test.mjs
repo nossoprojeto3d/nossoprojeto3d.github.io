@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import * as R from '../espelho/regras.mjs';
 import { carregaPagina } from '../espelho/pagina.mjs';
-import { classifica, montaOferta, montaCupom, viraCupom } from '../espelho/montagem.mjs';
+import { classifica, montaOferta, montaCupom, viraCupom, cupomSemCodigo } from '../espelho/montagem.mjs';
 import { comMarca } from '../espelho/marca.mjs';
 import sharp from 'sharp';
 
@@ -276,4 +276,52 @@ test('nome comprido do ML é cortado só no post; o título inteiro continua sen
   const r = montaOferta(P, `${longo}\n🔥 Por: R$ 89,90\n👉 https://meli.la/abc123`, { titulo: longo, curto: 'https://meli.la/x', preco: 89.9 }, null, false);
   assert.match(r.mensagens[0].texto, /\*Filamento PLA Laranja 1Kg Voolt3D High Speed Premium\*/);
   assert.equal(r.titulo, longo);
+});
+
+/* 12/12/2026: "Por R$ 69,93" com "Use o cupom: 30% do 12.12" saiu sem o cupom, e o anúncio estava R$ 99,90 */
+const MSG_1212 = 'DE CAIR O QUEIXO 😮🔥🔥\nFilamento Petg HF Preto 1kg Impressão Fabricação Nacional Voolt3D\n\nDe: ~R$ 135,00~ ❌\n*💸 Por: R$ 69,93 🔥* \n➡️ COMPRE: https://meli.la/22Gr3oe\nAcaba rapido!! aproveite enquanto tem!\n\n`🎟️ Use o cupom: 30% do 12.12`\n🎟️ Ative por aqui: https://melhorimpressora3d.com.br/go/ativarcupom/ 🛒\n\n#Anuncio';
+
+test('cupom sem código: lê o que a mensagem diz e ignora conversa', () => {
+  assert.equal(cupomSemCodigo(MSG_1212), '30% do 12.12');
+  assert.equal(cupomSemCodigo('🎟️ Cupom *30% OFF Múltiplas Categorias* do Mercado Livre, aplicado automaticamente (mín. R$ 69)'), '30% OFF Múltiplas Categorias');
+  assert.equal(cupomSemCodigo('*🚨 CUPOM DE R$ 150 OFF NO MERCADO LIVRE! 🎟️🔥*'), 'R$ 150 OFF');
+  assert.equal(cupomSemCodigo('*PLA SILK VERDE COM CUPOM 💚✨*'), '');
+  assert.equal(cupomSemCodigo('🏷️ Ative o cupom da loja no anúncio antes de comprar'), '');
+  assert.equal(cupomSemCodigo('Corre! O cupom ou o preço promocional podem acabar a qualquer momento!'), null);
+  assert.equal(cupomSemCodigo('🛍️ Vai comprar? Me manda o link antes, eu procuro cupom ou preço menor:'), null);
+  assert.equal(cupomSemCodigo('Leve o seu🔥\n``\n🎟️ Ative por aqui: https://x.com/go/ativarcupom/'), null);
+});
+
+test('oferta com cupom sem código leva o cupom e o nosso "ative aqui" no post', () => {
+  const conv = { titulo: 'Filamento Petg HF Preto 1kg Impressão Fabricação Nacional Voolt3D', preco: 99.9, curto: 'https://meli.la/1v2eHkm' };
+  const post = montaOferta(P, MSG_1212, conv, '', false, 'https://meli.la/ATIVA');
+  const texto = post.mensagens[0].texto;
+  assert.match(texto, /Esse preço é com o cupom \*30% do 12\.12\*/);
+  assert.match(texto, /Ative o cupom aqui: https:\/\/meli\.la\/ATIVA/);
+  assert.doesNotMatch(texto, /melhorimpressora3d/);              /* nunca o link do outro grupo */
+  assert.equal(post.temCupom, true);
+  assert.equal(R.confereAnuncio({ preco: post.preco, temCupom: post.temCupom }, null, 99.9).ok, true);
+});
+
+test('preço do post x anúncio do ML', () => {
+  /* sem cupom e 30% abaixo: barra */
+  assert.deepEqual(R.confereAnuncio({ preco: 'R$ 69,93', temCupom: false }, null, 99.9),
+    { ok: false, motivo: 'o post diz R$ 69,93 sem cupom, mas o anúncio está R$ 99,90' });
+  /* diferença pequena passa; Pix aceita até 20% */
+  assert.equal(R.confereAnuncio({ preco: 'R$ 89,90', temCupom: false }, null, 99.9).ok, true);
+  assert.equal(R.confereAnuncio({ preco: 'R$ 81,00', temCupom: false, pix: true }, null, 99.9).ok, true);
+  /* a promoção acabou na fila: anúncio subiu mais de 5% */
+  assert.deepEqual(R.confereAnuncio({ preco: 'R$ 69,93', temCupom: true }, 69.93, 99.9),
+    { ok: false, motivo: 'o anúncio subiu de R$ 69,93 para R$ 99,90' });
+  assert.equal(R.confereAnuncio({ preco: 'R$ 69,93', temCupom: true }, 99.9, 99.9).ok, true);
+  /* sem preço do ML não dá para conferir */
+  assert.equal(R.confereAnuncio({ preco: 'R$ 10,00', temCupom: false }, 50, null).ok, true);
+});
+
+test('oferta encerrada depois de enviada', () => {
+  assert.equal(R.subiuDepois(69.9, 99.9), true);
+  assert.equal(R.subiuDepois(99.9, 102), false);
+  assert.equal(R.subiuDepois(99.9, null), false);
+  assert.equal(R.textoOfertaAcabou('PETG HF Preto', 'R$ 69,93', '01:36', 99.9),
+    '⚠️ *Oferta encerrada*\nPETG HF Preto\n\nO preço de R$ 69,93 que postamos às 01:36 acabou: agora o anúncio está R$ 99,90.\nSe ainda não comprou, confira o valor antes de fechar o pedido 🙏');
 });

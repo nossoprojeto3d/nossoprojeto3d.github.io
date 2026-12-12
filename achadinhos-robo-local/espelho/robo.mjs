@@ -214,8 +214,9 @@ async function processa(fila, m, id) {
   }
 
   const nomeDaMensagem = item.titulo;
-  const post = montaOferta(P, m.texto, conv, modelos.oferta, fila.comImagem !== false);
-  Object.assign(item, { titulo: post.titulo, preco: post.preco, mensagens: post.mensagens, chave: R.chaveDoProduto(post.titulo) });
+  const post = montaOferta(P, m.texto, conv, modelos.oferta, fila.comImagem !== false, conf.linkCupons || P.LINK_FIXO_PADRAO);
+  Object.assign(item, { titulo: post.titulo, preco: post.preco, mensagens: post.mensagens, chave: R.chaveDoProduto(post.titulo),
+    link: conv.curto, mlPreco: typeof conv.preco === 'number' ? conv.preco : null, temCupom: post.temCupom, pix: /\bpix\b/i.test(m.texto) });
   /* link que cai em outro produto no ML: nem aprovação resolve (o link está errado), então barra */
   const bate = R.produtoBate(m.texto, nomeDaMensagem, conv && conv.titulo);
   if (!bate.ok) return barra(bate.motivo);
@@ -230,6 +231,9 @@ async function processa(fila, m, id) {
     item.motivo = susp.motivo;
     return pedeAprovacao(fila, item);
   }
+  /* preço abaixo do anúncio sem falar de cupom: quem abrir o link vai ver outro preço */
+  const anun = R.confereAnuncio(item, null, item.mlPreco);
+  if (!anun.ok) return barra(anun.motivo);
   const rep = R.decideRepetido(E.enviados, E.fila, item.chave, item.preco, agora);
   if (rep.acao === 'barra') return barra(rep.motivo);
   if (rep.acao === 'troca') {
@@ -316,7 +320,7 @@ async function respostaAprovacao(m) {
   const rep = R.decideRepetido(E.enviados, E.fila, it.chave, it.preco, Date.now());
   if (rep.acao === 'barra') { Object.assign(it, { situacao: 'descartada', motivo: rep.motivo }); registra(it); guarda(); return responde(`A nº ${it.cod} não vai sair: ${rep.motivo}.`); }
   if (rep.acao === 'troca') { Object.assign(rep.alvo, { situacao: 'descartada', motivo: `aprovada no WhatsApp mais barata (${it.preco})` }); registra(rep.alvo); E.fila = E.fila.filter(x => x !== rep.alvo); }
-  Object.assign(it, { situacao: 'fila', chegou: Date.now(), motivo: r.preco ? `aprovada no WhatsApp com o preço ${it.preco}` : 'aprovada no WhatsApp' });
+  Object.assign(it, { situacao: 'fila', chegou: Date.now(), aprovado: true, motivo: r.preco ? `aprovada no WhatsApp com o preço ${it.preco}` : 'aprovada no WhatsApp' });
   delete it.avisado;
   E.fila.push(it); previsao(f); registra(it); guarda();
   log(`nº ${it.cod} aprovada no WhatsApp: ${it.titulo} (${it.preco})`);
@@ -344,7 +348,25 @@ async function imagem(url) {
   /* foto do produto: com a faixa "Nosso Projeto 3D" em cima; se a faixa falhar, vai a foto pura */
   try { return await comMarca(bruta); } catch (e) { log('faixa da foto falhou:', e.message); return sharp(bruta).jpeg({ quality: 88 }).toBuffer(); }
 }
+/* preço de agora do produto do nosso meli.la (null quando o ML não respondeu: aí não dá para conferir) */
+async function precoAgora(link) {
+  if (!link) return null;
+  try { const r = await worker('/api/preco', { url: link }); return typeof r.preco === 'number' ? r.preco : null; }
+  catch (e) { log('não conferi o preço agora:', e.message); return null; }
+}
+
 async function envia(fila, item) {
+  /* 12/12/2026: confere o anúncio logo antes de postar; a promoção pode ter acabado enquanto esperava na fila.
+     Não passou: não sai e fica na linha do tempo com o motivo (sem aviso no particular, pedido do Junior). */
+  let mlAgora = null;
+  if (item.tipo === 'oferta' && item.link && !item.aprovado) {
+    mlAgora = await precoAgora(item.link);
+    const c = R.confereAnuncio(item, item.mlPreco, mlAgora);
+    if (!c.ok) {
+      Object.assign(item, { situacao: 'descartada', motivo: 'não saiu: ' + c.motivo }); registra(item); guarda();
+      return log(`[${fila.nome}] descartada na hora de sair: ${c.motivo} (${item.titulo})`);
+    }
+  }
   const agora = Date.now();
   E.ultimo[fila.id || fila.nome] = item.tipo === 'cupom' ? (E.ultimo[fila.id || fila.nome] || 0) : agora;
   E.enviados = E.enviados.filter(x => agora - x.em < 24 * 3600e3).concat({ chave: item.chave, em: agora, preco: R.numeroDoPreco(item.preco) || null });
@@ -377,8 +399,43 @@ async function envia(fila, item) {
   item.motivo = !destinos.length ? 'a fila não tem grupo de destino' : falhas.join('; ') || null;
   /* cupons da última lista que saiu: a Agenda usa no campo {cupons} */
   if (item.tipo === 'cupom' && item.situacao === 'enviada' && item.codigos && item.codigos.length) E.cupons = { codigos: item.codigos, em: Date.now() };
+  /* oferta enviada: o robô confere o preço por 3 h e avisa no grupo se a oferta acabar (conferirEnviadas) */
+  const mlEnvio = mlAgora || item.mlPreco;
+  if (item.tipo === 'oferta' && item.situacao === 'enviada' && item.link && mlEnvio)
+    E.conferir = (E.conferir || []).concat({ id: item.id, fila: item.fila, titulo: item.titulo, preco: item.preco, link: item.link, ml: mlEnvio, em: Date.now() });
   registra(item); guarda();
   log(`[${fila.nome}] ${item.situacao}: ${item.titulo}${item.motivo ? ' (' + item.motivo + ')' : ''}`);
+}
+
+/* ---------- oferta que acabou depois de enviada (12/12/2026) ----------
+   A cada 30 min confere as ofertas enviadas nas últimas 3 h. Se o anúncio subiu mais de 5% desde o envio, manda no(s)
+   grupo(s) de destino da fila um aviso de que a oferta acabou (pedido do Junior: no grupo, não no particular).
+   Um aviso por oferta, 10 a 20 s entre grupos. Cupom que acabou não aparece no preço do anúncio: esse não dá para ver. */
+const CONFERE_HORAS = 3, CONFERE_MIN = 30;
+let conferindo = false;
+async function conferirEnviadas() {
+  if (conferindo || conf.modo !== 'ligado' || conexao.estado() !== 'conectado') return;
+  const agora = Date.now();
+  if (agora - (E.conferidoEm || 0) < CONFERE_MIN * 60e3) return;
+  conferindo = true; E.conferidoEm = agora;
+  try {
+    E.conferir = (E.conferir || []).filter(x => agora - x.em < CONFERE_HORAS * 3600e3);
+    for (const x of E.conferir.slice()) {
+      const novo = await precoAgora(x.link);
+      if (!R.subiuDepois(x.ml, novo)) continue;
+      E.conferir = E.conferir.filter(y => y !== x); guarda();      /* tira antes: se cair no meio, não repete */
+      const f = filas().find(y => (y.id || y.nome) === x.fila);
+      const destinos = ((f && f.destinos) || []).filter(j => /@g\.us$/.test(j));
+      const texto = R.textoOfertaAcabou(pagina().nomeCurto(x.titulo), x.preco, hora(x.em), novo);
+      for (const [i, jid] of destinos.entries()) {
+        if (i) await espera(10000 + Math.random() * 10000);
+        try { await conexao.enviaTexto(jid, texto); }
+        catch (e) { log(`aviso de oferta encerrada não saiu em ${nomeDoGrupo(jid)}:`, e.message); }
+      }
+      log(`oferta encerrada avisada no grupo: ${x.titulo} (${x.preco} → R$ ${novo})`);
+      await espera(5000);
+    }
+  } finally { conferindo = false; guarda(); }
 }
 
 /* ---------- Agenda: mensagens e enquetes no dia e hora marcados (achadinhos_ajustes 'agenda') ---------- */
@@ -547,6 +604,7 @@ async function laco() {
   try { await leConfig(); await atendePedido(); } catch (e) { log('não li a configuração:', e.message); }
   await tique().catch(e => log('erro na fila:', e.message));
   atendeAgenda().catch(e => log('erro na agenda:', e.message));
+  conferirEnviadas().catch(e => log('erro ao conferir enviadas:', e.message));
   await publicar(false);
 }
 

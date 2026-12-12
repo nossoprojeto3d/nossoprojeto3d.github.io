@@ -101,6 +101,26 @@ export function precoSuspeito(preco, conv = {}) {
   return { ok: true };
 }
 
+/* preço do post x preço do anúncio no ML agora (12/12/2026: "Por R$ 69,93" saiu sem o cupom de 30% do 12.12 e o
+   anúncio estava R$ 99,90). Barra quando:
+   - o anúncio subiu mais de 5% desde que a oferta chegou (a promoção acabou enquanto esperava na fila);
+   - o post não fala de cupom e o preço está mais de 15% abaixo do anúncio (20% quando a mensagem fala em Pix).
+   Sem preço de um dos lados, não dá para conferir e passa. */
+export function confereAnuncio({ preco, temCupom, pix }, mlAntes, mlAgora) {
+  const p = numeroDoPreco(preco), ml = typeof mlAgora === 'number' && mlAgora > 0 ? mlAgora : null;
+  if (!p || !ml) return { ok: true };
+  if (mlAntes > 0 && ml > mlAntes * 1.05) return { ok: false, motivo: `o anúncio subiu de ${reais(mlAntes)} para ${reais(ml)}` };
+  if (!temCupom && p < ml * (pix ? 0.8 : 0.85)) return { ok: false, motivo: `o post diz ${reais(p)} sem cupom, mas o anúncio está ${reais(ml)}` };
+  return { ok: true };
+}
+
+/* depois de enviada: o anúncio subiu mais de 5% em relação ao preço da hora do envio? (aí avisa no grupo) */
+export const subiuDepois = (mlEnvio, mlAgora) => mlEnvio > 0 && typeof mlAgora === 'number' && mlAgora > mlEnvio * 1.05;
+
+/* aviso no grupo quando a oferta acaba depois de enviada */
+export const textoOfertaAcabou = (titulo, preco, hora, novo) =>
+  `⚠️ *Oferta encerrada*\n${titulo}\n\nO preço de ${preco} que postamos às ${hora} acabou: agora o anúncio está ${reais(novo)}.\nSe ainda não comprou, confira o valor antes de fechar o pedido 🙏`;
+
 /* o link leva ao produto da mensagem? (8/12/2026: o grupo de origem mandou "Impressora Creality Sparkx i7" e "Kit 24 velas LED"
    com links que no ML caíam num filamento; saiu o nome do filamento com o preço da impressora.)
    Palavras marcantes = sem as genéricas (filamento, 3d, 1kg, cores...). Errado quando nenhuma palavra marcante do anúncio

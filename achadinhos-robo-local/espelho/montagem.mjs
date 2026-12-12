@@ -52,13 +52,38 @@ export function comCodigos(texto, codigos) {
   return faltam.length ? texto.replace(/\s+$/, '') + '\n\n🎟️ Cupom: ' + faltam.join(' ou ') : texto;
 }
 
+/* cupom sem código (12/12/2026: "Use o cupom: 30% do 12.12" saiu só com o preço de R$ 69,93, e quem abriu o link viu
+   R$ 99,90). Devolve o que a mensagem diz do cupom ("30% do 12.12", "R$ 20 OFF"), '' quando só fala em cupom
+   ("ative o cupom no anúncio") ou null quando não fala. Só vale para oferta sem código: com código, o código já vai no post. */
+export function cupomSemCodigo(msg) {
+  let fala = false;
+  for (const linha of String(msg || '').split('\n')) {
+    const l = linha.replace(/https?:\/\/\S+/gi, '').replace(/[`*_~>]/g, '').replace(/[\p{Extended_Pictographic}️​-‍]/gu, '').replace(/\s+/g, ' ').trim();
+    if (!/\bcupo(?:m|ns)\b/i.test(l) || /\?|n[aã]o conseguiu|procuro|me manda|fala comigo|podem acabar/i.test(l)) continue;
+    /* "Use o cupom: 30% do 12.12", "Cupom *30% OFF Múltiplas Categorias* do ML, aplicado…", "CUPOM DE R$ 150 OFF" */
+    const depois = ((l.match(/\bcupo(?:m|ns)\b(?:\s+de\s+desconto)?\s*[:\-–]?\s*(?:de\s+)?(.*)$/i) || [])[1] || '').split(/[,(]/)[0].replace(/[.!]+$/, '').trim();
+    if (/^(?:\d{1,2}\s*%|R\$\s*\d)/i.test(depois) && depois.length <= 50) return depois.replace(/\s+(?:no|do) mercado livre$/i, '');
+    /* fala que o preço depende de cupom, sem dizer qual: "PLA SILK COM CUPOM", "Ative o cupom no anúncio", "Preço com o cupom resgatado" */
+    if (/\bcom (?:o )?cupom\b|\bcupom (?:aplicado|resgatado)|\b(?:ative|ativar|resgate|resgatar|aplique|use)\b.*\bcupo(?:m|ns)\b|s[oó] (?:vale )?com cupom|confira o cupom no carrinho|j[aá] ativo para quem resgatou/i.test(l)) fala = true;
+  }
+  return fala ? '' : null;
+}
+
+/* a frase do cupom sem código, no fim do post, com o nosso "ative aqui" */
+export function comCupomSemCodigo(texto, cupom, linkCupons) {
+  if (cupom === null) return texto;
+  const frase = cupom ? `🎟️ Esse preço é com o cupom *${cupom}*` : '🎟️ Esse preço é com cupom';
+  return texto.replace(/\s+$/, '') + '\n\n' + frase + (linkCupons ? `\n👉 Ative o cupom aqui: ${linkCupons}` : ' (ative no anúncio)');
+}
+
 /* { titulo, preco, codigos, mensagens: [{ tipo: 'imagem', url, texto } | { tipo: 'texto', texto }] } (uma mensagem só) */
-export function montaOferta(P, msg, conv, modelo, comImagem = true) {
+export function montaOferta(P, msg, conv, modelo, comImagem = true, linkCupons = '') {
   const d = P.ler(msg), v = camposDaOferta(P, msg, conv), codigos = codigosDaOferta(P, d, (conv.titulo || '') + ' ' + (d.produto || ''));
-  const texto = comCodigos(P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v), codigos);
+  const cupom = codigos.length ? null : cupomSemCodigo(msg);
+  const texto = comCupomSemCodigo(comCodigos(P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v), codigos), cupom, linkCupons);
   const post = comImagem && conv.foto ? { tipo: 'imagem', url: conv.foto, texto } : { tipo: 'texto', texto };
   /* titulo inteiro (não o cortado do post): é a chave de produto repetido, e cores diferentes ficam no fim do nome */
-  return { titulo: (conv.titulo ? P.nomeML(conv.titulo) : d.produto || '').trim(), preco: v.preco, codigos, mensagens: [post] };
+  return { titulo: (conv.titulo ? P.nomeML(conv.titulo) : d.produto || '').trim(), preco: v.preco, codigos, temCupom: codigos.length > 0 || cupom !== null, mensagens: [post] };
 }
 
 export function montaCupom(P, msg, modelo, linkCupons, imagemUrl) {

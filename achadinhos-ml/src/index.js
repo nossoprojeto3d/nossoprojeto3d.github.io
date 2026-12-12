@@ -120,6 +120,18 @@ async function converter(req, env) {
   }
 }
 
+/* preço de agora do produto de um meli.la nosso (12/12/2026: o robô confere antes de postar e depois, para avisar
+   no grupo quando a oferta acaba). Só lê a vitrine pública: não usa a sessão nem gera link. */
+async function precoAgora(req) {
+  const { url } = await req.json().catch(() => ({}));
+  if (!/^https:\/\/meli\.la\/\w+$/.test(url || '')) return json(req, { erro: 'nao-ml' }, 400);
+  let p;
+  try { p = await abre(url); } catch (e) { return json(req, { erro: 'ml-fora' }, 502); }
+  const prod = produtoDaVitrine(p.html);
+  if (!prod) return json(req, { erro: 'sem-produto' }, 422);
+  return json(req, { titulo: prod.titulo, preco: prod.preco, antes: prod.antes });
+}
+
 /* etiqueta do ML: só letras minúsculas e números (regra do Administrador de etiquetas) */
 const ETIQUETA = /^[a-z0-9]{2,30}$/;
 
@@ -188,6 +200,7 @@ export default {
     if (p === '/api/sessao' && req.method === 'POST') return salvaSessao(req, env);
     if (p === '/api/converter' && req.method === 'POST') return converter(req, env);
     if (p === '/api/vendas' && req.method === 'GET') return vendas(req, env);
+    if (p === '/api/preco' && req.method === 'POST') return precoAgora(req);
     if (p === '/api/robo' && req.method === 'POST') {
       const r = await criaRobo(env)(await req.json().catch(() => ({})));
       return json(req, r.dados, r.status);
