@@ -214,7 +214,7 @@ async function processa(fila, m, id) {
   }
 
   const nomeDaMensagem = item.titulo;
-  const post = montaOferta(P, m.texto, conv, modelos.oferta, fila.comImagem !== false, conf.linkCupons || P.LINK_FIXO_PADRAO);
+  const post = montaOferta(P, m.texto, conv, modelos.oferta, fila.comImagem !== false);
   Object.assign(item, { titulo: post.titulo, preco: post.preco, mensagens: post.mensagens, chave: R.chaveDoProduto(post.titulo),
     link: conv.curto, mlPreco: typeof conv.preco === 'number' ? conv.preco : null, temCupom: post.temCupom, pix: /\bpix\b/i.test(m.texto) });
   /* link que cai em outro produto no ML: nem aprovação resolve (o link está errado), então barra */

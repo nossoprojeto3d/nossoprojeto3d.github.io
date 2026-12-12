@@ -292,12 +292,12 @@ test('cupom sem código: lê o que a mensagem diz e ignora conversa', () => {
   assert.equal(cupomSemCodigo('Leve o seu🔥\n``\n🎟️ Ative por aqui: https://x.com/go/ativarcupom/'), null);
 });
 
-test('oferta com cupom sem código leva o cupom e o nosso "ative aqui" no post', () => {
+test('oferta com cupom sem código leva o cupom e onde pegar no app', () => {
   const conv = { titulo: 'Filamento Petg HF Preto 1kg Impressão Fabricação Nacional Voolt3D', preco: 99.9, curto: 'https://meli.la/1v2eHkm' };
-  const post = montaOferta(P, MSG_1212, conv, '', false, 'https://meli.la/ATIVA');
+  const post = montaOferta(P, MSG_1212, conv, '', false);
   const texto = post.mensagens[0].texto;
   assert.match(texto, /Esse preço é com o cupom \*30% do 12\.12\*/);
-  assert.match(texto, /Ative o cupom aqui: https:\/\/meli\.la\/ATIVA/);
+  assert.match(texto, /Pegue o cupom no app do Mercado Livre \(menu › Cupons\)/);
   assert.doesNotMatch(texto, /melhorimpressora3d/);              /* nunca o link do outro grupo */
   assert.equal(post.temCupom, true);
   assert.equal(R.confereAnuncio({ preco: post.preco, temCupom: post.temCupom }, null, 99.9).ok, true);

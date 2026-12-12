@@ -69,18 +69,20 @@ export function cupomSemCodigo(msg) {
   return fala ? '' : null;
 }
 
-/* a frase do cupom sem código, no fim do post, com o nosso "ative aqui" */
-export function comCupomSemCodigo(texto, cupom, linkCupons) {
+/* a frase do cupom sem código, no fim do post. Sem link: o "ative aqui" dos Ajustes (meli.la/17SDCZ2) é uma lista de
+   produtos da nossa vitrine, não a página de cupons (12/12/2026, o Junior abriu e não tinha cupom); a página de cupons do
+   ML só abre logado, então o post diz onde achar no app. */
+export function comCupomSemCodigo(texto, cupom) {
   if (cupom === null) return texto;
   const frase = cupom ? `🎟️ Esse preço é com o cupom *${cupom}*` : '🎟️ Esse preço é com cupom';
-  return texto.replace(/\s+$/, '') + '\n\n' + frase + (linkCupons ? `\n👉 Ative o cupom aqui: ${linkCupons}` : ' (ative no anúncio)');
+  return texto.replace(/\s+$/, '') + '\n\n' + frase + '\n👉 Pegue o cupom no app do Mercado Livre (menu › Cupons) antes de comprar';
 }
 
 /* { titulo, preco, codigos, mensagens: [{ tipo: 'imagem', url, texto } | { tipo: 'texto', texto }] } (uma mensagem só) */
-export function montaOferta(P, msg, conv, modelo, comImagem = true, linkCupons = '') {
+export function montaOferta(P, msg, conv, modelo, comImagem = true) {
   const d = P.ler(msg), v = camposDaOferta(P, msg, conv), codigos = codigosDaOferta(P, d, (conv.titulo || '') + ' ' + (d.produto || ''));
   const cupom = codigos.length ? null : cupomSemCodigo(msg);
-  const texto = comCupomSemCodigo(comCodigos(P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v), codigos), cupom, linkCupons);
+  const texto = comCupomSemCodigo(comCodigos(P.aplicaModelo(modelo || P.MODELO_PADRAO.oferta, v), codigos), cupom);
   const post = comImagem && conv.foto ? { tipo: 'imagem', url: conv.foto, texto } : { tipo: 'texto', texto };
   /* titulo inteiro (não o cortado do post): é a chave de produto repetido, e cores diferentes ficam no fim do nome */
   return { titulo: (conv.titulo ? P.nomeML(conv.titulo) : d.produto || '').trim(), preco: v.preco, codigos, temCupom: codigos.length > 0 || cupom !== null, mensagens: [post] };
