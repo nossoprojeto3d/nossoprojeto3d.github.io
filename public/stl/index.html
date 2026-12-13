@@ -93,7 +93,7 @@ img{display:block;max-width:100%}
 @media (min-width:901px){.compartilha{width:auto;padding:0 14px}.compartilha span{display:inline}}
 .regra{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:14px 0 30px;font-size:13px;line-height:1.45;color:var(--m);border-color:color-mix(in srgb,var(--alerta) 45%,var(--h));background:color-mix(in srgb,var(--alerta) 8%,var(--s1))}
 .regra svg{flex:none;color:var(--alerta);margin-top:1px}.regra b{color:var(--ink);font-weight:600}.regra .link{display:inline;min-height:0;font-size:13px}
-.meus{display:flex;flex-direction:column;min-height:calc(100dvh - 56px - var(--abas) - env(safe-area-inset-top))}.meus .sair{margin-top:auto;padding-top:24px;text-align:center;margin-bottom:30px}
+.meus{display:flex;flex-direction:column;min-height:calc(100dvh - 58px - var(--abas) - env(safe-area-inset-top))}.meus .sair{margin-top:auto;padding-top:24px;text-align:center;margin-bottom:30px}
 .manut{max-width:440px;margin:0 auto;padding:72px 0 40px;text-align:center}.manut .link{display:inline;min-height:0}
 .vazio{padding:40px 0;text-align:center;color:var(--sub)}
 .exclusivo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin:8px 0 28px}
@@ -161,7 +161,9 @@ img{display:block;max-width:100%}
   .wrap{padding:0 40px}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;padding:32px 0 8px}
   .destaque{margin-top:0;box-shadow:0 30px 80px var(--sombra)}
-  .destaque .foto{aspect-ratio:16/9;background-size:contain;background-color:#ede6e0} /* fotos são quadradas com fundo bege (prompt da IA): mostra inteira */
+  .destaque .foto{aspect-ratio:16/9;position:relative;overflow:hidden;background-image:none!important} /* foto quadrada inteira; as laterais são a mesma foto desfocada */
+  .destaque .foto:before,.destaque .foto:after{content:'';position:absolute;background:var(--capa) center/contain no-repeat}
+  .destaque .foto:before{inset:-40px;background-size:cover;filter:blur(28px)}.destaque .foto:after{inset:0}
   .hero h1{font-size:56px}
   body.logado #entrar-topo{display:none}
   .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -267,7 +269,7 @@ async function telaLoja(soGratis) {
     <div><span class="pill"><i class="bola" style="width:6px;height:6px;background:var(--a2)"></i>${novo ? 'Novo: ' + esc(novo.nome) : 'Loja de arquivos 3D'}</span>
       <h1 class="D g">Arquivos 3D prontos para imprimir</h1>
       <p class="sub">Arquivos 3MF com as cores pintadas e o perfil que usamos.</p></div>
-    ${novo ? `<a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
+    ${novo ? `<a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}');--capa:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
       <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a>` : ''}
   </section>`}
   ${lista.length ? `<div class="grade">${(novo ? lista.slice(1) : lista).map(cartao).join('')}</div>` : '<p class="vazio">Em breve, os primeiros modelos. 👀</p>'}
