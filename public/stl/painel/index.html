@@ -66,6 +66,8 @@ textarea.campo{min-height:96px;resize:vertical}
 .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .fotos{display:flex;gap:8px;flex-wrap:wrap}
+.estrela{width:44px;height:44px;display:grid;place-items:center;border-radius:8px;color:var(--h2);flex:none}.estrela svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}.estrela:hover{color:var(--sub)}
+.estrela[aria-pressed=true]{color:#f5c518}.estrela[aria-pressed=true] svg{fill:currentColor}
 .ajuda-ia{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:10px;padding:12px;border:1px dashed var(--h2);border-radius:10px}.ajuda-ia>span{display:grid;gap:4px;font-size:14px}.ajuda-ia b{font-weight:500}.ajuda-ia .bt2{flex:none}
 @media (max-width:600px){.ajuda-ia{flex-direction:column;align-items:stretch}}
 .fotos .f{width:84px;height:84px;border-radius:8px;background:var(--s2) center/cover;position:relative;border:1px solid var(--h)}
@@ -198,6 +200,7 @@ const anel = (pct, cor) => `<svg viewBox="0 0 36 36" aria-hidden="true"><circle 
 function linhaModelo(m) {
   const preco = m.preco ? `${reais(m.preco)}${m.preco_comercial ? ` <span class="sub">· comercial ${reais(m.preco_comercial)}</span>` : ''}` : '<span style="color:var(--ok)">Grátis</span>';
   return `<div class="linha"><button class="abre" data-id="${esc(m.id)}"><span class="ft" style="background-image:url('${esc(m.fotos[0] || '')}')"></span><span class="t"><b>${esc(m.nome)}</b><span class="lab">${preco}</span><br><span class="lab">${m.vendas} ${m.preco ? 'venda(s)' : 'pego(s)'}</span></span></button>
+    <button class="estrela" aria-pressed="${m.ordem < 0}" aria-label="Destaque da loja: ${esc(m.nome)}" title="Destaque: aparece grande no topo da loja" data-dest="${esc(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
     <button class="sw" role="switch" aria-checked="${!!m.publicado}" aria-label="${esc(m.nome)} no ar" data-ar="${esc(m.id)}"></button></div>`;
 }
 function marcaAba() { document.querySelectorAll('[data-ir]').forEach((b) => b.setAttribute('aria-current', b.dataset.ir === aba ? 'page' : 'false')); }
@@ -258,9 +261,17 @@ async function telaModelos() {
   tela.innerHTML = `<h2 style="margin-top:16px"><span>Modelos <span class="lab">${no} no ar · ${D.modelos.length - no} fora</span></span><button class="bt so-pc" data-novo>+ Novo modelo</button></h2>
     <div class="card lista">${D.modelos.map(linhaModelo).join('') || '<p class="sub" style="padding:16px">Nenhum modelo ainda. Toque em + Novo modelo.</p>'}</div>
     <p class="msg erro" id="msg-ar" style="margin-top:8px"></p>
+    <p class="lab" style="margin:4px 0 90px">Na loja, os modelos aparecem do mais novo para o mais antigo. A estrela escolhe o destaque, que aparece grande no topo.</p>
     <button class="bt fab" data-novo>+ Novo modelo</button>`;
   tela.querySelectorAll('[data-novo]').forEach((b) => b.onclick = () => editar({ fotos: [], cores: [], ficha: {}, publicado: 0 }));
   tela.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => editar(D.modelos.find((m) => m.id === b.dataset.id)));
+  tela.querySelectorAll('[data-dest]').forEach((b) => b.onclick = async () => {
+    b.disabled = true; $('#msg-ar').textContent = '';
+    try { const j = await api('/api/painel/destaque', { id: b.dataset.dest }); D.modelos.forEach((m) => m.ordem = m.id === j.destaque ? -1 : 0);
+      tela.querySelectorAll('[data-dest]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.dest === j.destaque)); }
+    catch (e) { $('#msg-ar').textContent = 'Não mudou o destaque. Tente de novo.'; }
+    finally { b.disabled = false; }
+  });
   tela.querySelectorAll('[data-ar]').forEach((b) => b.onclick = async () => {
     const liga = b.getAttribute('aria-checked') !== 'true', m = D.modelos.find((x) => x.id === b.dataset.ar);
     b.disabled = true; b.setAttribute('aria-checked', liga); $('#msg-ar').textContent = '';
@@ -338,7 +349,6 @@ function editar(m) {
     <div class="duas"><label>Tempo de impressão<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento total<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label></div>
     <label>Descrição<textarea class="campo" name="descricao" placeholder="Para que serve, como imprimir, dicas">${esc(m.descricao)}</textarea></label>
     <div><span class="lab">Cores que usamos</span><div class="card" style="padding:12px;margin-top:6px" id="cores">${m.cores.map(linhaCor).join('')}</div><button type="button" class="bt2" id="mais-cor" style="margin-top:8px">+ Cor</button></div>
-    <label>Ordem na vitrine (menor aparece antes; o primeiro vira o destaque)<input class="campo" name="ordem" inputmode="numeric" value="${esc(m.ordem || 0)}"></label>
     <p class="msg" id="msg"></p>
     <div class="fixo"><button class="bt" style="flex:1" id="salvar">Salvar</button></div>
   </form>`;
@@ -373,7 +383,7 @@ function editar(m) {
     bt.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = F.get('drive') ? 'Conferindo o arquivo no Drive…' : 'Salvando…';
     try {
       await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', drive: F.get('drive'),
-        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento') }, ordem: F.get('ordem'), publicado: !!m.publicado }); // novo nasce fora do ar; liga na lista de Modelos
+        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento') }, publicado: !!m.publicado }); // novo nasce fora do ar; liga na lista de Modelos
       D = null; ir('modelos');
     } catch (er) {
       $('#msg').className = 'msg erro';

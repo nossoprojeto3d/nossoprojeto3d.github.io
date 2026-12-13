@@ -15,6 +15,7 @@
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
+   POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
    POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
@@ -328,6 +329,15 @@ async function conferir(req, env) {
     pedido: { ...p, downloads: n.n } });
 }
 
+/* destaque = ordem -1 (só um); o resto fica 0 e a loja ordena por ordem e depois pelo mais novo */
+async function destaque(req, env) {
+  const b = await corpo(req), m = await um(env, 'select id, ordem from modelos where id = ?', String(b.id || ''));
+  if (!m) return erro(req, 'modelo', 404);
+  await roda(env, 'update modelos set ordem = 0 where ordem != 0');
+  if (m.ordem >= 0) await roda(env, 'update modelos set ordem = -1 where id = ?', m.id);
+  return json(req, { ok: true, destaque: m.ordem >= 0 ? m.id : null });
+}
+
 async function poeNoAr(req, env) {
   const b = await corpo(req), m = await um(env, 'select id, drive from modelos where id = ?', String(b.id || ''));
   if (!m) return erro(req, 'modelo', 404);
@@ -359,9 +369,9 @@ async function salvaModelo(req, env) {
   await roda(env, `insert into modelos (id, nome, descricao, preco, preco_comercial, fotos, cores, ficha, drive, arquivo, tamanho, conteudo, publicado, ordem, criado, atualizado)
     values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict(id) do update set nome=excluded.nome, descricao=excluded.descricao, preco=excluded.preco, preco_comercial=excluded.preco_comercial,
     fotos=excluded.fotos, cores=excluded.cores, ficha=excluded.ficha, drive=excluded.drive, arquivo=excluded.arquivo, tamanho=excluded.tamanho, conteudo=excluded.conteudo,
-    publicado=excluded.publicado, ordem=excluded.ordem, atualizado=excluded.atualizado`,
+    publicado=excluded.publicado, atualizado=excluded.atualizado`, // ordem só muda pelo Destaque
     id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, lista(b.fotos), lista(b.cores), JSON.stringify(b.ficha && typeof b.ficha === 'object' ? b.ficha : {}),
-    drive || null, arq && arq.nome, arq && arq.tamanho, JSON.stringify(arq ? arq.conteudo : []), b.publicado ? 1 : 0, Number(b.ordem) || 0, t, t);
+    drive || null, arq && arq.nome, arq && arq.tamanho, JSON.stringify(arq ? arq.conteudo : []), b.publicado ? 1 : 0, 0, t, t);
   return json(req, { modelo: abreModelo(await um(env, 'select * from modelos where id = ?', id)) });
 }
 
@@ -416,6 +426,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
         if (M === 'POST' && c === '/api/painel/no-ar') return await poeNoAr(req, env);
+        if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
         return erro(req, 'rota', 404);
       }
