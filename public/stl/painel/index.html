@@ -41,7 +41,7 @@ a{color:var(--a2)}
 .casca{min-height:100dvh}.lateral{display:none}
 .abas{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--s1);border-top:1px solid var(--h);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .abas button{flex:1;display:grid;justify-items:center;gap:3px;padding:9px 0 8px;font-size:11px;color:var(--sub);min-height:54px}.abas svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
-.abas [aria-current=page]{color:var(--ink)}
+.abas [aria-current=page]{color:var(--ink)}.abas[hidden]{display:none}
 .volta-loja{min-height:38px;padding:6px 12px;text-decoration:none;color:var(--ink)}.topo .quem{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .luz{width:7px;height:7px;border-radius:50%;flex:none}
 .luz.ok{background:var(--ok)}.luz.alerta{background:var(--alerta)}.luz.erro{background:var(--erro)}
@@ -66,6 +66,8 @@ textarea.campo{min-height:96px;resize:vertical}
 .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .fotos{display:flex;gap:8px;flex-wrap:wrap}
+.ajuda-ia{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:10px;padding:12px;border:1px dashed var(--h2);border-radius:10px}.ajuda-ia>span{display:grid;gap:4px;font-size:14px}.ajuda-ia b{font-weight:500}.ajuda-ia .bt2{flex:none}
+@media (max-width:600px){.ajuda-ia{flex-direction:column;align-items:stretch}}
 .fotos .f{width:84px;height:84px;border-radius:8px;background:var(--s2) center/cover;position:relative;border:1px solid var(--h)}
 .fotos .f button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:var(--s3);border:1px solid var(--h2);font-size:14px}
 .fotos .add{display:grid;place-items:center;color:var(--sub);font-size:28px;cursor:pointer}
@@ -73,17 +75,17 @@ textarea.campo{min-height:96px;resize:vertical}
 .cor .bola{width:44px;height:44px;border-radius:50%;border:1px dashed var(--h2);grid-row:1}.cor .bola[data-hex]:not([data-hex=""]){border:1px solid #ffffff33}
 .cor .n{grid-column:2}.cor .x{grid-column:3;grid-row:1}.cor .mk,.cor .link,.cor .aviso-cor{grid-column:2/4}
 .cor + .cor{margin-top:10px;padding-top:10px;border-top:1px solid var(--h)}
-.trava{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)}
-.trava input{width:22px;height:22px;accent-color:var(--a)}
 .fixo{position:sticky;bottom:0;background:var(--c);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--h);display:flex;gap:10px}
 .msg{font-size:14px;min-height:20px}.msg.erro{color:var(--erro)}.msg.ok{color:var(--ok)}
 .login{max-width:360px;margin:60px auto 0;display:grid;gap:12px;text-align:center}
 .fab{bottom:calc(70px + env(safe-area-inset-bottom))}
-@media (max-width:900px){.so-pc{display:none}}
+@media (max-width:900px){.so-pc{display:none}.fixo{bottom:calc(55px + env(safe-area-inset-bottom));padding-bottom:12px}}
 @media (min-width:901px){
   body{padding-bottom:40px}.so-cel,.abas,.fab{display:none!important}
-  body.entrou .casca{display:grid;grid-template-columns:220px minmax(0,1fr)}
-  body.entrou .lateral{display:flex}.lateral{flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh;border-right:1px solid var(--h);padding:18px 14px}
+  body.entrou .casca{display:grid;grid-template-columns:250px minmax(0,1fr)}
+  .conta{display:flex;gap:10px;align-items:center;padding:10px;margin-top:6px}.conta .av{width:34px;height:34px;border-radius:50%;background:var(--a);color:#fff;display:grid;place-items:center;font-weight:600;flex:none}
+  .conta .t{flex:1;min-width:0;display:grid}.conta .u,.conta .d{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conta .u{font-size:13px}.conta .bt2{min-height:34px;padding:4px 10px;font-size:13px}
+  body.entrou .lateral{display:flex}.lateral{flex-direction:column;gap:4px;position:sticky;top:0;height:100dvh;border-right:1px solid var(--h);padding:18px 12px}
   .lateral button,.lateral a{text-align:left;padding:10px 12px;border-radius:8px;color:var(--sub);text-decoration:none;min-height:40px}.lateral button:hover,.lateral a:hover{color:var(--ink)}
   .lateral [aria-current=page]{background:var(--s2);color:var(--ink)}
   .wrap{padding:8px 40px 0;margin:0;max-width:1240px}.per{margin:16px 0 14px;padding:0}
@@ -97,7 +99,7 @@ textarea.campo{min-height:96px;resize:vertical}
 <div class="casca">
   <nav class="lateral" aria-label="Painel"><span class="marca" style="margin:4px 0 18px"><img src="../simbolo.svg" alt="">Malha <small>painel</small></span>
     <button data-ir="vendas">Vendas</button><button data-ir="modelos">Modelos</button><button data-ir="conferir">Conferir arquivo</button>
-    <a href="../" style="margin-top:auto">‹ Voltar para a loja</a><span class="lab quem" style="padding:2px 12px 4px;overflow:hidden;text-overflow:ellipsis"></span></nav>
+    <a href="../" style="margin-top:auto">‹ Voltar para a loja</a><div class="card conta"><span class="av" id="av"></span><span class="t"><span class="u" id="conta-u"></span><span class="lab d" id="conta-d"></span></span><button class="bt2" id="sair">Sair</button></div></nav>
   <main class="wrap" id="tela"><p class="sub" style="padding:40px 0">Abrindo…</p></main>
 </div>
 <nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="conferir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>Conferir</button></nav>
@@ -206,7 +208,10 @@ async function carrega() {
 }
 async function inicio() {
   if (!(await token())) return telaLogin();
-  const { data } = await sb.auth.getUser(); document.querySelectorAll('.quem').forEach((x) => x.textContent = data.user ? data.user.email : '');
+  const { data } = await sb.auth.getUser(), email = data.user ? data.user.email : '';
+  document.querySelectorAll('.quem').forEach((x) => x.textContent = email);
+  const [u, d] = email.split('@'); $('#av').textContent = (u || '?')[0].toUpperCase(); $('#conta-u').textContent = u || ''; $('#conta-d').textContent = d ? '@' + d : '';
+  $('#sair').onclick = async () => { await sb.auth.signOut(); document.body.classList.remove('entrou'); $('.abas').hidden = true; D = null; telaLogin(); };
   $('.abas').hidden = false; document.body.classList.add('entrou');
   document.querySelectorAll('[data-ir]').forEach((b) => b.onclick = () => ir(b.dataset.ir));
   ir(aba);
@@ -322,9 +327,10 @@ function editar(m) {
   <form class="ed" id="fe">
     <h1 class="D" style="font-size:24px">${m.id ? 'Editar modelo' : 'Novo modelo'}</h1>
     <label>Nome<input class="campo" name="nome" required value="${esc(m.nome)}"></label>
-    <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="lab">Fotos (a primeira é a capa). Pode salvar sem foto e colocar depois.</span>
-      <button type="button" class="bt2" id="copia-prompt" style="min-height:40px;padding:8px 12px;font-size:13px;white-space:nowrap;flex:none" title="Prompt para a IA deixar a foto no padrão da loja">Copiar prompt</button></div>
-      <div class="fotos" id="fotos" style="margin-top:6px"></div></div>
+    <div><span class="lab">Fotos (a primeira é a capa). Pode salvar sem foto e colocar depois.</span>
+      <div class="fotos" id="fotos" style="margin-top:6px"></div>
+      <div class="ajuda-ia"><span><b>Foto com fundo bagunçado?</b><span class="lab">Copie o pedido, cole no ChatGPT ou no Gemini junto com a foto e use a imagem que ele devolver: fundo liso, quadrada e com a peça no centro, do jeito que a loja usa.</span></span>
+        <button type="button" class="bt2" id="copia-prompt">Copiar pedido para a IA</button></div></div>
     <div class="duas"><label>Preço (uso pessoal, 0 = grátis)<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
       <label>Licença comercial (calculada: 3×)<output class="auto" id="comercial"></output></label></div>
     <label>Link do 3MF ou ZIP no Drive (dentro da pasta "Malha (arquivos da loja)")<input class="campo" name="drive" placeholder="https://drive.google.com/file/d/…" value="${esc(m.drive ? 'https://drive.google.com/file/d/' + m.drive + '/view' : '')}"></label>
@@ -333,7 +339,6 @@ function editar(m) {
     <label>Descrição<textarea class="campo" name="descricao" placeholder="Para que serve, como imprimir, dicas">${esc(m.descricao)}</textarea></label>
     <div><span class="lab">Cores que usamos</span><div class="card" style="padding:12px;margin-top:6px" id="cores">${m.cores.map(linhaCor).join('')}</div><button type="button" class="bt2" id="mais-cor" style="margin-top:8px">+ Cor</button></div>
     <label>Ordem na vitrine (menor aparece antes; o primeiro vira o destaque)<input class="campo" name="ordem" inputmode="numeric" value="${esc(m.ordem || 0)}"></label>
-    <label class="trava"><input type="checkbox" name="publicado" ${m.publicado ? 'checked' : ''}> No ar (aparece na loja)</label>
     <p class="msg" id="msg"></p>
     <div class="fixo"><button class="bt" style="flex:1" id="salvar">Salvar</button></div>
   </form>`;
@@ -351,7 +356,7 @@ function editar(m) {
   desenhaFotos();
   $('#copia-prompt').onclick = async (e) => { const b = e.currentTarget;
     try { await navigator.clipboard.writeText(PROMPT_FOTO); b.textContent = 'Copiado ✓'; } catch (er) { b.textContent = 'Não copiou'; }
-    setTimeout(() => { b.textContent = 'Copiar prompt'; }, 2000); };
+    setTimeout(() => { b.textContent = 'Copiar pedido para a IA'; }, 2000); };
   const calc = () => { const c = precoComercial(Math.round(Number(($('[name=preco]').value || '0').replace(',', '.')) * 100) || 0); $('#comercial').textContent = c ? reais(c) : 'Grátis: sem licença comercial'; };
   $('[name=preco]').oninput = calc; calc();
   const ligaTira = () => tela.querySelectorAll('[data-tira]').forEach((b) => b.onclick = () => b.closest('.cor').remove());
@@ -368,7 +373,7 @@ function editar(m) {
     bt.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = F.get('drive') ? 'Conferindo o arquivo no Drive…' : 'Salvando…';
     try {
       await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', drive: F.get('drive'),
-        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento') }, ordem: F.get('ordem'), publicado: F.get('publicado') === 'on' });
+        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento') }, ordem: F.get('ordem'), publicado: !!m.publicado }); // novo nasce fora do ar; liga na lista de Modelos
       D = null; ir('modelos');
     } catch (er) {
       $('#msg').className = 'msg erro';
