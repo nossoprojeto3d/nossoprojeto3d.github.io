@@ -57,3 +57,7 @@ Custo: zero, ou o mínimo possível. Próximos passos: layout → construção.
 4. **Brevo: passou.** Conta gratuita (300 e-mails/dia) na conta Google da NP3D; domínio de envio `malha.nossoprojeto3d.com.br` autenticado (código Brevo, 2 DKIM e DMARC no DNS do Cloudflare). A raiz do domínio continua sem e-mail (SPF `-all`, MX nulo, DMARC reject). Remetente `arquivos@malha.nossoprojeto3d.com.br`. Chave de API `malha-worker` (e-mails transacionais + leitura da conta, vence em 13/12/2027 ou após 90 dias sem uso) em `~/.config/malha/brevo.key`. E-mail de teste com código caiu na caixa de entrada do Gmail (aba Atualizações).
 
 - **Ajuda no pagamento** (pedido do Junior, 13/12/2026): a tela do Pix (e a de pagamento recebido) tem o contato direto dele, "Problema com o pagamento? Fale com a gente no WhatsApp", com mensagem pronta citando o modelo e o número do pedido.
+
+## Construção (13/12/2026)
+
+Worker, página, painel e aviso no WhatsApp prontos e testados (detalhes no CLAUDE.md, seção Loja Malha). Diferença do plano: os dados ficam no **D1 da Cloudflare**, não no Supabase (plano grátis no limite); o painel continua com o login do Supabase. Teste de ponta a ponta no Worker local com Mercado Pago falso: entrar com código (e-mail real), Pix, liberação, e-mail de pagamento recebido, aviso, 5 downloads, ZIP com LICENCA.txt íntegro (unzip e Utilitário de Arquivo), link de uso único. No ar com o **token de teste** do Mercado Pago: falta o Junior ativar as credenciais de produção.

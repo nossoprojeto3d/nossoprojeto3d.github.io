@@ -1,0 +1,29 @@
+# Loja Malha (nossoprojeto3d.com.br/stl): login por código, Pix do Mercado Pago, download do ZIP com licença.
+# Publicar: cd malha/worker && npx wrangler deploy (não vai sozinho no push do site).
+# Segredos (npx wrangler secret put ...): DRIVE_CONTA (json da conta de serviço), BREVO_KEY, MP_TOKEN, SEGREDO.
+name = "malha"
+main = "src/index.mjs"
+compatibility_date = "2026-11-01"
+account_id = "2f0d4ffc032753fd4c4c951f4516020c"
+workers_dev = true
+
+[vars]
+# mesmo Supabase do Achadinhos: o painel só abre para as contas de achadinhos_membros
+SUPABASE_URL = "https://sruvkpqzpjqeqkesqffq.supabase.co"
+SUPABASE_KEY = "sb_publishable_oETMODMZSazY4tWIYmOWLw_aqT6zY9l"
+REMETENTE = "arquivos@malha.nossoprojeto3d.com.br"
+LOJA = "https://nossoprojeto3d.com.br/stl/"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "malha"
+database_id = "bb3785ea-0e5d-4499-ab2f-d820afebeae5"
+
+# fotos dos modelos (o painel envia já reduzidas)
+[[kv_namespaces]]
+binding = "FOTOS"
+id = "a66efd4d4f3140e99c4b91e841c133d8"
+
+# confere os Pix pendentes a cada 2 min (o aviso do Mercado Pago pode não chegar)
+[triggers]
+crons = ["*/2 * * * *"]

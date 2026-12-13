@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel da Malha</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#010102">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--c:#010102;--s1:#0f1011;--s2:#141516;--s3:#18191a;--h:#23252a;--h2:#34343a;--ink:#f7f8f8;--m:#d0d6e0;--sub:#8a8f98;--a:#5e6ad2;--a2:#828fff;--ok:#4cc38a;--alerta:#f2994a;--erro:#eb5757;
+  --fonte:Inter,system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip;background:var(--c);color:var(--ink)}
+body{font-family:var(--fonte);-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+a{color:var(--a2)}
+:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+.topo{display:flex;justify-content:space-between;align-items:center;min-height:56px;border-bottom:1px solid var(--h);padding-top:env(safe-area-inset-top)}
+.marca{display:flex;gap:8px;align-items:center;font-weight:600}.marca img{width:22px;height:22px}.marca small{color:var(--sub);font-weight:400;font-size:12px}
+.D{font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.sub{color:var(--sub)}.lab{font-size:12px;color:var(--sub)}
+.card{background:var(--s1);border:1px solid var(--h);border-radius:12px}
+.bt,.bt2{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font-weight:500;padding:10px 14px;font-size:14px;min-height:44px;transition:background-color .15s}
+.bt{background:var(--a);color:#fff}.bt:hover{background:var(--a2)}.bt[disabled]{opacity:.5;pointer-events:none}
+.bt2{border:1px solid var(--h2);background:var(--s2)}.bt2:hover{background:var(--s3)}
+.alerta{display:flex;gap:10px;align-items:center;padding:12px 14px;margin-top:16px;border-color:#f2994a66;background:#f2994a14;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.kpi{padding:14px}.kpi b{display:block;font:500 22px var(--mono);margin-top:4px}
+.saude{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+.sd{padding:14px;display:flex;gap:12px;align-items:flex-start}
+.luz{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}
+.luz.ok{background:var(--ok)}.luz.alerta{background:var(--alerta)}.luz.erro{background:var(--erro)}
+h2{font-size:16px;font-weight:600;margin:26px 0 10px;display:flex;justify-content:space-between;align-items:center}
+.tab{width:100%;border-collapse:collapse;font-size:13px}
+.tab td,.tab th{padding:10px 12px;border-bottom:1px solid var(--h);text-align:left;white-space:nowrap}
+.tab th{color:var(--sub);font-weight:500}.tab tr:last-child td{border-bottom:0}
+.rolar{overflow-x:auto}
+.st{font-size:12px;border-radius:99px;padding:2px 8px;border:1px solid var(--h2)}.st.pago{color:var(--ok);border-color:#4cc38a55}.st.pendente{color:var(--alerta)}
+.mods{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.mod{display:flex;gap:12px;align-items:center;padding:10px;text-align:left;width:100%}
+.mod .ft{width:56px;height:56px;border-radius:8px;background:var(--s2) center/cover;flex:none}
+.mod .t{flex:1;min-width:0}.mod b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+form.ed{display:grid;gap:14px;max-width:720px}
+label{display:grid;gap:6px;font-size:13px;color:var(--m)}
+.campo{width:100%;background:var(--s2);border:1px solid var(--h2);border-radius:8px;padding:11px 12px;font-size:16px;min-height:44px}
+.campo:focus{border-color:var(--a);outline:none}
+textarea.campo{min-height:96px;resize:vertical}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fotos{display:flex;gap:8px;flex-wrap:wrap}
+.fotos .f{width:84px;height:84px;border-radius:8px;background:var(--s2) center/cover;position:relative;border:1px solid var(--h)}
+.fotos .f button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:var(--s3);border:1px solid var(--h2);font-size:14px}
+.fotos .add{display:grid;place-items:center;color:var(--sub);font-size:28px;cursor:pointer}
+.cor{display:grid;grid-template-columns:44px minmax(0,1fr) 80px 44px;gap:6px;align-items:center}
+.cor .n{grid-column:2/4}.cor .x{grid-column:4;grid-row:1}.cor .mk{grid-column:2}.cor .gr{grid-column:3}
+.cor input[type=color]{width:44px;height:44px;border:1px solid var(--h2);border-radius:8px;background:var(--s2);padding:2px}
+.cor .link{grid-column:2 / 5}
+.cor + .cor{margin-top:10px;padding-top:10px;border-top:1px solid var(--h)}
+.trava{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)}
+.trava input{width:22px;height:22px;accent-color:var(--a)}
+.fixo{position:sticky;bottom:0;background:var(--c);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--h);display:flex;gap:10px}
+.msg{font-size:14px;min-height:20px}.msg.erro{color:var(--erro)}.msg.ok{color:var(--ok)}
+.login{max-width:360px;margin:60px auto 0;display:grid;gap:12px;text-align:center}
+@media (min-width:901px){
+  .wrap{padding:0 40px}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .saude{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lado{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
+  .mods{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap topo"><a class="marca" href="./" style="color:inherit;text-decoration:none"><img src="../simbolo.svg" alt="">Malha <small>painel</small></a><span id="quem" class="lab"></span></header>
+<main class="wrap" id="tela"><p class="sub" style="padding:40px 0">Abrindo…</p></main>
+<script>
+const API = location.hostname === 'localhost' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
+const SB_URL = 'https://sruvkpqzpjqeqkesqffq.supabase.co', SB_KEY = 'sb_publishable_oETMODMZSazY4tWIYmOWLw_aqT6zY9l';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reais = (c) => 'R$ ' + ((c || 0) / 100).toFixed(2).replace('.', ',');
+const num = (c) => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
+const quando = (t) => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const tela = $('#tela');
+let sb, D = null;
+
+async function token() { const { data } = await sb.auth.getSession(); return data.session && data.session.access_token; }
+async function api(caminho, dados, tipo) {
+  const r = await fetch(API + caminho, { method: dados ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + await token(), ...(dados ? { 'content-type': tipo || 'application/json' } : {}) },
+    body: dados ? (tipo ? dados : JSON.stringify(dados)) : undefined });
+  const j = await r.json().catch(() => ({ erro: 'rede' }));
+  if (r.status === 401) { telaLogin('Essa conta não tem acesso ao painel.'); throw new Error('login'); }
+  if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), j);
+  return j;
+}
+
+function telaLogin(msg) {
+  tela.innerHTML = `<form class="login" id="fl"><h1 class="D" style="font-size:26px">Painel da Malha</h1><p class="sub">Entre com a mesma conta do Nossos Achadinhos.</p>
+    <input class="campo" id="em" type="email" autocomplete="email" placeholder="E-mail" required><input class="campo" id="se" type="password" autocomplete="current-password" placeholder="Senha" required>
+    <button class="bt">Entrar</button><p class="msg erro" id="msg">${esc(msg || '')}</p></form>`;
+  $('#fl').onsubmit = async (e) => {
+    e.preventDefault();
+    const { error } = await sb.auth.signInWithPassword({ email: $('#em').value.trim(), password: $('#se').value });
+    if (error) { $('#msg').textContent = 'E-mail ou senha não conferem.'; return; }
+    inicio();
+  };
+}
+
+function luz(s, extra) {
+  if (s.falhas24h && !s.ok24h) return 'erro';
+  if (s.falhas24h || extra) return 'alerta';
+  return 'ok';
+}
+async function inicio() {
+  if (!(await token())) return telaLogin();
+  const { data } = await sb.auth.getUser(); $('#quem').textContent = data.user ? data.user.email : '';
+  try { D = await api('/api/painel'); } catch (e) { if (e.message !== 'login') tela.innerHTML = '<p class="sub" style="padding:40px 0">Não deu para abrir o painel agora.</p>'; return; }
+  const s = D.saude, br = s.brevo, perto = br.hoje >= br.limite * 0.8;
+  const alertas = [];
+  if (perto) alertas.push(`E-mails de hoje: ${br.hoje} de ${br.limite}. Perto do limite do Brevo; os códigos de entrada podem parar até amanhã.`);
+  if (s.drive.falhas24h) alertas.push(`${s.drive.falhas24h} download(s) falharam nas últimas 24 h. Último erro: ${esc(s.drive.ultimaFalha && s.drive.ultimaFalha.detalhe)}`);
+  if (s.mp.falhas24h) alertas.push(`${s.mp.falhas24h} falha(s) no Mercado Pago nas últimas 24 h.`);
+  const v = D.vendas;
+  tela.innerHTML = `
+  ${alertas.map((a) => `<div class="card alerta"><span class="luz alerta" style="margin:0"></span>${a}</div>`).join('')}
+  <div class="kpis">
+    <div class="card kpi"><span class="lab">Hoje</span><b>${reais(v.hoje.total)}</b><span class="lab">${v.hoje.n} venda(s)</span></div>
+    <div class="card kpi"><span class="lab">7 dias</span><b>${reais(v.dias7.total)}</b><span class="lab">${v.dias7.n} venda(s)</span></div>
+    <div class="card kpi"><span class="lab">30 dias</span><b>${reais(v.dias30.total)}</b><span class="lab">${v.dias30.n} venda(s)</span></div>
+    <div class="card kpi"><span class="lab">Contas</span><b>${D.clientes}</b><span class="lab">e-mails cadastrados</span></div>
+  </div>
+  <div class="saude">
+    <div class="card sd"><span class="luz ${luz(s.drive)}"></span><div><b style="font-weight:500">Downloads (Drive)</b><div class="lab">${s.drive.ok24h} ok e ${s.drive.falhas24h} falha(s) em 24 h${s.drive.msMedio ? ` · ${(s.drive.msMedio / 1000).toFixed(1).replace('.', ',')} s em média` : ''}</div></div></div>
+    <div class="card sd"><span class="luz ${luz(br, perto)}"></span><div><b style="font-weight:500">E-mails (Brevo)</b><div class="lab">${br.hoje} de ${br.limite} hoje${br.restam != null ? ` · Brevo diz que restam ${br.restam}` : ''}</div></div></div>
+    <div class="card sd"><span class="luz ${luz(s.mp)}"></span><div><b style="font-weight:500">Pix (Mercado Pago)</b><div class="lab">${s.mp.ok24h} ok e ${s.mp.falhas24h} falha(s) em 24 h</div></div></div>
+  </div>
+  <div class="lado">
+    <section><h2>Últimas vendas</h2><div class="card rolar"><table class="tab"><thead><tr><th>Quando</th><th>Modelo</th><th>Valor</th><th>Situação</th><th>E-mail</th></tr></thead><tbody>
+      ${D.ultimos.length ? D.ultimos.map((p) => `<tr><td>${quando(p.pago || p.criado)}</td><td>${esc(p.modelo)}${p.licenca === 'comercial' ? ' (com.)' : ''}</td><td>${reais(p.valor)}</td><td><span class="st ${esc(p.status)}">${esc(p.status)}</span></td><td>${esc(p.email)}</td></tr>`).join('') : '<tr><td colspan="5" class="sub">Nenhuma venda ainda.</td></tr>'}
+    </tbody></table></div></section>
+    <section><h2>Modelos <button class="bt" id="novo">+ Novo modelo</button></h2><div class="mods">
+      ${D.modelos.map((m) => `<button class="card mod" data-id="${esc(m.id)}"><span class="ft" style="background-image:url('${esc(m.fotos[0] || '')}')"></span><span class="t"><b>${esc(m.nome)}</b><span class="lab">${m.preco ? reais(m.preco) : 'Grátis'} · ${m.vendas} ${m.preco ? 'venda(s)' : 'pego(s)'} · ${m.publicado ? 'no ar' : 'rascunho'}</span></span><span class="lab">Editar</span></button>`).join('') || '<p class="sub">Nenhum modelo ainda.</p>'}
+    </div></section>
+  </div>
+  <p style="margin-top:30px"><a href="../" target="_blank" rel="noopener">Abrir a loja</a></p>`;
+  $('#novo').onclick = () => editar({ fotos: [], cores: [], ficha: {}, publicado: 0 });
+  tela.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => editar(D.modelos.find((m) => m.id === b.dataset.id)));
+}
+
+/* reduz a foto no aparelho: até 1080 px, WebP */
+async function reduz(arq) {
+  const img = await createImageBitmap(arq), k = Math.min(1, 1080 / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((r) => c.toBlob(r, 'image/webp', 0.85));
+}
+
+function linhaCor(c = {}) {
+  return `<div class="cor"><input type="color" value="${esc(c.hex || '#888888')}" aria-label="Cor"><input class="campo n" placeholder="PLA Silk Verde" value="${esc(c.nome)}" aria-label="Nome do filamento">
+    <input class="campo mk" placeholder="Voolt3D" value="${esc(c.marca)}" aria-label="Marca"><input class="campo gr" inputmode="numeric" placeholder="gramas" value="${esc(c.gramas)}" aria-label="Gramas">
+    <button type="button" class="bt2 x" style="padding:0;min-height:44px" aria-label="Tirar esta cor" data-tira>✕</button>
+    <input class="campo link" placeholder="Link de afiliado (Voolt ou ML)" value="${esc(c.link)}" aria-label="Link de afiliado"></div>`;
+}
+
+function editar(m) {
+  const f = m.ficha || {};
+  let fotos = [...m.fotos];
+  tela.innerHTML = `<h2 style="margin-top:20px"><button class="bt2" id="volta">‹ Voltar</button></h2>
+  <form class="ed" id="fe">
+    <h1 class="D" style="font-size:24px">${m.id ? 'Editar modelo' : 'Novo modelo'}</h1>
+    <label>Nome<input class="campo" name="nome" required value="${esc(m.nome)}"></label>
+    <div><span class="lab">Fotos (a primeira é a capa)</span><div class="fotos" id="fotos" style="margin-top:6px"></div></div>
+    <div class="duas"><label>Preço (uso pessoal, 0 = grátis)<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
+      <label>Preço comercial (vazio = não vende)<input class="campo" name="preco_comercial" inputmode="decimal" placeholder="59,70" value="${esc(num(m.preco_comercial))}"></label></div>
+    <label>Link do ZIP no Drive (dentro da pasta "Malha (arquivos da loja)")<input class="campo" name="drive" placeholder="https://drive.google.com/file/d/…" value="${esc(m.drive ? 'https://drive.google.com/file/d/' + m.drive + '/view' : '')}"></label>
+    ${m.arquivo ? `<p class="lab">ZIP conferido: ${esc(m.arquivo)}, ${m.conteudo.length} arquivo(s)</p>` : ''}
+    <div class="tres"><label>Tempo<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label><label>Arquivos<input class="campo" name="arquivos" placeholder="STL, 3MF" value="${esc(f.arquivos)}"></label></div>
+    <label>Descrição<textarea class="campo" name="descricao" placeholder="Para que serve, como imprimir, dicas">${esc(m.descricao)}</textarea></label>
+    <div><span class="lab">Cores que usamos</span><div class="card" style="padding:12px;margin-top:6px" id="cores">${m.cores.map(linhaCor).join('')}</div><button type="button" class="bt2" id="mais-cor" style="margin-top:8px">+ Cor</button></div>
+    <label>Ordem na vitrine (menor aparece antes; o primeiro vira o destaque)<input class="campo" name="ordem" inputmode="numeric" value="${esc(m.ordem || 0)}"></label>
+    <label class="trava"><input type="checkbox" name="publicado" ${m.publicado ? 'checked' : ''}> No ar (aparece na loja)</label>
+    <p class="msg" id="msg"></p>
+    <div class="fixo"><button class="bt" style="flex:1" id="salvar">Salvar</button></div>
+  </form>`;
+  const desenhaFotos = () => {
+    $('#fotos').innerHTML = fotos.map((u, i) => `<div class="f" style="background-image:url('${esc(u)}')"><button type="button" data-i="${i}" aria-label="Tirar foto">✕</button></div>`).join('') +
+      `<label class="f add" aria-label="Adicionar fotos">+<input type="file" accept="image/*" multiple hidden></label>`;
+    $('#fotos').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { fotos.splice(+b.dataset.i, 1); desenhaFotos(); });
+    $('#fotos input').onchange = async (e) => {
+      $('#msg').className = 'msg'; $('#msg').textContent = 'Enviando fotos…';
+      try { for (const a of e.target.files) fotos.push((await api('/api/painel/foto', await reduz(a), 'image/webp')).url); $('#msg').textContent = ''; }
+      catch (er) { $('#msg').className = 'msg erro'; $('#msg').textContent = 'Uma foto não subiu. Tente de novo.'; }
+      desenhaFotos();
+    };
+  };
+  desenhaFotos();
+  const ligaTira = () => tela.querySelectorAll('[data-tira]').forEach((b) => b.onclick = () => b.closest('.cor').remove());
+  ligaTira();
+  $('#mais-cor').onclick = () => { $('#cores').insertAdjacentHTML('beforeend', linhaCor()); ligaTira(); };
+  $('#volta').onclick = inicio;
+  $('#fe').onsubmit = async (e) => {
+    e.preventDefault();
+    const F = new FormData(e.target), bt = $('#salvar');
+    const cores = [...tela.querySelectorAll('.cor')].map((d) => { const i = d.querySelectorAll('input'); return { hex: i[0].value, nome: i[1].value.trim(), marca: i[2].value.trim(), gramas: i[3].value.trim(), link: i[4].value.trim() }; }).filter((c) => c.nome);
+    bt.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = F.get('drive') ? 'Conferindo o ZIP no Drive…' : 'Salvando…';
+    try {
+      await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', preco_comercial: F.get('preco_comercial'), drive: F.get('drive'),
+        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento'), arquivos: F.get('arquivos') }, ordem: F.get('ordem'), publicado: F.get('publicado') === 'on' });
+      inicio();
+    } catch (er) {
+      $('#msg').className = 'msg erro';
+      $('#msg').textContent = { nome: 'Falta o nome.', preco: 'Confira os preços (mínimo R$ 1,00 no Pix).', 'sem-zip': 'Para pôr no ar, falta o link do ZIP.', 'nao-zip': 'Esse arquivo do Drive não é um .zip.',
+        drive: 'Não consegui abrir o ZIP. Ele está dentro da pasta "Malha (arquivos da loja)"? ' + (er.detalhe || '') }[er.message] || 'Não salvou. Tente de novo.';
+    } finally { bt.disabled = false; }
+  };
+}
+
+(async () => {
+  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  s.onload = () => { sb = window.supabase.createClient(SB_URL, SB_KEY); inicio(); };
+  s.onerror = () => { tela.innerHTML = '<p class="sub" style="padding:40px 0">Sem internet para abrir o painel.</p>'; };
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>

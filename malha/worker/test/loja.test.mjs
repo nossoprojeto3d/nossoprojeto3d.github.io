@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido } from '../src/loja.mjs';
+
+test('limite de códigos: 1 por minuto, 5 por hora', () => {
+  const t = 10_000_000;
+  assert.equal(esperaCodigo([], t), 0);
+  assert.equal(esperaCodigo([t - 30e3], t), 30);
+  assert.equal(esperaCodigo([t - 61e3], t), 0);
+  assert.ok(esperaCodigo([t - 600e3, t - 500e3, t - 400e3, t - 300e3, t - 200e3], t) > 2000);
+  assert.equal(esperaCodigo([t - 4000e3, t - 3700e3], t), 0);
+});
+test('status da order', () => {
+  assert.equal(statusDaOrder({ status: 'processed' }), 'pago');
+  assert.equal(statusDaOrder({ status: 'action_required' }), 'pendente');
+  assert.equal(statusDaOrder({ status: 'expired' }), 'expirado');
+  assert.equal(statusDaOrder({ status: 'refunded' }), 'devolvido');
+  assert.equal(statusDaOrder(null), 'pendente');
+});
+test('licença e nomes', () => {
+  const t = textoLicenca({ modelo: 'Vaso', nome: 'Ana', email: 'a@b.com', pedido: 'MABC', licenca: 'pessoal', data: '13/12/2026' });
+  assert.match(t, /Ana <a@b\.com>/); assert.match(t, /PESSOAL/); assert.match(t, /Não pode vender as peças/);
+  assert.match(textoLicenca({ modelo: 'V', email: 'a@b.com', pedido: 'M', licenca: 'comercial', data: 'x' }), /vender as peças impressas\./);
+  assert.equal(nomeZip('Vaso Ondulado nº 2 (Ação)'), 'vaso-ondulado-n-2-acao.zip');
+  assert.equal(idDrive('https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWx/view?usp=sharing'), '1AbCdEfGhIjKlMnOpQrStUvWx');
+  assert.equal(idDrive('lixo'), '');
+  assert.ok(emailValido('x.y@gmail.com') && !emailValido('x@y') && !emailValido('a b@c.com'));
+  assert.equal(reais(1990), 'R$ 19,90');
+  assert.match(idPedido(), /^M[A-Z2-9]{7}$/);
+});

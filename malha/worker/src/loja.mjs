@@ -1,0 +1,75 @@
+// Regras da loja sem rede nem banco (testadas em test/loja.test.mjs).
+
+export const emailValido = (e) => /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e || '');
+export const normalizaEmail = (e) => String(e || '').trim().toLowerCase();
+
+const ALFA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O e 1/I, para ditar por WhatsApp
+export function aleatorio(n, alfa = ALFA) {
+  const b = crypto.getRandomValues(new Uint8Array(n));
+  return [...b].map((x) => alfa[x % alfa.length]).join('');
+}
+export const codigoEntrada = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+export const idPedido = () => 'M' + aleatorio(7);
+
+export async function sha256(s) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const reais = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',');
+
+// Pode mandar outro código? No máximo 1 por minuto e 5 por hora por e-mail. Devolve segundos de espera (0 = pode).
+export function esperaCodigo(envios, agora) {
+  const hora = envios.filter((t) => agora - t < 3600e3);
+  if (hora.length && agora - Math.max(...hora) < 60e3) return Math.ceil((60e3 - (agora - Math.max(...hora))) / 1000);
+  if (hora.length >= 5) return Math.ceil((3600e3 - (agora - Math.min(...hora))) / 1000);
+  return 0;
+}
+
+// Situação do pedido a partir da order do Mercado Pago (API de Orders).
+export function statusDaOrder(o) {
+  const s = (o && o.status) || '';
+  if (s === 'processed') return 'pago';
+  if (s === 'expired') return 'expirado';
+  if (s === 'cancelled' || s === 'failed') return 'cancelado';
+  if (s === 'refunded' || s === 'charged_back') return 'devolvido';
+  return 'pendente';
+}
+
+export function textoLicenca({ modelo, nome, email, pedido, licenca, data }) {
+  const quem = nome ? `${nome} <${email}>` : email;
+  const regras = licenca === 'comercial'
+    ? ['Você pode imprimir este modelo quantas vezes quiser e vender as peças impressas.',
+       'Não pode vender, compartilhar ou publicar os arquivos (STL, 3MF ou outros) deste pacote.']
+    : ['Você pode imprimir este modelo para uso próprio ou para dar de presente.',
+       'Não pode vender as peças impressas (para isso existe a licença comercial).',
+       'Não pode vender, compartilhar ou publicar os arquivos (STL, 3MF ou outros) deste pacote.'];
+  return [
+    'MALHA, por Nosso Projeto 3D',
+    'Licença de uso ' + (licenca === 'comercial' ? 'COMERCIAL' : 'PESSOAL'),
+    '',
+    'Modelo: ' + modelo,
+    'Licenciado para: ' + quem,
+    'Pedido: ' + pedido,
+    'Data: ' + data,
+    '',
+    ...regras.map((r) => '- ' + r),
+    '',
+    'Este arquivo identifica o comprador. Dúvidas: nossoprojeto3d.com.br/stl',
+    '',
+  ].join('\r\n');
+}
+
+// Nome do ZIP para o navegador: só letras simples.
+export const nomeZip = (nome) => (String(nome).normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'modelo') + '.zip';
+
+// id do modelo a partir do nome (endereço da página do modelo)
+export const slug = (nome) => nomeZip(nome).replace(/\.zip$/, '').slice(0, 60);
+
+// "https://drive.google.com/file/d/ID/view" ou o próprio id
+export function idDrive(s) {
+  const t = String(s || '').trim();
+  const m = t.match(/\/d\/([\w-]{20,})/) || t.match(/[?&]id=([\w-]{20,})/) || t.match(/^([\w-]{20,})$/);
+  return m ? m[1] : '';
+}

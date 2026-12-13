@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "public/stl/index.html"
+        ],
+        "createdAt": "2026-12-13T15:49:37.371Z",
+        "reason": "visual escolhido pelo Junior em 13/12/2026 (opção 7, docs/loja-stl-escopo.md: título em degradê branco→cinza)"
+      }
+    ]
+  }
+}

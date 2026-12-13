@@ -90,7 +90,7 @@ const NUMEROS_AVISO = AVISOS.numeros || (AVISOS.numero ? [AVISOS.numero] : []);
 const jidsAviso = {};
 let avisosPendentes = [];
 const hora = ms => new Date(ms).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
-async function avisa(tipo, texto, intervaloMin = 60) {
+async function avisa(tipo, texto, intervaloMin = 60, cabeca = '🤖 *Robô do Achadinhos*\n') {
   if (!NUMEROS_AVISO.length) return;
   E.avisos = E.avisos || {};
   if (Date.now() - (E.avisos[tipo] || 0) < intervaloMin * 60e3) return;
@@ -101,7 +101,7 @@ async function avisa(tipo, texto, intervaloMin = 60) {
       if (i) await espera(3000 + Math.random() * 3000);
       jidsAviso[num] = jidsAviso[num] || await conexao.contato(num);
       if (!jidsAviso[num]) { log(`o número ${num} não tem WhatsApp`); continue; }
-      await conexao.enviaTexto(jidsAviso[num], '🤖 *Robô do Achadinhos*\n' + texto);
+      await conexao.enviaTexto(jidsAviso[num], cabeca + texto);
       log(`aviso "${tipo}" enviado para ${num.slice(-4)}`);
     } catch (e) { log('aviso não saiu:', e.message); }
   }
@@ -618,4 +618,11 @@ if (existsSync(join(PASTA, 'sessao', 'creds.json'))) conexao.liga().catch(e => l
 await laco();
 setInterval(laco, 10000);
 setInterval(atendeEnvios, 2000);
+/* vendas da loja Malha (malha/worker): o Worker guarda o aviso e entrega uma vez, com a mesma chave do robô */
+async function avisosMalha() {
+  const r = await fetch('https://malha.auto-insta.workers.dev/api/avisos', { headers: { 'x-robo-chave': CHAVE }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) return;
+  for (const t of (await r.json()).avisos || []) await avisa('malha-' + Date.now(), t, 0, '');
+}
+setInterval(() => avisosMalha().catch(e => log('avisos da Malha:', e.message)), 60e3);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, async () => { await mandaEventos().catch(() => {}); process.exit(0); });

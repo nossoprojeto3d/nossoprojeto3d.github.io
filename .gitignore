@@ -25,3 +25,4 @@ pnpm-debug.log*
 
 # cache do wrangler (achadinhos-links)
 .wrangler/
+malha/worker/.dev.vars

@@ -68,3 +68,15 @@ export function emendaLicenca({ qtd, iniCD, cd }, nome, texto, agora = new Date(
   for (const parte of [local, dados, cd, ent, fim]) { extra.set(parte, p); p += parte.length; }
   return { ate: iniCD, extra };
 }
+
+// Nomes e tamanhos dos arquivos dentro do ZIP, lidos do diretório central (para mostrar na loja).
+export function conteudoDoCD(cd) {
+  const v = new DataView(cd.buffer, cd.byteOffset, cd.byteLength), l = [];
+  for (let p = 0; p + 46 <= cd.length && v.getUint32(p, true) === 0x02014b50;) {
+    const n = v.getUint16(p + 28, true), x = v.getUint16(p + 30, true), c = v.getUint16(p + 32, true);
+    const nome = new TextDecoder().decode(cd.subarray(p + 46, p + 46 + n));
+    if (!nome.endsWith('/') && !nome.startsWith('__MACOSX/') && !/(^|\/)\.DS_Store$/.test(nome)) l.push({ nome, tamanho: v.getUint32(p + 24, true) });
+    p += 46 + n + x + c;
+  }
+  return l;
+}

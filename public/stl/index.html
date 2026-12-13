@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Malha, arquivos 3D prontos para imprimir | Nosso Projeto 3D</title>
+<meta name="description" content="Arquivos STL e 3MF com as cores pintadas e o perfil que usamos. Pague com Pix e baixe na hora.">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#010102">
+<meta property="og:title" content="Malha, por Nosso Projeto 3D">
+<meta property="og:description" content="Arquivos 3D prontos para imprimir. Pague com Pix e baixe na hora.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --c:#010102;--s1:#0f1011;--s2:#141516;--s3:#18191a;--h:#23252a;--h2:#34343a;
+  --ink:#f7f8f8;--m:#d0d6e0;--sub:#8a8f98;--ter:#62666d;--a:#5e6ad2;--a2:#828fff;--ok:#4cc38a;--alerta:#f2994a;--erro:#eb5757;--zap:#25d366;
+  --fonte:Inter,system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --r:14px;--abas:calc(62px + env(safe-area-inset-bottom));
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip;background:var(--c);color:var(--ink)}
+body{font-family:var(--fonte);font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:var(--abas)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+.D{font-weight:600;letter-spacing:-.04em;line-height:1.06;overflow-wrap:break-word;min-width:0}
+.g{background:linear-gradient(180deg,var(--ink) 30%,var(--sub));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--sub)}.lab{font-size:12px;color:var(--sub)}
+.card{background:var(--s1);border:1px solid var(--h);border-radius:var(--r);overflow:hidden}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--h2);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--m);background:var(--s2);white-space:nowrap}
+.bt,.bt2{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;font-weight:500;padding:12px 16px;font-size:15px;min-height:44px;transition:background-color .15s,opacity .15s,transform .1s}
+.bt{background:var(--a);color:#fff;box-shadow:inset 0 1px 0 #ffffff33}
+.bt:hover{background:var(--a2)}.bt:active,.bt2:active{transform:scale(.98)}
+.bt[disabled]{opacity:.45;pointer-events:none}
+.bt2{border:1px solid var(--h2);color:var(--ink);background:var(--s2)}
+.bt2:hover{background:var(--s3)}
+.bt.cheio,.bt2.cheio{width:100%}
+.zap{color:var(--zap);border-color:#25d36655}
+.foto{background:var(--s2) center/cover no-repeat;aspect-ratio:4/3}
+.bolas{display:inline-flex;gap:4px}.bola{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #ffffff33;display:inline-block}
+.glow{position:fixed;width:520px;height:340px;border-radius:50%;background:radial-gradient(closest-side,#5e6ad255,transparent);filter:blur(20px);top:-120px;left:-140px;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px}
+/* topo */
+.topo{position:sticky;top:0;z-index:5;background:#010102cc;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid transparent}
+.topo .wrap{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding-top:env(safe-area-inset-top)}
+.marca{display:flex;gap:8px;align-items:center;font-weight:600;font-size:16px}
+.marca img{width:24px;height:24px}.marca small{font-weight:400;font-size:11px;color:var(--sub)}
+.nav{display:none;gap:26px;align-items:center;font-size:14px;color:var(--m)}
+.nav a:hover,.nav a[aria-current]{color:var(--ink)}
+.voltar{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--m);min-height:44px}
+/* abas do celular */
+.abas{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--s1);border-top:1px solid var(--h);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 env(safe-area-inset-bottom)}
+.abas a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--sub);min-height:50px;justify-content:center}
+.abas a[aria-current]{color:var(--ink)}
+.abas svg{width:21px;height:21px}
+/* vitrine */
+.hero{padding:22px 0 4px}
+.hero h1{font-size:clamp(34px,8vw,64px);margin:12px 0 8px}
+.hero p{font-size:clamp(15px,2vw,19px)}
+.destaque{margin-top:18px;display:block}
+.destaque .linha{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px}
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 24px}
+.item .info{padding:10px 12px}
+.item .nome{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .pe{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--m)}
+.gratis{color:var(--ok)}
+.secao{font-weight:600;font-size:17px;margin:20px 0 0}
+.vazio{padding:40px 0;text-align:center;color:var(--sub)}
+.exclusivo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin:8px 0 28px}
+/* modelo */
+.ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border-radius:10px}
+.ficha>div{padding:10px 12px;border-right:1px solid var(--h)}.ficha>div:last-child{border-right:0}
+.ficha b{display:block;font-weight:500;margin-top:2px;font-size:14px}
+.cor{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--h);font-size:14px}
+.cor .bola{width:18px;height:18px}.cor span{flex:1;min-width:0}
+.cor a{color:var(--a2);font-size:13px;min-height:44px;display:inline-flex;align-items:center}
+.fotos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.fotos .foto{flex:0 0 100%;scroll-snap-align:center;border-radius:var(--r);aspect-ratio:1/1}
+.barra{position:fixed;left:0;right:0;bottom:var(--abas);z-index:6;background:#0f1011f0;border-top:1px solid var(--h);padding:12px 18px}
+.barra .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.barra .bt{flex:1}
+.licencas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-radius:10px;margin-top:12px}
+.licencas button{padding:10px 12px;text-align:left;border-right:1px solid var(--h);min-height:56px}
+.licencas button:last-child{border-right:0}
+.licencas button[aria-pressed=true]{background:var(--s3);box-shadow:inset 0 0 0 1px var(--a)}
+.licencas b{display:block;font-family:var(--mono);font-weight:500;font-size:14px;margin-top:2px}
+.pagina-modelo{padding-bottom:84px}
+.desc{color:var(--m);font-size:15px;line-height:1.55;margin-top:14px;white-space:pre-line}
+/* entrar */
+.centro{max-width:400px;margin:0 auto;text-align:center;padding-top:40px}
+.centro h1{font-size:30px;margin:18px 0 8px}
+.campo{width:100%;background:var(--s2);border:1px solid var(--h2);border-radius:10px;padding:13px 14px;font:inherit;font-size:16px;color:var(--ink);min-height:48px}
+.campo:focus{border-color:var(--a);outline:none}
+.digitos{display:flex;gap:8px;justify-content:center;margin:24px 0 16px}
+.digitos input{width:48px;height:58px;text-align:center;font:500 24px var(--mono);background:var(--s2);border:1px solid var(--h2);border-radius:10px;color:var(--ink)}
+.digitos input:focus{border-color:var(--a);outline:none}
+.msg{font-size:14px;margin-top:12px;min-height:20px}.msg.erro{color:var(--erro)}
+.link{color:var(--a2);font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+/* pix */
+.resumo{display:flex;gap:12px;align-items:center;padding:12px}
+.resumo .foto{width:56px;height:56px;aspect-ratio:1;border-radius:8px;flex:none}
+.qr{background:#fff;border-radius:14px;padding:12px;width:220px;height:220px;margin:16px auto 12px}
+.qr img{width:100%;height:100%;image-rendering:pixelated}
+.espera{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--m)}
+.ponto{width:8px;height:8px;border-radius:50%;background:var(--alerta);animation:pulsa 1.4s infinite}
+@keyframes pulsa{50%{opacity:.3}}
+.ajuda{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px;margin-top:16px;text-align:left}
+.ajuda p{font-size:13px;color:var(--sub);margin-top:2px}
+/* ok */
+.check{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:#4cc38a1f;border:1px solid #4cc38a55;color:var(--ok)}
+.arquivos{margin-top:18px;text-align:left}
+.arquivos div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--h);font:13px var(--mono)}
+.arquivos div:last-child{border-bottom:0}.arquivos span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* meus */
+.filtros{display:flex;gap:8px;margin:12px 0}
+.filtros button{border:1px solid var(--h2);border-radius:99px;padding:6px 12px;font-size:13px;color:var(--m);min-height:36px}
+.filtros button[aria-pressed=true]{background:var(--ink);color:var(--c);border-color:var(--ink)}
+.meu{display:flex;gap:12px;align-items:center;padding:12px;margin-bottom:10px}
+.meu .foto{width:64px;height:64px;aspect-ratio:1;border-radius:10px;flex:none}
+.meu .t{flex:1;min-width:0}.meu .t b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meu .bt2{padding:10px 12px}
+.termos{max-width:680px;padding:20px 0 40px;line-height:1.6;color:var(--m);font-size:15px}
+.termos h1{color:var(--ink);font-size:30px;margin-bottom:14px}.termos h2{color:var(--ink);font-size:17px;margin:20px 0 6px}
+.aviso{position:fixed;left:50%;bottom:calc(var(--abas) + 84px);transform:translateX(-50%);background:var(--s3);border:1px solid var(--h2);border-radius:10px;padding:10px 14px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.aviso.on{opacity:1}
+.carregando{height:120px;border-radius:var(--r);background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:brilho 1.2s infinite}
+@keyframes brilho{to{background-position:-200% 0}}
+@media (min-width:901px){
+  body{padding-bottom:0;--abas:0px}
+  .abas{display:none}.nav{display:flex}
+  .topo{border-bottom-color:var(--h)}.topo .wrap{padding:0 40px}
+  .wrap{padding:0 40px}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;padding:32px 0 8px}
+  .destaque{margin-top:0;box-shadow:0 30px 80px #000a}
+  .destaque .foto{aspect-ratio:16/9}
+  .hero h1{font-size:56px}
+  body.logado #entrar-topo{display:none}
+  .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .pagina-modelo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-top:24px}
+  .pagina-modelo{padding-bottom:0}
+  .fotos{position:sticky;top:76px;align-self:start}.fotos .foto{aspect-ratio:auto;height:min(620px,calc(100dvh - 110px))}
+  .barra{position:static;background:none;border:0;padding:0;margin-top:20px}
+  .barra .in{max-width:none}
+  .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:900px;margin:0 auto;padding-top:30px}
+  .duas .centro{padding-top:0}
+}
+@media (min-width:1200px){.grade{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<header class="topo"><div class="wrap">
+  <a class="marca" href="#/"><img src="simbolo.svg" alt="" width="24" height="24">Malha <small>por Nosso Projeto 3D</small></a>
+  <nav class="nav" aria-label="Principal">
+    <a href="#/" data-aba="loja">Modelos</a><a href="#/gratis" data-aba="gratis">Grátis</a><a href="#/meus" data-aba="meus">Meus arquivos</a>
+    <a class="bt2" style="padding:8px 14px;min-height:38px;font-size:14px" data-exclusivo target="_blank" rel="noopener noreferrer">Quero um exclusivo</a>
+  </nav>
+  <a class="bt2" id="entrar-topo" href="#/entrar" style="padding:6px 12px;min-height:36px;font-size:13px">Entrar</a>
+</div></header>
+<main id="tela" class="wrap"><noscript><p class="vazio">A loja precisa do JavaScript ligado.</p></noscript></main>
+<nav class="abas" aria-label="Abas">
+  <a href="#/" data-aba="loja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10l9-6 9 6v10H3z"/></svg>Loja</a>
+  <a href="#/gratis" data-aba="gratis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12h14M12 5v14"/></svg>Grátis</a>
+  <a href="#/meus" data-aba="meus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM4 10h16"/></svg>Meus arquivos</a>
+  <a data-exclusivo target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H8l-4 4z"/></svg>Exclusivo</a>
+</nav>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<script>
+const API = location.hostname === 'localhost' && location.port === '4321' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
+const ZAP = 'https://wa.me/5562993152843?text=';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Grátis';
+const mb = (b) => b >= 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
+const S = { modelos: null, eu: null, token: localStorage.getItem('malha.token') || '', email: localStorage.getItem('malha.email') || '', timer: null };
+const tela = $('#tela');
+
+document.querySelectorAll('[data-exclusivo]').forEach((a) => a.href = ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: '));
+
+function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('on'), 2600); }
+
+async function api(caminho, dados, metodo) {
+  const r = await fetch(API + caminho, { method: metodo || (dados ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...(S.token ? { authorization: 'Bearer ' + S.token } : {}) }, body: dados ? JSON.stringify(dados) : undefined });
+  const j = await r.json().catch(() => ({ erro: 'rede' }));
+  if (r.status === 401 && S.token) { sair(true); }
+  if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), j);
+  return j;
+}
+function sair(silencio) { S.token = ''; S.eu = null; localStorage.removeItem('malha.token'); if (!silencio) aviso('Você saiu.'); topo(); }
+function topo() {
+  const b = $('#entrar-topo');
+  document.body.classList.toggle('logado', !!S.token);
+  if (S.token) { b.textContent = 'Meus arquivos'; b.href = '#/meus'; } else { b.textContent = 'Entrar'; b.href = '#/entrar'; }
+}
+async function carregaModelos() { if (!S.modelos) S.modelos = (await api('/api/modelos')).modelos; return S.modelos; }
+const capa = (m) => (m.fotos && m.fotos[0]) || '';
+const bolas = (m) => `<span class="bolas">${(m.cores || []).slice(0, 4).map((c) => `<i class="bola" style="background:${esc(c.hex || '#888')}"></i>`).join('')}</span>`;
+const fichaCurta = (m) => [m.ficha && m.ficha.tempo, m.ficha && m.ficha.filamento].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join('');
+const cartao = (m) => `<a class="card item" href="#/m/${esc(m.id)}"><div class="foto" style="background-image:url('${esc(capa(m))}')" role="img" aria-label="${esc(m.nome)}"></div>
+  <div class="info"><div class="nome">${esc(m.nome)}</div><div class="pe"><span class="${m.preco ? '' : 'gratis'}">${reais(m.preco)}</span>${bolas(m)}</div></div></a>`;
+
+function marcaAba(aba) { document.querySelectorAll('[data-aba]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.aba === aba)); }
+function pare() { clearInterval(S.timer); S.timer = null; }
+
+/* ---------- telas ---------- */
+async function telaLoja(soGratis) {
+  marcaAba(soGratis ? 'gratis' : 'loja');
+  tela.innerHTML = '<div class="carregando" style="margin-top:24px"></div>';
+  let l;
+  try { l = await carregaModelos(); } catch (e) { tela.innerHTML = '<p class="vazio">Não deu para abrir a loja agora. Tente de novo em instantes.</p>'; return; }
+  const lista = soGratis ? l.filter((m) => !m.preco) : l;
+  const novo = !soGratis && lista[0];
+  tela.innerHTML = `
+  ${soGratis ? `<div class="hero" style="display:block"><h1 class="D g">Modelos grátis</h1><p class="sub">Entre com seu e-mail e baixe à vontade.</p></div>` : `
+  <section class="hero">
+    <div><span class="pill"><i class="bola" style="width:6px;height:6px;background:var(--a2)"></i>${novo ? 'Novo: ' + esc(novo.nome) : 'Loja de arquivos 3D'}</span>
+      <h1 class="D g">Arquivos 3D prontos para imprimir</h1>
+      <p class="sub">STL e 3MF com as cores pintadas e o perfil que usamos.</p></div>
+    ${novo ? `<a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
+      <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a>` : ''}
+  </section>`}
+  ${lista.length ? `<div class="grade">${(novo ? lista.slice(1) : lista).map(cartao).join('')}</div>` : '<p class="vazio">Em breve, os primeiros modelos. 👀</p>'}
+  <div class="card exclusivo"><div><b style="font-weight:600">Quer um modelo que não existe?</b><p class="lab" style="margin-top:3px">A gente cria sob encomenda.</p></div><a class="bt2 zap" data-exclusivo href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
+}
+
+async function telaModelo(id) {
+  marcaAba('loja');
+  let m;
+  try { m = (await carregaModelos()).find((x) => x.id === id); } catch (e) {}
+  if (!m) { tela.innerHTML = '<p class="vazio">Modelo não encontrado. <a class="link" href="#/">Voltar à loja</a></p>'; return; }
+  let lic = 'pessoal';
+  const f = m.ficha || {};
+  tela.innerHTML = `<a class="voltar" href="#/">‹ Loja</a>
+  <div class="pagina-modelo">
+    <div class="fotos">${(m.fotos.length ? m.fotos : ['']).map((u) => `<div class="foto" style="background-image:url('${esc(u)}')" role="img" aria-label="${esc(m.nome)}"></div>`).join('')}</div>
+    <div>
+      <h1 class="D" style="font-size:30px;margin-top:14px">${esc(m.nome)}</h1>
+      <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${esc(f.arquivos || 'STL, 3MF')}</b></div></div>
+      ${m.descricao ? `<p class="desc">${esc(m.descricao)}</p>` : ''}
+      ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc([c.marca, c.gramas && c.gramas + ' g'].filter(Boolean).join(', '))}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
+      ${m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
+      ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">O que vem no ZIP</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
+      <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco ? 'Uso pessoal' : 'Grátis'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
+        <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar grátis'}</button></div></div>
+      <p class="lab" style="margin:14px 0 30px">Arrependeu? Reembolso em até 7 dias, se ainda não baixou. <a class="link" style="font-size:12px;min-height:0" href="#/termos">Termos</a></p>
+    </div>
+  </div>`;
+  tela.querySelectorAll('[data-lic]').forEach((b) => b.onclick = () => {
+    lic = b.dataset.lic;
+    tela.querySelectorAll('[data-lic]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    $('#lic-rot').textContent = lic === 'comercial' ? 'Comercial' : 'Uso pessoal';
+    $('#lic-preco').textContent = reais(lic === 'comercial' ? m.preco_comercial : m.preco);
+  });
+  $('#comprar').onclick = async (ev) => {
+    if (!S.token) { sessionStorage.setItem('malha.depois', JSON.stringify({ modelo: m.id, licenca: lic })); location.hash = '#/entrar'; return; }
+    ev.target.disabled = true;
+    await compra(m.id, lic).finally(() => { ev.target.disabled = false; });
+  };
+}
+
+async function compra(modelo, licenca) {
+  try {
+    const { pedido } = await api('/api/comprar', { modelo, licenca });
+    S.eu = null;
+    location.hash = pedido.status === 'pago' ? '#/ok/' + pedido.id : '#/pix/' + pedido.id;
+  } catch (e) { aviso(e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
+}
+
+function telaEntrar() {
+  marcaAba('');
+  if (S.token) { location.hash = '#/meus'; return; }
+  tela.innerHTML = `<div class="centro">
+    <img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto">
+    <h1 class="D">Entrar na Malha</h1><p class="sub">Sem senha: mandamos um código para o seu e-mail.</p>
+    <form id="f-email" style="margin-top:22px;display:grid;gap:12px">
+      <label class="lab" for="email" style="text-align:left">Seu e-mail</label>
+      <input class="campo" id="email" type="email" inputmode="email" autocomplete="email" required placeholder="voce@gmail.com" value="${esc(S.email)}">
+      <button class="bt cheio" type="submit">Receber código</button>
+      <p class="msg" id="msg"></p>
+    </form></div>`;
+  $('#f-email').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const email = $('#email').value.trim().toLowerCase(), b = ev.target.querySelector('button');
+    b.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = 'Enviando…';
+    try { await api('/api/entrar', { email }); S.email = email; localStorage.setItem('malha.email', email); telaCodigo(); }
+    catch (e) {
+      $('#msg').className = 'msg erro';
+      $('#msg').textContent = e.message === 'espere' ? `Já mandamos um código. Espere ${e.segundos} s para pedir outro.` : e.message === 'email-invalido' ? 'Confira o e-mail.' : 'O e-mail não saiu agora. Tente de novo em instantes.';
+      if (e.message === 'espere') setTimeout(telaCodigo, 1200);
+    } finally { b.disabled = false; }
+  };
+}
+
+function telaCodigo() {
+  const oculto = S.email.replace(/^(.{2})[^@]*/, '$1•••');
+  tela.innerHTML = `<div class="centro">
+    <img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto">
+    <h1 class="D">Confira seu e-mail</h1><p class="sub">Mandamos um código de 6 números para<br><b style="color:var(--ink);font-weight:500">${esc(oculto)}</b></p>
+    <form id="f-cod"><div class="digitos">${'<input inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Dígito do código">'.repeat(6)}</div>
+    <button class="bt cheio" type="submit" disabled>Entrar</button><p class="msg" id="msg"></p></form>
+    <p class="sub" style="font-size:14px;margin-top:8px">Não chegou? Olhe no spam ou <button class="link" id="reenviar" disabled>reenviar em <span id="seg">60</span> s</button></p>
+    <button class="link" onclick="telaEntrar()">Usar outro e-mail</button>
+    <p class="lab" style="margin-top:40px">O código vale por 10 minutos.</p></div>`;
+  const ins = [...tela.querySelectorAll('.digitos input')], bt = tela.querySelector('#f-cod button');
+  const valor = () => ins.map((i) => i.value).join('');
+  ins.forEach((inp, i) => {
+    inp.oninput = () => {
+      const d = inp.value.replace(/\D/g, '');
+      if (d.length > 1) { d.slice(0, 6).split('').forEach((c, k) => { if (ins[k]) ins[k].value = c; }); ins[Math.min(5, d.length - 1)].focus(); }
+      else { inp.value = d; if (d && ins[i + 1]) ins[i + 1].focus(); }
+      bt.disabled = valor().length !== 6;
+      if (valor().length === 6) $('#f-cod').requestSubmit();
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); };
+  });
+  ins[0].focus();
+  let s = 60; const t = setInterval(() => { s--; const el = $('#seg'); if (!el) return clearInterval(t); el.textContent = s; if (s <= 0) { clearInterval(t); $('#reenviar').disabled = false; $('#reenviar').textContent = 'reenviar'; } }, 1000);
+  $('#reenviar').onclick = async () => { try { await api('/api/entrar', { email: S.email }); aviso('Código reenviado.'); telaCodigo(); } catch (e) { aviso(e.segundos ? `Espere ${e.segundos} s.` : 'Não deu para reenviar agora.'); } };
+  $('#f-cod').onsubmit = async (ev) => {
+    ev.preventDefault(); bt.disabled = true;
+    try {
+      const r = await api('/api/confirmar', { email: S.email, codigo: valor() });
+      S.token = r.token; localStorage.setItem('malha.token', r.token); topo();
+      const depois = JSON.parse(sessionStorage.getItem('malha.depois') || 'null'); sessionStorage.removeItem('malha.depois');
+      if (depois) await compra(depois.modelo, depois.licenca); else location.hash = '#/meus';
+    } catch (e) {
+      $('#msg').className = 'msg erro';
+      $('#msg').textContent = { 'codigo-errado': `Código errado. ${e.restam > 0 ? 'Restam ' + e.restam + ' tentativas.' : 'Peça outro código.'}`, 'codigo-vencido': 'O código venceu. Peça outro.', tentativas: 'Muitas tentativas. Peça outro código.' }[e.message] || 'Não deu certo. Tente de novo.';
+      ins.forEach((i) => i.value = ''); ins[0].focus();
+    }
+  };
+}
+
+function ajudaPix(p) {
+  const nome = p.modelo && p.modelo.nome || '';
+  return `<div class="card ajuda"><div><b style="font-weight:500;font-size:14px">Problema com o pagamento?</b><p>Fale direto com a gente.</p></div>
+    <a class="bt2 zap" href="${ZAP + encodeURIComponent(`Oi! Tive um problema com o pagamento na Malha.\nModelo: ${nome}\nPedido: ${p.id}`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
+}
+
+async function telaPix(id) {
+  marcaAba('');
+  if (!S.token) { location.hash = '#/entrar'; return; }
+  let p;
+  try { p = (await api('/api/pedido/' + id)).pedido; } catch (e) { tela.innerHTML = '<p class="vazio">Pedido não encontrado. <a class="link" href="#/meus">Meus arquivos</a></p>'; return; }
+  if (p.status === 'pago') { location.hash = '#/ok/' + id; return; }
+  if (p.status !== 'pendente') {
+    tela.innerHTML = `<div class="centro"><h1 class="D">Esse Pix venceu</h1><p class="sub">Nada foi cobrado. É só gerar outro.</p><a class="bt cheio" style="margin-top:20px" href="#/m/${esc(p.modelo.id)}">Voltar ao modelo</a>${ajudaPix(p)}</div>`;
+    return;
+  }
+  tela.innerHTML = `<div class="duas"><div>
+    <a class="voltar" href="#/m/${esc(p.modelo.id)}">‹ Pagar com Pix</a>
+    <div class="card resumo"><div class="foto" style="background-image:url('${esc(p.modelo.fotos[0] || '')}')"></div><div style="min-width:0"><b style="font-weight:500">${esc(p.modelo.nome)}</b><div class="lab">Licença ${p.licenca === 'comercial' ? 'comercial' : 'de uso pessoal'}</div></div><b style="margin-left:auto;font-family:var(--mono);font-weight:500">${reais(p.valor)}</b></div>
+    ${ajudaPix(p)}</div>
+    <div class="centro" style="padding-top:8px">
+    <div class="qr"><img alt="QR Code do Pix" src="data:image/png;base64,${esc(p.qr64)}"></div>
+    <p class="espera"><i class="ponto"></i>Esperando o pagamento, expira em <span id="expira" style="font-family:var(--mono)"></span></p>
+    <button class="bt cheio" id="copiar" style="margin-top:16px">Copiar código Pix</button>
+    <p class="sub" style="font-size:13px;margin-top:12px">Pague no app do seu banco. Assim que cair, o download libera aqui e chega no seu e-mail.</p>
+    </div></div>`;
+  $('#copiar').onclick = async () => { try { await navigator.clipboard.writeText(p.qr); aviso('Código Pix copiado. Cole no app do banco.'); } catch (e) { prompt('Copie o código Pix:', p.qr); } };
+  const passo = () => {
+    const s = Math.max(0, Math.round((p.expira - Date.now()) / 1000)), el = $('#expira');
+    if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  };
+  passo();
+  let n = 0;
+  S.timer = setInterval(async () => {
+    passo();
+    if (++n % 4) return; // pergunta a cada 4 s
+    try {
+      const q = (await api('/api/pedido/' + id)).pedido;
+      if (q.status === 'pago') { pare(); S.eu = null; location.hash = '#/ok/' + id; }
+      else if (q.status !== 'pendente') { pare(); telaPix(id); }
+    } catch (e) {}
+  }, 1000);
+}
+
+async function carregaEu() { if (!S.eu) S.eu = await api('/api/eu'); return S.eu; }
+
+async function telaOk(id) {
+  marcaAba('meus');
+  if (!S.token) { location.hash = '#/entrar'; return; }
+  let a;
+  try { a = (await carregaEu()).arquivos.find((x) => x.id === id && x.status === 'pago'); } catch (e) {}
+  if (!a) { location.hash = '#/meus'; return; }
+  const m = a.modelo, total = m.conteudo.reduce((s, x) => s + x.tamanho, 0);
+  tela.innerHTML = `<div class="duas"><div class="centro">
+    <div class="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5L20 7"/></svg></div>
+    <h1 class="D">${a.valor ? 'Pagamento recebido' : 'É seu!'}</h1><p class="sub">${esc(m.nome)} é seu. Bom proveito!</p>
+    ${m.conteudo.length ? `<div class="card arquivos">${m.conteudo.map((x) => `<div><span>${esc(x.nome.split('/').pop())}</span><span class="sub">${mb(x.tamanho)}</span></div>`).join('')}</div>` : ''}
+    <button class="bt cheio" style="margin-top:16px" data-baixar="${esc(a.id)}">Baixar tudo${total ? ` (ZIP, ${mb(total)})` : ''}</button>
+    <p class="lab" style="margin-top:10px">${a.restam == null ? 'Baixe quantas vezes quiser.' : `Restam ${a.restam} downloads.`} Fica guardado em Meus arquivos.</p>
+    </div><div>
+    ${m.cores.length ? `<h2 class="secao" style="margin-top:24px">Já tem as cores?</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
+    ${a.valor ? ajudaPix({ id: a.id, modelo: m }) : ''}</div></div>`;
+  ligaBaixar();
+}
+
+function ligaBaixar() {
+  tela.querySelectorAll('[data-baixar]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { const { url } = await api('/api/baixar', { pedido: b.dataset.baixar }); location.href = url; S.eu = null; aviso('Baixando…'); }
+    catch (e) { aviso(e.message === 'limite' ? 'Você já usou os 5 downloads. Fale com a gente no WhatsApp.' : 'O download não abriu agora. Tente de novo.'); }
+    finally { setTimeout(() => { b.disabled = false; }, 3000); }
+  });
+}
+
+async function telaMeus(filtro) {
+  marcaAba('meus');
+  if (!S.token) {
+    tela.innerHTML = `<div class="centro"><h1 class="D">Meus arquivos</h1><p class="sub">Entre com seu e-mail para ver o que você comprou ou pegou grátis.</p><a class="bt cheio" style="margin-top:20px" href="#/entrar">Entrar</a></div>`;
+    return;
+  }
+  tela.innerHTML = '<div class="carregando" style="margin-top:24px"></div>';
+  let eu;
+  try { eu = await carregaEu(); } catch (e) { tela.innerHTML = '<p class="vazio">Não deu para abrir agora. Tente de novo.</p>'; return; }
+  const pagos = eu.arquivos.filter((a) => a.status === 'pago'), pend = eu.arquivos.filter((a) => a.status === 'pendente');
+  const comprados = pagos.filter((a) => a.valor), gratis = pagos.filter((a) => !a.valor);
+  const lista = filtro === 'comprados' ? comprados : filtro === 'gratis' ? gratis : pagos;
+  const quando = (t) => { const d = new Date(t), h = new Date(); return d.toDateString() === h.toDateString() ? 'hoje' : 'em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
+  tela.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:20px"><h1 class="D" style="font-size:28px">Meus arquivos</h1><span class="pill" title="${esc(eu.email)}">${esc(eu.email.replace(/^(.{2})[^@]*/, '$1•••'))}</span></div>
+    <div class="filtros" role="group" aria-label="Filtrar"><button data-f="" aria-pressed="${!filtro}">Todos ${pagos.length}</button><button data-f="comprados" aria-pressed="${filtro === 'comprados'}">Comprados ${comprados.length}</button><button data-f="gratis" aria-pressed="${filtro === 'gratis'}">Grátis ${gratis.length}</button></div>
+    ${pend.map((a) => `<a class="card meu" href="#/pix/${esc(a.id)}"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b><span class="lab" style="color:var(--alerta)">Pix esperando pagamento</span></div><span class="bt2">Pagar</span></a>`).join('')}
+    ${lista.length ? lista.map((a) => `<div class="card meu"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b>
+      <div class="lab">${a.valor ? 'Comprado ' + quando(a.pago) + (a.licenca === 'comercial' ? ' · comercial' : '') : 'Grátis'}</div><div class="lab">Downloads: ${a.restam == null ? 'à vontade' : 'restam ' + a.restam + ' de 5'}</div></div>
+      <button class="bt2" data-baixar="${esc(a.id)}" aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
+      : `<p class="vazio">Nada aqui ainda. <a class="link" href="#/">Ver os modelos</a></p>`}
+    <div class="card exclusivo"><div><b style="font-weight:600">Quer um modelo que não existe?</b><p class="lab" style="margin-top:3px">A gente cria sob encomenda.</p></div><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
+    <p style="text-align:center;margin-bottom:30px"><button class="link" id="sair">Sair desta conta</button></p>`;
+  tela.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => telaMeus(b.dataset.f));
+  $('#sair').onclick = async () => { await api('/api/sair', {}).catch(() => {}); sair(); location.hash = '#/'; };
+  ligaBaixar();
+}
+
+function telaTermos() {
+  marcaAba('');
+  tela.innerHTML = `<article class="termos"><h1 class="D">Termos da Malha</h1>
+  <h2>O que você recebe</h2><p>Um ZIP com os arquivos do modelo (STL e, quando houver, 3MF com as cores e o perfil) e um arquivo LICENCA.txt com o seu nome e e-mail. Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
+  <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
+  <h2>Licença comercial</h2><p>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
+  <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Depois do primeiro download, só se o arquivo tiver defeito; aí a gente corrige ou devolve.</p>
+  <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
+  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos e identificar a licença. Não vendemos nem repassamos.</p>
+  <p style="margin-top:24px"><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Tenho uma dúvida sobre a Malha: ')}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></p></article>`;
+}
+
+function rota() {
+  pare(); window.scrollTo(0, 0);
+  const h = location.hash.replace(/^#\/?/, ''), [a, b] = h.split('/');
+  if (h === 'meus' || a === 'meus') return telaMeus();
+  if (a === 'gratis') return telaLoja(true);
+  if (a === 'm' && b) return telaModelo(decodeURIComponent(b));
+  if (a === 'entrar') return telaEntrar();
+  if (a === 'pix' && b) return telaPix(b);
+  if (a === 'ok' && b) return telaOk(b);
+  if (a === 'termos') return telaTermos();
+  return telaLoja(false);
+}
+if (location.hash === '#meus') location.hash = '#/meus';
+addEventListener('hashchange', rota);
+topo(); rota();
+</script>
+</body>
+</html>

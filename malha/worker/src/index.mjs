@@ -1,0 +1,401 @@
+/* Loja Malha (https://malha.auto-insta.workers.dev), atende a página nossoprojeto3d.com.br/stl/.
+   Cliente (token do login no cabeçalho authorization: Bearer):
+   GET  /api/modelos               vitrine (só publicados)
+   POST /api/entrar   {email}      manda o código de 6 dígitos por e-mail (Brevo)
+   POST /api/confirmar {email, codigo} → {token}  (vale 90 dias)
+   POST /api/sair
+   GET  /api/eu                    e-mail, nome e "Meus arquivos" (pedidos pagos e Pix pendentes)
+   POST /api/comprar  {modelo, licenca, nome?}  cria o Pix (ou libera, se grátis) → pedido com QR
+   GET  /api/pedido/ID             situação do Pix (confere no Mercado Pago se ainda pendente)
+   POST /api/baixar   {pedido}     link de download de uso único, 10 min; pagos: até 5 downloads
+   GET  /d/ID                      o ZIP do Drive com LICENCA.txt do comprador dentro
+   GET  /f/ID                      foto de modelo
+   POST /api/mp                    aviso do Mercado Pago (só dispara uma conferência na API, não confia no corpo)
+   Painel (token do Supabase de quem é de achadinhos_membros):
+   GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
+   POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
+   POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
+   Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
+   GET  /api/avisos                avisos de venda ainda não mandados (e marca como mandados) */
+import { infoArquivo, pedaco } from './drive.mjs';
+import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive } from './loja.mjs';
+
+const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
+const MAX_DOWNLOADS = 5, DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
+const MP = 'https://api.mercadopago.com';
+
+const cors = (req) => {
+  const o = req.headers.get('origin');
+  return { 'access-control-allow-origin': ORIGENS.includes(o) ? o : ORIGENS[0], 'access-control-allow-headers': 'authorization, content-type, x-robo-chave',
+    'access-control-allow-methods': 'GET, POST, OPTIONS', vary: 'origin' };
+};
+const json = (req, dados, status = 200) => Response.json(dados, { status, headers: cors(req) });
+const erro = (req, codigo, status = 400, extra = {}) => json(req, { erro: codigo, ...extra }, status);
+const corpo = (req) => req.json().catch(() => ({}));
+const agora = () => Date.now();
+const dataBR = (t) => new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const um = (env, sql, ...p) => env.DB.prepare(sql).bind(...p).first();
+const todos = async (env, sql, ...p) => (await env.DB.prepare(sql).bind(...p).all()).results;
+const roda = (env, sql, ...p) => env.DB.prepare(sql).bind(...p).run();
+const saude = (env, tipo, ok, ms, detalhe = '') =>
+  roda(env, 'insert into saude (quando, tipo, ok, ms, detalhe) values (?,?,?,?,?)', agora(), tipo, ok ? 1 : 0, ms, String(detalhe).slice(0, 300)).catch(() => {});
+
+/* ---------- login ---------- */
+async function cliente(req, env) {
+  const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!tk) return null;
+  const s = await um(env, 'select c.* from sessoes s join clientes c on c.id = s.cliente where s.hash = ? and s.ate > ?', await sha256(tk), agora());
+  return s || null;
+}
+
+async function emailDoDia(env) {
+  const dia = new Date().toISOString().slice(0, 10);
+  const r = await um(env, 'select qtd from emails where dia = ?', dia);
+  return { dia, qtd: r ? r.qtd : 0 };
+}
+async function mandaEmail(env, para, assunto, html, texto) {
+  const { dia, qtd } = await emailDoDia(env);
+  if (qtd >= LIMITE_EMAILS_DIA) { await saude(env, 'brevo', false, 0, 'limite do dia'); throw new Error('limite de e-mails'); }
+  const t0 = agora();
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST', headers: { 'api-key': env.BREVO_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ sender: { name: 'Malha', email: env.REMETENTE }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto }),
+  });
+  await saude(env, 'brevo', r.ok, agora() - t0, r.ok ? '' : await r.text());
+  if (!r.ok) throw new Error('brevo ' + r.status);
+  await roda(env, 'insert into emails (dia, qtd) values (?, 1) on conflict(dia) do update set qtd = qtd + 1', dia);
+}
+const casca = (miolo) => `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#111">${miolo}<p style="color:#888;font-size:12px;margin-top:32px">Malha, por Nosso Projeto 3D</p></div>`;
+
+async function entrar(req, env) {
+  const email = normalizaEmail((await corpo(req)).email);
+  if (!emailValido(email)) return erro(req, 'email-invalido');
+  const t = agora();
+  const c = await um(env, 'select envios from codigos where email = ?', email);
+  const envios = c ? JSON.parse(c.envios) : [];
+  const espera = esperaCodigo(envios, t);
+  if (espera) return erro(req, 'espere', 429, { segundos: espera });
+  const codigo = codigoEntrada();
+  const novos = [...envios.filter((x) => t - x < 3600e3), t];
+  await roda(env, `insert into codigos (email, hash, ate, tentativas, envios) values (?,?,?,0,?)
+    on conflict(email) do update set hash = excluded.hash, ate = excluded.ate, tentativas = 0, envios = excluded.envios`,
+    email, await sha256(email + ':' + codigo + ':' + env.SEGREDO), t + 10 * 60e3, JSON.stringify(novos));
+  try {
+    await mandaEmail(env, email, `Seu código da Malha: ${codigo}`,
+      casca(`<p>Seu código para entrar na Malha é</p><p style="font-size:32px;font-weight:700;letter-spacing:6px">${codigo}</p><p>Ele vale por 10 minutos. Se não foi você, ignore este e-mail.</p>`),
+      `Seu código para entrar na Malha é ${codigo}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail.`);
+  } catch (e) { return erro(req, 'email-falhou', 503); }
+  return json(req, { ok: true });
+}
+
+async function confirmar(req, env) {
+  const b = await corpo(req), email = normalizaEmail(b.email), codigo = String(b.codigo || '').replace(/\D/g, '');
+  const c = await um(env, 'select * from codigos where email = ?', email);
+  if (!c || !c.hash || c.ate < agora()) return erro(req, 'codigo-vencido');
+  if (c.tentativas >= 5) return erro(req, 'tentativas', 429);
+  if (await sha256(email + ':' + codigo + ':' + env.SEGREDO) !== c.hash) {
+    await roda(env, 'update codigos set tentativas = tentativas + 1 where email = ?', email);
+    return erro(req, 'codigo-errado', 400, { restam: 4 - c.tentativas });
+  }
+  await roda(env, 'update codigos set hash = null where email = ?', email);
+  await roda(env, 'insert into clientes (email, criado) values (?, ?) on conflict(email) do nothing', email, agora());
+  const cl = await um(env, 'select id from clientes where email = ?', email);
+  const token = aleatorio(40, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
+  await roda(env, 'insert into sessoes (hash, cliente, ate) values (?,?,?)', await sha256(token), cl.id, agora() + 90 * DIA);
+  return json(req, { token, email });
+}
+
+/* ---------- vitrine ---------- */
+const PUBLICO = 'id, nome, descricao, preco, preco_comercial, fotos, cores, ficha, conteudo, ordem';
+const abreModelo = (m) => m && ({ ...m, fotos: JSON.parse(m.fotos), cores: JSON.parse(m.cores), ficha: JSON.parse(m.ficha), conteudo: JSON.parse(m.conteudo) });
+async function modelos(req, env) {
+  const l = await todos(env, `select ${PUBLICO} from modelos where publicado = 1 order by ordem, criado desc`);
+  return new Response(JSON.stringify({ modelos: l.map(abreModelo) }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
+}
+
+/* ---------- Pix ---------- */
+async function mp(env, metodo, caminho, dados, idem) {
+  const t0 = agora();
+  const r = await fetch((env.MP_URL || MP) + caminho, { method: metodo, headers: { authorization: 'Bearer ' + env.MP_TOKEN, 'content-type': 'application/json', ...(idem ? { 'x-idempotency-key': idem } : {}) },
+    body: dados ? JSON.stringify(dados) : undefined });
+  const j = await r.json().catch(() => ({}));
+  await saude(env, 'mp', r.ok, agora() - t0, r.ok ? '' : r.status + ' ' + JSON.stringify(j).slice(0, 200));
+  if (!r.ok) throw new Error('mp ' + r.status);
+  return j;
+}
+
+const pedidoPublico = (p, m) => ({ id: p.id, status: p.status, valor: p.valor, licenca: p.licenca, modelo: m ? { id: m.id, nome: m.nome, fotos: JSON.parse(m.fotos) } : p.modelo,
+  qr: p.status === 'pendente' ? p.qr : undefined, qr64: p.status === 'pendente' ? p.qr64 : undefined, expira: p.expira, criado: p.criado, pago: p.pago });
+
+async function comprar(req, env, cl) {
+  const b = await corpo(req), licenca = b.licenca === 'comercial' ? 'comercial' : 'pessoal';
+  const m = await um(env, 'select * from modelos where id = ? and publicado = 1', String(b.modelo || ''));
+  if (!m) return erro(req, 'modelo', 404);
+  const valor = licenca === 'comercial' ? m.preco_comercial : m.preco;
+  if (valor == null) return erro(req, 'sem-licenca-comercial');
+  if (b.nome && String(b.nome).trim()) await roda(env, 'update clientes set nome = ? where id = ?', String(b.nome).trim().slice(0, 80), cl.id);
+  /* já tem esse arquivo com essa licença (ou melhor)? não cobra de novo */
+  const ja = await um(env, `select * from pedidos where cliente = ? and modelo = ? and status = 'pago' and (licenca = ? or licenca = 'comercial')`, cl.id, m.id, licenca);
+  if (ja) return json(req, { pedido: pedidoPublico(ja, m), jaTinha: true });
+  const id = idPedido(), t = agora();
+  if (!valor) {
+    await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, status, criado, pago) values (?,?,?,?,0,'pago',?,?)`, id, cl.id, m.id, licenca, t, t);
+    return json(req, { pedido: pedidoPublico(await um(env, 'select * from pedidos where id = ?', id), m) });
+  }
+  /* Pix pendente igual e ainda válido: devolve o mesmo QR */
+  const aberto = await um(env, `select * from pedidos where cliente = ? and modelo = ? and licenca = ? and status = 'pendente' and expira > ?`, cl.id, m.id, licenca, t + 3 * 60e3);
+  if (aberto) return json(req, { pedido: pedidoPublico(aberto, m) });
+  let o;
+  try {
+    o = await mp(env, 'POST', '/v1/orders', {
+      type: 'online', processing_mode: 'automatic', total_amount: (valor / 100).toFixed(2), external_reference: id,
+      description: 'Malha: ' + m.nome, payer: { email: cl.email },
+      transactions: { payments: [{ amount: (valor / 100).toFixed(2), payment_method: { id: 'pix', type: 'bank_transfer' }, expiration_time: 'PT30M' }] },
+    }, id);
+  } catch (e) { return erro(req, 'pix-falhou', 502); }
+  const pm = o.transactions.payments[0].payment_method;
+  await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, mp, status, qr, qr64, expira, criado) values (?,?,?,?,?,?,'pendente',?,?,?,?)`,
+    id, cl.id, m.id, licenca, valor, o.id, pm.qr_code, pm.qr_code_base64, t + 30 * 60e3, t);
+  return json(req, { pedido: pedidoPublico(await um(env, 'select * from pedidos where id = ?', id), m) });
+}
+
+/* pergunta ao Mercado Pago; se pagou, libera, manda o e-mail e deixa o aviso para o robô */
+async function atualiza(env, p) {
+  if (p.status !== 'pendente' || !p.mp) return p;
+  let o;
+  try { o = await mp(env, 'GET', '/v1/orders/' + p.mp); } catch (e) { return p; }
+  const st = statusDaOrder(o);
+  if (st === 'pendente') {
+    if (p.expira < agora() - 10 * 60e3) { await roda(env, `update pedidos set status = 'expirado' where id = ?`, p.id); return { ...p, status: 'expirado' }; }
+    return p;
+  }
+  const r = await roda(env, `update pedidos set status = ?, pago = ? where id = ? and status = 'pendente'`, st, st === 'pago' ? agora() : null, p.id);
+  if (st === 'pago' && r.meta.changes) {
+    const m = await um(env, 'select nome from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
+    await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
+      `💸 *Venda na Malha*\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? c.nome + ' · ' : ''}${c.email}`);
+    await mandaEmail(env, c.email, `Pagamento recebido: ${m.nome}`,
+      casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="color:#666">Pedido ${p.id}. Você pode baixar até ${MAX_DOWNLOADS} vezes.</p>`),
+      `Recebemos o seu Pix de ${reais(p.valor)}. ${m.nome} já está em Meus arquivos: ${env.LOJA}#meus\nPedido ${p.id}.`).catch(() => {});
+  }
+  return { ...p, status: st };
+}
+
+async function verPedido(req, env, cl, id) {
+  let p = await um(env, 'select * from pedidos where id = ? and cliente = ?', id, cl.id);
+  if (!p) return erro(req, 'pedido', 404);
+  p = await atualiza(env, p);
+  return json(req, { pedido: pedidoPublico(p, await um(env, 'select * from modelos where id = ?', p.modelo)) });
+}
+
+async function eu(req, env, cl) {
+  const l = await todos(env, `select p.*, m.nome as m_nome, m.fotos as m_fotos, m.conteudo as m_conteudo, m.cores as m_cores,
+      (select count(*) from downloads d where d.pedido = p.id and d.usado is not null) as baixados
+    from pedidos p join modelos m on m.id = p.modelo where p.cliente = ? and (p.status = 'pago' or (p.status = 'pendente' and p.expira > ?)) order by p.criado desc`, cl.id, agora());
+  return json(req, { email: cl.email, nome: cl.nome, arquivos: l.map((p) => ({ id: p.id, status: p.status, licenca: p.licenca, valor: p.valor, criado: p.criado, pago: p.pago,
+    modelo: { id: p.modelo, nome: p.m_nome, fotos: JSON.parse(p.m_fotos), conteudo: JSON.parse(p.m_conteudo), cores: JSON.parse(p.m_cores) },
+    restam: p.valor ? Math.max(0, MAX_DOWNLOADS - p.baixados) : null })) });
+}
+
+/* ---------- download ---------- */
+async function baixar(req, env, cl) {
+  const p = await um(env, `select * from pedidos where id = ? and cliente = ? and status = 'pago'`, String((await corpo(req)).pedido || ''), cl.id);
+  if (!p) return erro(req, 'pedido', 404);
+  if (p.valor) {
+    const n = await um(env, 'select count(*) as n from downloads where pedido = ? and usado is not null', p.id);
+    if (n.n >= MAX_DOWNLOADS) return erro(req, 'limite', 403);
+  }
+  await roda(env, 'delete from downloads where pedido = ? and usado is null', p.id); // só o link mais novo vale
+  const id = aleatorio(32, 'abcdefghijklmnopqrstuvwxyz0123456789');
+  await roda(env, 'insert into downloads (id, pedido, criado) values (?,?,?)', id, p.id, agora());
+  return json(req, { url: new URL('/d/' + id, req.url).href });
+}
+
+async function zipDoDrive(env, conta, drive, nomeLic, texto) {
+  const { tamanho } = await infoArquivo(conta, drive);
+  let cauda = 65536, fim;
+  for (;;) {
+    const de = Math.max(0, tamanho - cauda);
+    fim = lerFim(new Uint8Array(await (await pedaco(conta, drive, de, tamanho - 1)).arrayBuffer()), tamanho);
+    if (!fim.precisa) break;
+    if (cauda >= tamanho) throw new Error('fim do ZIP ilegível');
+    cauda = fim.precisa + 22 + 65535;
+  }
+  const { ate, extra } = emendaLicenca(fim, nomeLic, texto);
+  return { ate, extra, fim };
+}
+
+async function entregaZip(req, env, ctx, id) {
+  const d = await um(env, 'select * from downloads where id = ?', id);
+  if (!d || d.usado || d.criado < agora() - 10 * 60e3) return new Response('Link vencido. Volte em Meus arquivos e toque em Baixar de novo.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  /* marca antes de mandar: link de uso único */
+  const r = await roda(env, 'update downloads set usado = ? where id = ? and usado is null', agora(), id);
+  if (!r.meta.changes) return new Response('Link já usado.', { status: 410 });
+  const p = await um(env, 'select * from pedidos where id = ?', d.pedido);
+  const m = await um(env, 'select * from modelos where id = ?', p.modelo), c = await um(env, 'select * from clientes where id = ?', p.cliente);
+  const t0 = agora();
+  try {
+    const conta = JSON.parse(env.DRIVE_CONTA);
+    const { ate, extra } = await zipDoDrive(env, conta, m.drive, 'LICENCA.txt',
+      textoLicenca({ modelo: m.nome, nome: c.nome, email: c.email, pedido: p.id, licenca: p.licenca, data: dataBR(p.pago || p.criado) }));
+    const corpoZip = await pedaco(conta, m.drive, 0, ate - 1);
+    const { readable, writable } = new FixedLengthStream(ate + extra.length);
+    ctx.waitUntil((async () => {
+      try { await corpoZip.body.pipeTo(writable, { preventClose: true }); const w = writable.getWriter(); await w.write(extra); await w.close(); await saude(env, 'drive', true, agora() - t0, m.id); }
+      catch (e) { await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message); }
+    })());
+    return new Response(readable, { headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${nomeZip(m.nome)}"`, 'cache-control': 'no-store' } });
+  } catch (e) {
+    await saude(env, 'drive', false, agora() - t0, m.id + ': ' + e.message);
+    await roda(env, 'update downloads set usado = null where id = ?', id); // não gasta o download
+    return new Response('O arquivo não abriu agora. Tente de novo em alguns minutos; se continuar, fale com a gente no WhatsApp.', { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
+}
+
+/* ---------- painel ---------- */
+async function membro(req, env) {
+  const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!tk) return false;
+  if (env.PAINEL_TESTE && tk === env.PAINEL_TESTE) return true; // só no teste local (.dev.vars)
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/achadinhos_membros?select=user_id&limit=1`, { headers: { apikey: env.SUPABASE_KEY, authorization: 'Bearer ' + tk } });
+  const l = r.ok ? await r.json().catch(() => []) : [];
+  return Array.isArray(l) && l.length > 0;
+}
+const roboOk = new Map();
+async function robo(req, env) {
+  const chave = req.headers.get('x-robo-chave');
+  if (!chave) return false;
+  if (Date.now() - (roboOk.get(chave) || 0) < 600e3) return true;
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/achadinhos_robo`, { method: 'POST', headers: { apikey: env.SUPABASE_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ chave, acao: 'valido' }) });
+  if (!r.ok || (await r.json().catch(() => false)) !== true) return false;
+  roboOk.set(chave, Date.now());
+  return true;
+}
+
+async function painel(req, env) {
+  const t = agora();
+  const soma = async (desde) => um(env, `select count(*) as n, coalesce(sum(valor),0) as total from pedidos where status = 'pago' and valor > 0 and pago >= ?`, desde);
+  const hoje = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + 'T00:00:00-03:00').getTime();
+  const saudeDe = async (tipo) => ({
+    falhas24h: (await um(env, 'select count(*) as n from saude where tipo = ? and ok = 0 and quando > ?', tipo, t - DIA)).n,
+    ok24h: (await um(env, 'select count(*) as n from saude where tipo = ? and ok = 1 and quando > ?', tipo, t - DIA)).n,
+    ultimaFalha: await um(env, 'select quando, detalhe from saude where tipo = ? and ok = 0 order by quando desc limit 1', tipo),
+    msMedio: (await um(env, 'select avg(ms) as m from saude where tipo = ? and ok = 1 and quando > ?', tipo, t - 7 * DIA)).m,
+  });
+  let brevo = null;
+  try {
+    const a = await (await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': env.BREVO_KEY } })).json();
+    const plano = (a.plan || []).find((p) => p.creditsType === 'sendLimit');
+    brevo = { restam: plano ? plano.credits : null };
+  } catch (e) {}
+  const emails = await emailDoDia(env);
+  return json(req, {
+    vendas: { hoje: await soma(hoje), dias7: await soma(t - 7 * DIA), dias30: await soma(t - 30 * DIA) },
+    clientes: (await um(env, 'select count(*) as n from clientes')).n,
+    ultimos: await todos(env, `select p.id, p.status, p.valor, p.licenca, p.criado, p.pago, m.nome as modelo, c.email from pedidos p join modelos m on m.id = p.modelo join clientes c on c.id = p.cliente
+      where p.valor > 0 order by p.criado desc limit 30`),
+    modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago') as vendas from modelos m order by ordem, criado desc`)).map(abreModelo),
+    saude: { drive: await saudeDe('drive'), brevo: { ...(await saudeDe('brevo')), hoje: emails.qtd, limite: LIMITE_EMAILS_DIA, ...brevo }, mp: await saudeDe('mp') },
+  });
+}
+
+const centavos = (v) => (v === '' || v == null ? null : Math.round(Number(String(v).replace(',', '.')) * 100));
+async function salvaModelo(req, env) {
+  const b = await corpo(req), t = agora();
+  const nome = String(b.nome || '').trim().slice(0, 120);
+  if (!nome) return erro(req, 'nome');
+  const preco = centavos(b.preco) || 0, comercial = centavos(b.preco_comercial);
+  if (preco < 0 || preco > 100000 || (comercial != null && (comercial < 100 || comercial > 300000))) return erro(req, 'preco');
+  if (preco > 0 && preco < 100) return erro(req, 'preco'); // o Pix do MP pede pelo menos R$ 1
+  const drive = idDrive(b.drive);
+  if (b.publicado && !drive) return erro(req, 'sem-zip');
+  let arq = null;
+  if (drive) {
+    try {
+      const conta = JSON.parse(env.DRIVE_CONTA), info = await infoArquivo(conta, drive);
+      if (!/\.zip$/i.test(info.nome)) return erro(req, 'nao-zip');
+      const { fim } = await zipDoDrive(env, conta, drive, 'x', 'x');
+      arq = { nome: info.nome, tamanho: info.tamanho, conteudo: conteudoDoCD(fim.cd) };
+    } catch (e) { return erro(req, 'drive', 400, { detalhe: e.message }); }
+  }
+  const id = b.id || slug(nome) + '-' + aleatorio(3, 'abcdefghjkmnpqrstuvwxyz23456789');
+  const lista = (x) => JSON.stringify(Array.isArray(x) ? x.slice(0, 20) : []);
+  await roda(env, `insert into modelos (id, nome, descricao, preco, preco_comercial, fotos, cores, ficha, drive, arquivo, tamanho, conteudo, publicado, ordem, criado, atualizado)
+    values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict(id) do update set nome=excluded.nome, descricao=excluded.descricao, preco=excluded.preco, preco_comercial=excluded.preco_comercial,
+    fotos=excluded.fotos, cores=excluded.cores, ficha=excluded.ficha, drive=excluded.drive, arquivo=excluded.arquivo, tamanho=excluded.tamanho, conteudo=excluded.conteudo,
+    publicado=excluded.publicado, ordem=excluded.ordem, atualizado=excluded.atualizado`,
+    id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, lista(b.fotos), lista(b.cores), JSON.stringify(b.ficha && typeof b.ficha === 'object' ? b.ficha : {}),
+    drive || null, arq && arq.nome, arq && arq.tamanho, JSON.stringify(arq ? arq.conteudo : []), b.publicado ? 1 : 0, Number(b.ordem) || 0, t, t);
+  return json(req, { modelo: abreModelo(await um(env, 'select * from modelos where id = ?', id)) });
+}
+
+async function salvaFoto(req, env) {
+  const tipo = req.headers.get('content-type') || '';
+  if (!/^image\/(webp|jpeg|png)$/.test(tipo)) return erro(req, 'tipo');
+  const b = await req.arrayBuffer();
+  if (b.byteLength > 1.5e6) return erro(req, 'grande');
+  const id = aleatorio(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
+  await env.FOTOS.put(id, b, { metadata: { tipo } });
+  return json(req, { url: new URL('/f/' + id, req.url).href });
+}
+async function foto(env, id) {
+  const { value, metadata } = await env.FOTOS.getWithMetadata(id, { type: 'arrayBuffer', cacheTtl: 86400 });
+  if (!value) return new Response('', { status: 404 });
+  return new Response(value, { headers: { 'content-type': metadata.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
+}
+
+async function avisos(req, env) {
+  const l = await todos(env, 'select id, texto from avisos where enviado is null order by id limit 10');
+  if (l.length) await roda(env, `update avisos set enviado = ? where id in (${l.map(() => '?').join(',')})`, agora(), ...l.map((a) => a.id));
+  return json(req, { avisos: l.map((a) => a.texto) });
+}
+
+/* confere os Pix pendentes (cron) */
+async function confereTodos(env) {
+  const l = await todos(env, `select * from pedidos where status = 'pendente' and expira > ? order by criado limit 25`, agora() - 15 * 60e3);
+  for (const p of l) await atualiza(env, p);
+  await roda(env, 'delete from saude where quando < ?', agora() - 30 * DIA);
+  await roda(env, 'delete from sessoes where ate < ?', agora());
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
+    const u = new URL(req.url), c = u.pathname, M = req.method;
+    try {
+      if (M === 'GET' && c.startsWith('/d/')) return await entregaZip(req, env, ctx, c.slice(3));
+      if (M === 'GET' && c.startsWith('/f/')) return await foto(env, c.slice(3));
+      if (M === 'GET' && c === '/api/modelos') return await modelos(req, env);
+      if (M === 'POST' && c === '/api/entrar') return await entrar(req, env);
+      if (M === 'POST' && c === '/api/confirmar') return await confirmar(req, env);
+      if (M === 'POST' && c === '/api/mp') {
+        const b = await corpo(req), oid = (b.data && b.data.id) || u.searchParams.get('data.id') || u.searchParams.get('id');
+        const p = oid && await um(env, 'select * from pedidos where mp = ?', String(oid));
+        if (p) ctx.waitUntil(atualiza(env, p));
+        return new Response('ok');
+      }
+      if (c.startsWith('/api/painel')) {
+        if (!(await membro(req, env))) return erro(req, 'login', 401);
+        if (M === 'GET' && c === '/api/painel') return await painel(req, env);
+        if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
+        if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
+        return erro(req, 'rota', 404);
+      }
+      if (M === 'GET' && c === '/api/avisos') return (await robo(req, env)) ? await avisos(req, env) : erro(req, 'login', 401);
+      const cl = await cliente(req, env);
+      if (c.startsWith('/api/') && !cl) return erro(req, 'login', 401);
+      if (M === 'POST' && c === '/api/sair') { await roda(env, 'delete from sessoes where hash = ?', await sha256((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''))); return json(req, { ok: true }); }
+      if (M === 'GET' && c === '/api/eu') return await eu(req, env, cl);
+      if (M === 'POST' && c === '/api/comprar') return await comprar(req, env, cl);
+      if (M === 'GET' && c.startsWith('/api/pedido/')) return await verPedido(req, env, cl, c.slice(12));
+      if (M === 'POST' && c === '/api/baixar') return await baixar(req, env, cl);
+      return erro(req, 'rota', 404);
+    } catch (e) {
+      console.error(e);
+      return erro(req, 'interno', 500);
+    }
+  },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(confereTodos(env)); },
+};

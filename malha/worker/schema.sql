@@ -1,0 +1,24 @@
+-- Banco D1 "malha". Aplicar: npx wrangler d1 execute malha --remote --file schema.sql
+create table if not exists clientes (id integer primary key, email text unique not null, nome text, criado integer not null);
+-- código de entrada (hash) e os envios da última hora, para limitar
+create table if not exists codigos (email text primary key, hash text, ate integer, tentativas integer not null default 0, envios text not null default '[]');
+create table if not exists sessoes (hash text primary key, cliente integer not null, ate integer not null);
+-- preços em centavos; preco 0 = grátis; preco_comercial nulo = sem licença comercial
+create table if not exists modelos (
+  id text primary key, nome text not null, descricao text not null default '', preco integer not null default 0, preco_comercial integer,
+  fotos text not null default '[]', cores text not null default '[]', ficha text not null default '{}',
+  drive text, arquivo text, tamanho integer, conteudo text not null default '[]',
+  publicado integer not null default 0, ordem integer not null default 0, criado integer not null, atualizado integer not null);
+-- status: pendente | pago | expirado | cancelado | devolvido
+create table if not exists pedidos (
+  id text primary key, cliente integer not null, modelo text not null, licenca text not null, valor integer not null,
+  mp text, status text not null, qr text, qr64 text, expira integer, criado integer not null, pago integer);
+create index if not exists pedidos_cliente on pedidos(cliente);
+create index if not exists pedidos_status on pedidos(status);
+create table if not exists downloads (id text primary key, pedido text not null, criado integer not null, usado integer);
+create index if not exists downloads_pedido on downloads(pedido);
+-- saúde: drive (download), brevo (e-mail), mp (Pix)
+create table if not exists saude (id integer primary key, quando integer not null, tipo text not null, ok integer not null, ms integer, detalhe text);
+create table if not exists emails (dia text primary key, qtd integer not null);
+-- avisos para o robô do WhatsApp (busca em /api/avisos)
+create table if not exists avisos (id integer primary key, criado integer not null, texto text not null, enviado integer);
