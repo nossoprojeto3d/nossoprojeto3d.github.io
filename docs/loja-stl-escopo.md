@@ -60,4 +60,6 @@ Custo: zero, ou o mínimo possível. Próximos passos: layout → construção.
 
 ## Construção (13/12/2026)
 
-Worker, página, painel e aviso no WhatsApp prontos e testados (detalhes no CLAUDE.md, seção Loja Malha). Diferença do plano: os dados ficam no **D1 da Cloudflare**, não no Supabase (plano grátis no limite); o painel continua com o login do Supabase. Teste de ponta a ponta no Worker local com Mercado Pago falso: entrar com código (e-mail real), Pix, liberação, e-mail de pagamento recebido, aviso, 5 downloads, ZIP com LICENCA.txt íntegro (unzip e Utilitário de Arquivo), link de uso único. No ar com o **token de teste** do Mercado Pago: falta o Junior ativar as credenciais de produção.
+Worker, página, painel e aviso no WhatsApp prontos e testados (detalhes no CLAUDE.md, seção Loja Malha). Diferença do plano: os dados ficam no **D1 da Cloudflare**, não no Supabase (plano grátis no limite); o painel continua com o login do Supabase. Teste de ponta a ponta no Worker local com Mercado Pago falso: entrar com código (e-mail real), Pix, liberação, e-mail de pagamento recebido, aviso, 5 downloads, ZIP com LICENCA.txt íntegro (unzip e Utilitário de Arquivo), link de uso único. Credenciais de produção do Mercado Pago ativas desde 13/12/2026 (setor Arte / artesanato); Pix de R$ 1,00 criado e cancelado para conferir.
+
+Mercado Pago de produção ativo desde 13/12/2026 (setor Arte / artesanato); um Pix real de R$ 1,00 foi criado e cancelado para conferir. Token só em `~/.config/malha/mp-producao.token` e no segredo `MP_TOKEN`.
