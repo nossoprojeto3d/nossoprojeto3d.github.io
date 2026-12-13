@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#010102">
+<script>document.documentElement.dataset.tema = localStorage.getItem('malha.tema') === 'claro' ? 'claro' : 'escuro'; // antes de pintar, para não piscar</script>
 <meta property="og:title" content="Malha, por Nosso Projeto 3D">
 <meta property="og:description" content="Arquivos 3D prontos para imprimir. Pague com Pix e baixe na hora.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,7 +21,14 @@
   --ink:#f7f8f8;--m:#d0d6e0;--sub:#8a8f98;--ter:#62666d;--a:#5e6ad2;--a2:#828fff;--ok:#4cc38a;--alerta:#f2994a;--erro:#eb5757;--zap:#25d366;
   --fonte:Inter,system-ui,-apple-system,sans-serif;--titulo:'Space Grotesk',var(--fonte);--mono:'JetBrains Mono',ui-monospace,monospace;
   --r:14px;--abas:calc(62px + env(safe-area-inset-bottom));
+  --topo-bg:#010102cc;--barra-bg:#0f1011f0;--sombra:#000a;color-scheme:dark;
 }
+:root[data-tema=claro]{
+  --c:#f6f6f3;--s1:#ffffff;--s2:#f0f0ec;--s3:#e8e8e3;--h:#e1e1dc;--h2:#cbcbc5;
+  --ink:#111214;--m:#33363c;--sub:#5d626b;--ter:#7d828a;--a:#5e6ad2;--a2:#4652c2;--ok:#1d8a57;--alerta:#b8620f;--erro:#c43b3b;
+  --topo-bg:#f6f6f3d9;--barra-bg:#fffffff2;--sombra:#0002;color-scheme:light;
+}
+:root[data-tema=claro] .bola{box-shadow:0 0 0 1px #0002}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:clip;background:var(--c);color:var(--ink)}
 body{font-family:var(--fonte);font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:var(--abas)}
@@ -45,12 +53,19 @@ img{display:block;max-width:100%}
 .bolas{display:inline-flex;gap:4px}.bola{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #ffffff33;display:inline-block}
 .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 18px}
 /* topo */
-.topo{position:sticky;top:0;z-index:5;background:#010102cc;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid transparent}
+.topo{position:sticky;top:0;z-index:5;background:var(--topo-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid transparent}
 .topo .wrap{display:flex;justify-content:space-between;align-items:center;min-height:56px;padding-top:env(safe-area-inset-top)}
 .marca{display:flex;gap:8px;align-items:center;font-weight:600;font-size:16px}
 .marca img{width:24px;height:24px}.marca small{font-weight:400;font-size:11px;color:var(--sub)}
 .nav{display:none;gap:26px;align-items:center;font-size:14px;color:var(--m)}
 .nav a:hover,.nav a[aria-current]{color:var(--ink)}
+.lado{display:flex;gap:8px;align-items:center}
+@media (max-width:479px){.marca small{display:none}}
+.bt-tema{width:44px;height:44px;display:grid;place-items:center;border-radius:8px;color:var(--m)}.bt-tema:hover{color:var(--ink);background:var(--s2)}
+.bt-tema svg{width:20px;height:20px}.bt-tema .lua,:root[data-tema=claro] .bt-tema .sol{display:none}:root[data-tema=claro] .bt-tema .lua{display:block}
+.dica-tema{position:absolute;top:calc(100% + 8px);right:18px;width:min(260px,calc(100vw - 36px));background:var(--a);color:#fff;border-radius:12px;padding:14px;font-size:14px;line-height:1.4;box-shadow:0 12px 32px #0006;z-index:8}
+.dica-tema::before{content:'';position:absolute;top:-6px;right:var(--seta,64px);width:12px;height:12px;background:var(--a);transform:rotate(45deg)}
+.dica-tema b{display:block;font-size:15px;margin-bottom:2px}.dica-tema button{margin-top:10px;background:#fff;color:#3a43a8;border-radius:8px;padding:8px 14px;font-weight:600;min-height:40px}
 .voltar{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--m);min-height:44px}
 /* abas do celular */
 .abas{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--s1);border-top:1px solid var(--h);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 env(safe-area-inset-bottom)}
@@ -80,7 +95,7 @@ img{display:block;max-width:100%}
 .cor a{color:var(--a2);font-size:13px;min-height:44px;display:inline-flex;align-items:center}
 .fotos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .fotos .foto{flex:0 0 100%;scroll-snap-align:center;border-radius:var(--r);aspect-ratio:1/1}
-.barra{position:fixed;left:0;right:0;bottom:var(--abas);z-index:6;background:#0f1011f0;border-top:1px solid var(--h);padding:12px 18px}
+.barra{position:fixed;left:0;right:0;bottom:var(--abas);z-index:6;background:var(--barra-bg);border-top:1px solid var(--h);padding:12px 18px}
 .barra .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center}
 .barra .bt{flex:1}
 .licencas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-radius:10px;margin-top:12px}
@@ -134,7 +149,7 @@ img{display:block;max-width:100%}
   .topo{border-bottom-color:var(--h)}.topo .wrap{padding:0 40px}
   .wrap{padding:0 40px}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;padding:32px 0 8px}
-  .destaque{margin-top:0;box-shadow:0 30px 80px #000a}
+  .destaque{margin-top:0;box-shadow:0 30px 80px var(--sombra)}
   .destaque .foto{aspect-ratio:16/9}
   .hero h1{font-size:56px}
   body.logado #entrar-topo{display:none}
@@ -158,7 +173,10 @@ img{display:block;max-width:100%}
     <a href="#/" data-aba="loja">Modelos</a><a href="#/gratis" data-aba="gratis">Grátis</a><a href="#/meus" data-aba="meus">Meus arquivos</a>
     <a class="bt2" style="padding:8px 14px;min-height:38px;font-size:14px" data-exclusivo target="_blank" rel="noopener noreferrer">Quero um exclusivo</a>
   </nav>
-  <a class="bt2" id="entrar-topo" href="#/entrar" style="padding:6px 12px;min-height:36px;font-size:13px">Entrar</a>
+  <div class="lado"><button class="bt-tema" id="bt-tema" type="button" aria-label="Trocar o tema (claro ou escuro)">
+    <svg class="sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+  <a class="bt2" id="entrar-topo" href="#/entrar" style="padding:6px 12px;min-height:36px;font-size:13px">Entrar</a></div>
 </div></header>
 <main id="tela" class="wrap"><noscript><p class="vazio">A loja precisa do JavaScript ligado.</p></noscript></main>
 <nav class="abas" aria-label="Abas">
@@ -172,6 +190,19 @@ img{display:block;max-width:100%}
 const API = location.hostname === 'localhost' && location.port === '4321' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
 const ZAP = 'https://wa.me/5562993152843?text=';
 const $ = (s, el = document) => el.querySelector(s);
+/* tema: escuro é o padrão; a dica aparece uma vez por aparelho */
+function poeTema(t) { document.documentElement.dataset.tema = t; localStorage.setItem('malha.tema', t);
+  document.querySelector('meta[name=theme-color]').content = t === 'claro' ? '#f6f6f3' : '#010102'; }
+function fechaDica() { localStorage.setItem('malha.tema-dica', '1'); $('.dica-tema')?.remove(); }
+$('#bt-tema').onclick = () => { poeTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro'); fechaDica(); };
+if (document.documentElement.dataset.tema === 'claro') poeTema('claro');
+if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
+  const d = document.createElement('div'); d.className = 'dica-tema'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Dica');
+  d.innerHTML = '<b>Prefere claro?</b>Toque aqui para trocar o tema quando quiser.<br><button type="button">Entendi</button>';
+  $('.topo .wrap').append(d); d.querySelector('button').onclick = fechaDica;
+  const b = $('#bt-tema').getBoundingClientRect(), w = $('.topo .wrap').getBoundingClientRect(); // seta em cima do botão
+  d.style.setProperty('--seta', (w.right - b.right + b.width / 2 - 6 - 18) + 'px');
+}, 800);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Grátis';
 const mb = (b) => b >= 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
