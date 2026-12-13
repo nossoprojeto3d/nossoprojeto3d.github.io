@@ -29,22 +29,26 @@ a{color:var(--a2)}
 .bt{background:var(--a);color:#fff}.bt:hover{background:var(--a2)}.bt[disabled]{opacity:.5;pointer-events:none}
 .bt2{border:1px solid var(--h2);background:var(--s2)}.bt2:hover{background:var(--s3)}
 .alerta{display:flex;gap:10px;align-items:center;padding:12px 14px;margin-top:16px;border-color:#f2994a66;background:#f2994a14;font-size:14px}
-.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
-.kpi{padding:14px}.kpi b{display:block;font:500 22px var(--mono);margin-top:4px}
-.saude{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
-.sd{padding:14px;display:flex;gap:12px;align-items:flex-start}
-.luz{width:10px;height:10px;border-radius:50%;margin-top:5px;flex:none}
+.hero{background:#1a1d3a;border:1px solid #5e6ad266;border-radius:18px;padding:18px;margin-top:16px}
+.hero .v{font:500 34px var(--mono);margin:4px 0 2px}.hero .lab,.hero .c{color:#c3c8ff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;border:1px solid var(--h2);border-radius:99px;padding:4px 10px;color:var(--m);white-space:nowrap}
+.luz{width:7px;height:7px;border-radius:50%;flex:none}
 .luz.ok{background:var(--ok)}.luz.alerta{background:var(--alerta)}.luz.erro{background:var(--erro)}
-h2{font-size:16px;font-weight:600;margin:26px 0 10px;display:flex;justify-content:space-between;align-items:center}
-.tab{width:100%;border-collapse:collapse;font-size:13px}
-.tab td,.tab th{padding:10px 12px;border-bottom:1px solid var(--h);text-align:left;white-space:nowrap}
-.tab th{color:var(--sub);font-weight:500}.tab tr:last-child td{border-bottom:0}
-.rolar{overflow-x:auto}
-.st{font-size:12px;border-radius:99px;padding:2px 8px;border:1px solid var(--h2)}.st.pago{color:var(--ok);border-color:#4cc38a55}.st.pendente{color:var(--alerta)}
-.mods{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.mod{display:flex;gap:12px;align-items:center;padding:10px;text-align:left;width:100%}
-.mod .ft{width:56px;height:56px;border-radius:8px;background:var(--s2) center/cover;flex:none}
-.mod .t{flex:1;min-width:0}.mod b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+h2{font:600 18px var(--titulo);letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;min-height:44px}
+.seg{display:flex;background:var(--s2);border:1px solid var(--h);border-radius:11px;padding:3px;margin:16px 0 12px}
+.seg button{flex:1;padding:9px;border-radius:8px;color:var(--sub);font-weight:500;min-height:40px}.seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
+.lista .linha{display:flex;gap:12px;align-items:center;padding:10px}.lista .linha+.linha{border-top:1px solid var(--h)}
+.linha .ft{width:54px;height:54px;border-radius:10px;background:var(--s2) center/cover;flex:none}
+.linha .t{flex:1;min-width:0;text-align:left}.linha b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.linha .abre{display:flex;gap:12px;align-items:center;flex:1;min-width:0;min-height:44px}
+.nw{white-space:nowrap}
+.valor{font-family:var(--mono);white-space:nowrap}
+.sw{width:44px;height:26px;border-radius:99px;background:var(--h2);position:relative;flex:none;transition:background-color .15s}
+.sw:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--a)}.sw[aria-checked=true]:after{transform:translateX(18px)}.sw[disabled]{opacity:.5}
+.fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));border-radius:99px;padding:14px 20px;box-shadow:0 8px 30px #5e6ad266}
+.auto{background:#5e6ad21a;border:1px dashed #5e6ad288;border-radius:8px;padding:11px 12px;min-height:44px;color:var(--a2);font-family:var(--mono)}
 form.ed{display:grid;gap:14px;max-width:720px}
 label{display:grid;gap:6px;font-size:13px;color:var(--m)}
 .campo{width:100%;background:var(--s2);border:1px solid var(--h2);border-radius:8px;padding:11px 12px;font-size:16px;min-height:44px}
@@ -66,12 +70,12 @@ textarea.campo{min-height:96px;resize:vertical}
 .fixo{position:sticky;bottom:0;background:var(--c);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--h);display:flex;gap:10px}
 .msg{font-size:14px;min-height:20px}.msg.erro{color:var(--erro)}.msg.ok{color:var(--ok)}
 .login{max-width:360px;margin:60px auto 0;display:grid;gap:12px;text-align:center}
+@media (max-width:900px){[data-aba].fora{display:none}.so-pc{display:none}}
 @media (min-width:901px){
   .wrap{padding:0 40px}
-  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .saude{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .lado{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px}
-  .mods{grid-template-columns:minmax(0,1fr)}
+  .hero{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 26px}.hero .chips{margin:0;justify-content:flex-end}
+  .lado{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;margin-top:22px}
+  .seg,.fab{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -88,6 +92,8 @@ const reais = (c) => 'R$ ' + ((c || 0) / 100).toFixed(2).replace('.', ',');
 const num = (c) => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
 const quando = (t) => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const tela = $('#tela');
+/* igual a precoComercial em malha/worker/src/loja.mjs: 3x o pessoal, terminando em ,90 */
+function precoComercial(p) { if (!p) return null; const alvo = p * 3, v = Math.ceil(alvo / 100) * 100 - 10; return v >= alvo ? v : v + 100; }
 let sb, D = null;
 
 async function token() { const { data } = await sb.auth.getSession(); return data.session && data.session.access_token; }
@@ -117,40 +123,52 @@ function luz(s, extra) {
   if (s.falhas24h || extra) return 'alerta';
   return 'ok';
 }
+let aba = 'modelos';
+function linhaModelo(m) {
+  const preco = m.preco ? `${reais(m.preco)}${m.preco_comercial ? ` <span class="sub">· comercial ${reais(m.preco_comercial)}</span>` : ''}` : '<span style="color:var(--ok)">Grátis</span>';
+  return `<div class="linha"><button class="abre" data-id="${esc(m.id)}"><span class="ft" style="background-image:url('${esc(m.fotos[0] || '')}')"></span><span class="t"><b>${esc(m.nome)}</b><span class="lab">${preco}</span><br><span class="lab">${m.vendas} ${m.preco ? 'venda(s)' : 'pego(s)'}</span></span></button>
+    <button class="sw" role="switch" aria-checked="${!!m.publicado}" aria-label="${esc(m.nome)} no ar" data-ar="${esc(m.id)}"></button></div>`;
+}
 async function inicio() {
   if (!(await token())) return telaLogin();
   const { data } = await sb.auth.getUser(); $('#quem').textContent = data.user ? data.user.email : '';
   try { D = await api('/api/painel'); } catch (e) { if (e.message !== 'login') tela.innerHTML = '<p class="sub" style="padding:40px 0">Não deu para abrir o painel agora.</p>'; return; }
-  const s = D.saude, br = s.brevo, perto = br.hoje >= br.limite * 0.8;
+  const s = D.saude, br = s.brevo, perto = br.hoje >= br.limite * 0.8, v = D.vendas;
   const alertas = [];
   if (perto) alertas.push(`E-mails de hoje: ${br.hoje} de ${br.limite}. Perto do limite do Brevo; os códigos de entrada podem parar até amanhã.`);
   if (s.drive.falhas24h) alertas.push(`${s.drive.falhas24h} download(s) falharam nas últimas 24 h. Último erro: ${esc(s.drive.ultimaFalha && s.drive.ultimaFalha.detalhe)}`);
   if (s.mp.falhas24h) alertas.push(`${s.mp.falhas24h} falha(s) no Mercado Pago nas últimas 24 h.`);
-  const v = D.vendas;
   tela.innerHTML = `
-  ${alertas.map((a) => `<div class="card alerta"><span class="luz alerta" style="margin:0"></span>${a}</div>`).join('')}
-  <div class="kpis">
-    <div class="card kpi"><span class="lab">Hoje</span><b>${reais(v.hoje.total)}</b><span class="lab">${v.hoje.n} venda(s)</span></div>
-    <div class="card kpi"><span class="lab">7 dias</span><b>${reais(v.dias7.total)}</b><span class="lab">${v.dias7.n} venda(s)</span></div>
-    <div class="card kpi"><span class="lab">30 dias</span><b>${reais(v.dias30.total)}</b><span class="lab">${v.dias30.n} venda(s)</span></div>
-    <div class="card kpi"><span class="lab">Contas</span><b>${D.clientes}</b><span class="lab">e-mails cadastrados</span></div>
-  </div>
-  <div class="saude">
-    <div class="card sd"><span class="luz ${luz(s.drive)}"></span><div><b style="font-weight:500">Downloads (Drive)</b><div class="lab">${s.drive.ok24h} ok e ${s.drive.falhas24h} falha(s) em 24 h${s.drive.msMedio ? ` · ${(s.drive.msMedio / 1000).toFixed(1).replace('.', ',')} s em média` : ''}</div></div></div>
-    <div class="card sd"><span class="luz ${luz(br, perto)}"></span><div><b style="font-weight:500">E-mails (Brevo)</b><div class="lab">${br.hoje} de ${br.limite} hoje${br.restam != null ? ` · Brevo diz que restam ${br.restam}` : ''}</div></div></div>
-    <div class="card sd"><span class="luz ${luz(s.mp)}"></span><div><b style="font-weight:500">Pix (Mercado Pago)</b><div class="lab">${s.mp.ok24h} ok e ${s.mp.falhas24h} falha(s) em 24 h</div></div></div>
-  </div>
+  ${alertas.map((a) => `<div class="card alerta"><span class="luz alerta"></span>${a}</div>`).join('')}
+  <div class="hero"><div><span class="lab">Hoje</span><div class="v">${reais(v.hoje.total)}</div>
+    <span class="c"><span class="nw">${v.hoje.n} venda(s)</span> · <span class="nw">${reais(v.dias7.total)} em 7 dias</span> · <span class="nw">${reais(v.dias30.total)} em 30 dias</span> · <span class="nw">${D.clientes} conta(s)</span></span></div>
+    <div class="chips"><span class="chip" title="${s.mp.ok24h} ok e ${s.mp.falhas24h} falha(s) em 24 h"><i class="luz ${luz(s.mp)}"></i>Pix</span>
+    <span class="chip" title="${s.drive.ok24h} ok e ${s.drive.falhas24h} falha(s) em 24 h"><i class="luz ${luz(s.drive)}"></i>Downloads</span>
+    <span class="chip"><i class="luz ${luz(br, perto)}"></i>E-mails ${br.hoje}/${br.limite}</span></div></div>
+  <div class="seg" role="group" aria-label="Mostrar"><button data-aba-bt="modelos" aria-pressed="${aba === 'modelos'}">Modelos</button><button data-aba-bt="vendas" aria-pressed="${aba === 'vendas'}">Vendas</button></div>
   <div class="lado">
-    <section><h2>Últimas vendas</h2><div class="card rolar"><table class="tab"><thead><tr><th>Quando</th><th>Modelo</th><th>Valor</th><th>Situação</th><th>E-mail</th></tr></thead><tbody>
-      ${D.ultimos.length ? D.ultimos.map((p) => `<tr><td>${quando(p.pago || p.criado)}</td><td>${esc(p.modelo)}${p.licenca === 'comercial' ? ' (com.)' : ''}</td><td>${reais(p.valor)}</td><td><span class="st ${esc(p.status)}">${esc(p.status)}</span></td><td>${esc(p.email)}</td></tr>`).join('') : '<tr><td colspan="5" class="sub">Nenhuma venda ainda.</td></tr>'}
-    </tbody></table></div></section>
-    <section><h2>Modelos <button class="bt" id="novo">+ Novo modelo</button></h2><div class="mods">
-      ${D.modelos.map((m) => `<button class="card mod" data-id="${esc(m.id)}"><span class="ft" style="background-image:url('${esc(m.fotos[0] || '')}')"></span><span class="t"><b>${esc(m.nome)}</b><span class="lab">${m.preco ? reais(m.preco) : 'Grátis'} · ${m.vendas} ${m.preco ? 'venda(s)' : 'pego(s)'} · ${m.publicado ? 'no ar' : 'rascunho'}</span></span><span class="lab">Editar</span></button>`).join('') || '<p class="sub">Nenhum modelo ainda.</p>'}
-    </div></section>
+    <section data-aba="modelos" class="${aba === 'modelos' ? '' : 'fora'}"><h2 class="so-pc">Modelos <button class="bt" data-novo>+ Novo modelo</button></h2>
+      <div class="card lista">${D.modelos.map(linhaModelo).join('') || '<p class="sub" style="padding:16px">Nenhum modelo ainda. Toque em + Novo modelo.</p>'}</div>
+      <p class="msg erro" id="msg-ar" style="margin-top:8px"></p></section>
+    <section data-aba="vendas" class="${aba === 'vendas' ? '' : 'fora'}"><h2 class="so-pc">Últimas vendas</h2>
+      <div class="card lista">${D.ultimos.length ? D.ultimos.map((p) => `<div class="linha"><span class="t"><b>${esc(p.modelo)}</b><span class="lab">${quando(p.pago || p.criado)} · ${esc(p.email)}${p.status === 'pago' ? '' : ' · ' + esc(p.status)}</span></span><span class="valor">${reais(p.valor)}${p.licenca === 'comercial' ? ' com.' : ''}</span></div>`).join('') : '<p class="sub" style="padding:16px">Nenhuma venda ainda.</p>'}</div></section>
   </div>
-  <p style="margin-top:30px"><a href="../" target="_blank" rel="noopener">Abrir a loja</a></p>`;
-  $('#novo').onclick = () => editar({ fotos: [], cores: [], ficha: {}, publicado: 0 });
+  <p style="margin:30px 0 80px"><a href="../" target="_blank" rel="noopener">Abrir a loja</a></p>
+  <button class="bt fab" data-novo>+ Novo modelo</button>`;
+  tela.querySelectorAll('[data-novo]').forEach((b) => b.onclick = () => editar({ fotos: [], cores: [], ficha: {}, publicado: 0 }));
   tela.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => editar(D.modelos.find((m) => m.id === b.dataset.id)));
+  tela.querySelectorAll('[data-aba-bt]').forEach((b) => b.onclick = () => {
+    aba = b.dataset.abaBt;
+    tela.querySelectorAll('[data-aba-bt]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    tela.querySelectorAll('[data-aba]').forEach((x) => x.classList.toggle('fora', x.dataset.aba !== aba));
+  });
+  tela.querySelectorAll('[data-ar]').forEach((b) => b.onclick = async () => {
+    const liga = b.getAttribute('aria-checked') !== 'true', m = D.modelos.find((x) => x.id === b.dataset.ar);
+    b.disabled = true; b.setAttribute('aria-checked', liga); $('#msg-ar').textContent = '';
+    try { await api('/api/painel/no-ar', { id: m.id, publicado: liga }); m.publicado = liga ? 1 : 0; }
+    catch (e) { b.setAttribute('aria-checked', !liga); $('#msg-ar').textContent = e.message === 'sem-zip' ? `"${m.nome}" ainda não tem o ZIP: abra e cole o link do Drive.` : 'Não mudou. Tente de novo.'; }
+    finally { b.disabled = false; }
+  });
 }
 
 /* reduz a foto no aparelho: até 1080 px, WebP */
@@ -177,7 +195,7 @@ function editar(m) {
     <label>Nome<input class="campo" name="nome" required value="${esc(m.nome)}"></label>
     <div><span class="lab">Fotos (a primeira é a capa)</span><div class="fotos" id="fotos" style="margin-top:6px"></div></div>
     <div class="duas"><label>Preço (uso pessoal, 0 = grátis)<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
-      <label>Preço comercial (vazio = não vende)<input class="campo" name="preco_comercial" inputmode="decimal" placeholder="59,70" value="${esc(num(m.preco_comercial))}"></label></div>
+      <label>Licença comercial (calculada: 3×)<output class="auto" id="comercial"></output></label></div>
     <label>Link do ZIP no Drive (dentro da pasta "Malha (arquivos da loja)")<input class="campo" name="drive" placeholder="https://drive.google.com/file/d/…" value="${esc(m.drive ? 'https://drive.google.com/file/d/' + m.drive + '/view' : '')}"></label>
     ${m.arquivo ? `<p class="lab">ZIP conferido: ${esc(m.arquivo)}, ${m.conteudo.length} arquivo(s)</p>` : ''}
     <div class="tres"><label>Tempo<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label><label>Arquivos<input class="campo" name="arquivos" placeholder="STL, 3MF" value="${esc(f.arquivos)}"></label></div>
@@ -200,6 +218,8 @@ function editar(m) {
     };
   };
   desenhaFotos();
+  const calc = () => { const c = precoComercial(Math.round(Number(($('[name=preco]').value || '0').replace(',', '.')) * 100) || 0); $('#comercial').textContent = c ? reais(c) : 'Grátis: sem licença comercial'; };
+  $('[name=preco]').oninput = calc; calc();
   const ligaTira = () => tela.querySelectorAll('[data-tira]').forEach((b) => b.onclick = () => b.closest('.cor').remove());
   ligaTira();
   $('#mais-cor').onclick = () => { $('#cores').insertAdjacentHTML('beforeend', linhaCor()); ligaTira(); };
@@ -210,7 +230,7 @@ function editar(m) {
     const cores = [...tela.querySelectorAll('.cor')].map((d) => { const i = d.querySelectorAll('input'); return { hex: i[0].value, nome: i[1].value.trim(), marca: i[2].value.trim(), gramas: i[3].value.trim(), link: i[4].value.trim() }; }).filter((c) => c.nome);
     bt.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = F.get('drive') ? 'Conferindo o ZIP no Drive…' : 'Salvando…';
     try {
-      await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', preco_comercial: F.get('preco_comercial'), drive: F.get('drive'),
+      await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', drive: F.get('drive'),
         fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento'), arquivos: F.get('arquivos') }, ordem: F.get('ordem'), publicado: F.get('publicado') === 'on' });
       inicio();
     } catch (er) {

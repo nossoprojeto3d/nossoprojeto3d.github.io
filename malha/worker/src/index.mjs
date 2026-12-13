@@ -14,6 +14,7 @@
    Painel (token do Supabase de quem é de achadinhos_membros):
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
+   POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
    GET  /api/avisos                avisos de venda ainda não mandados (e marca como mandados) */
@@ -302,6 +303,13 @@ async function painel(req, env) {
 }
 
 const centavos = (v) => (v === '' || v == null ? null : Math.round(Number(String(v).replace(',', '.')) * 100));
+async function poeNoAr(req, env) {
+  const b = await corpo(req), m = await um(env, 'select id, drive from modelos where id = ?', String(b.id || ''));
+  if (!m) return erro(req, 'modelo', 404);
+  if (b.publicado && !m.drive) return erro(req, 'sem-zip');
+  await roda(env, 'update modelos set publicado = ?, atualizado = ? where id = ?', b.publicado ? 1 : 0, agora(), m.id);
+  return json(req, { ok: true });
+}
 async function salvaModelo(req, env) {
   const b = await corpo(req), t = agora();
   const nome = String(b.nome || '').trim().slice(0, 120);
@@ -381,6 +389,7 @@ export default {
         if (M === 'GET' && c === '/api/painel') return await painel(req, env);
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
+        if (M === 'POST' && c === '/api/painel/no-ar') return await poeNoAr(req, env);
         return erro(req, 'rota', 404);
       }
       if (M === 'GET' && c === '/api/avisos') return (await robo(req, env)) ? await avisos(req, env) : erro(req, 'login', 401);
