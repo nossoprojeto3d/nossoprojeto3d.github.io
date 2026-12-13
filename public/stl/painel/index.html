@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#010102">
 <script>/* mesmo tema escolhido na loja (/stl), guardado no aparelho */
-if (localStorage.getItem('malha.tema') === 'claro') { document.documentElement.dataset.tema = 'claro'; document.querySelector('meta[name=theme-color]').content = '#f6f6f3'; }</script>
+if (localStorage.getItem('malha.tema') !== 'escuro') { document.documentElement.dataset.tema = 'claro'; document.querySelector('meta[name=theme-color]').content = '#f6f6f3'; } // claro é o padrão, igual à loja</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--c:#010102;--s1:#0f1011;--s2:#141516;--s3:#18191a;--h:#23252a;--h2:#34343a;--ink:#f7f8f8;--m:#d0d6e0;--sub:#8a8f98;--a:#5e6ad2;--a2:#828fff;--ok:#4cc38a;--alerta:#f2994a;--erro:#eb5757;

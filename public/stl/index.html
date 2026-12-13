@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#010102">
-<script>document.documentElement.dataset.tema = localStorage.getItem('malha.tema') === 'claro' ? 'claro' : 'escuro'; // antes de pintar, para não piscar</script>
+<script>document.documentElement.dataset.tema = localStorage.getItem('malha.tema') === 'escuro' ? 'escuro' : 'claro'; // claro é o padrão; antes de pintar, para não piscar</script>
 <meta property="og:title" content="Malha · arquivos 3D prontos para imprimir">
 <meta property="og:description" content="Modelos 3MF com as cores já pintadas e o perfil que a gente usa. É só abrir no fatiador e imprimir.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://nossoprojeto3d.com.br/stl/"><meta property="og:locale" content="pt_BR">
@@ -91,6 +91,9 @@ img{display:block;max-width:100%}
 .titulo-m{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-top:14px}.titulo-m h1{min-width:0}
 .compartilha{flex:none;padding:0;width:44px;min-height:44px}.compartilha span{display:none}
 @media (min-width:901px){.compartilha{width:auto;padding:0 14px}.compartilha span{display:inline}}
+.regra{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:14px 0 30px;font-size:13px;line-height:1.45;color:var(--m);border-color:color-mix(in srgb,var(--alerta) 45%,var(--h));background:color-mix(in srgb,var(--alerta) 8%,var(--s1))}
+.regra svg{flex:none;color:var(--alerta);margin-top:1px}.regra b{color:var(--ink);font-weight:600}.regra .link{display:inline;min-height:0;font-size:13px}
+.meus{display:flex;flex-direction:column;min-height:calc(100dvh - 56px - var(--abas) - env(safe-area-inset-top))}.meus .sair{margin-top:auto;padding-top:24px;text-align:center;margin-bottom:30px}
 .manut{max-width:440px;margin:0 auto;padding:72px 0 40px;text-align:center}.manut .link{display:inline;min-height:0}
 .vazio{padding:40px 0;text-align:center;color:var(--sub)}
 .exclusivo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin:8px 0 28px}
@@ -158,13 +161,13 @@ img{display:block;max-width:100%}
   .wrap{padding:0 40px}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;padding:32px 0 8px}
   .destaque{margin-top:0;box-shadow:0 30px 80px var(--sombra)}
-  .destaque .foto{aspect-ratio:16/9}
+  .destaque .foto{aspect-ratio:16/9;background-size:contain;background-color:#ede6e0} /* fotos são quadradas com fundo bege (prompt da IA): mostra inteira */
   .hero h1{font-size:56px}
   body.logado #entrar-topo{display:none}
   .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   .pagina-modelo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-top:24px}
-  .pagina-modelo{padding-bottom:56px}
-  .fotos{position:sticky;top:76px;align-self:start}.fotos .foto{aspect-ratio:auto;height:min(620px,calc(100dvh - 110px))}
+  .pagina-modelo{padding-bottom:40px}
+  .fotos{position:sticky;top:76px;align-self:start}.fotos .foto{aspect-ratio:auto;height:min(620px,calc(100dvh - 176px))}
   .barra{position:static;background:none;border:0;padding:0;margin-top:20px}
   .barra .in{max-width:none}
   .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:900px;margin:0 auto;padding-top:30px}
@@ -198,15 +201,15 @@ img{display:block;max-width:100%}
 const API = location.hostname === 'localhost' && location.port === '4321' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
 const ZAP = 'https://wa.me/5562993152843?text=';
 const $ = (s, el = document) => el.querySelector(s);
-/* tema: escuro é o padrão; a dica aparece uma vez por aparelho */
+/* tema: claro é o padrão; a dica aparece uma vez por aparelho */
 function poeTema(t) { document.documentElement.dataset.tema = t; localStorage.setItem('malha.tema', t);
   document.querySelector('meta[name=theme-color]').content = t === 'claro' ? '#f6f6f3' : '#010102'; }
 function fechaDica() { localStorage.setItem('malha.tema-dica', '1'); $('.dica-tema')?.remove(); }
 $('#bt-tema').onclick = () => { poeTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro'); fechaDica(); };
-if (document.documentElement.dataset.tema === 'claro') poeTema('claro');
+document.querySelector('meta[name=theme-color]').content = document.documentElement.dataset.tema === 'claro' ? '#f6f6f3' : '#010102';
 if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
   const d = document.createElement('div'); d.className = 'dica-tema'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Dica');
-  d.innerHTML = '<b>Prefere claro?</b>Toque aqui para trocar o tema quando quiser.<br><button type="button">Entendi</button>';
+  d.innerHTML = '<b>Prefere ' + (document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro') + '?</b>Toque aqui para trocar o tema quando quiser.<br><button type="button">Entendi</button>';
   $('.topo .wrap').append(d); d.querySelector('button').onclick = fechaDica;
   const b = $('#bt-tema').getBoundingClientRect(), w = $('.topo .wrap').getBoundingClientRect(); // seta em cima do botão
   d.style.setProperty('--seta', (w.right - b.right + b.width / 2 - 6 - 18) + 'px');
@@ -291,7 +294,8 @@ async function telaModelo(id) {
       ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
       <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco ? (COMERCIAL ? 'Uso pessoal' : 'Preço') : 'Grátis'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
         <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar grátis'}</button></div></div>
-      <p class="lab" style="margin:14px 0 30px">Arrependeu? Reembolso em até 7 dias, se ainda não baixou. <a class="link" style="font-size:12px;min-height:0" href="#/termos">Termos</a></p>
+      <div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+        <p><b>Reembolso só antes do download.</b> Em até 7 dias, se o arquivo ainda não foi baixado. Depois que o download fica registrado, só devolvemos se você mostrar que a impressão não deu certo. <a class="link" href="#/termos">Termos</a></p></div>
     </div>
   </div>`;
   $('#compartilha').onclick = async () => {
@@ -472,7 +476,7 @@ async function telaMeus(filtro) {
   const comprados = pagos.filter((a) => a.valor), gratis = pagos.filter((a) => !a.valor);
   const lista = filtro === 'comprados' ? comprados : filtro === 'gratis' ? gratis : pagos;
   const quando = (t) => { const d = new Date(t), h = new Date(); return d.toDateString() === h.toDateString() ? 'hoje' : 'em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
-  tela.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:20px"><h1 class="D" style="font-size:28px">Meus arquivos</h1><span class="pill" title="${esc(eu.email)}">${esc(eu.email.replace(/^(.{2})[^@]*/, '$1•••'))}</span></div>
+  tela.innerHTML = `<div class="meus"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:20px"><h1 class="D" style="font-size:28px">Meus arquivos</h1><span class="pill" title="${esc(eu.email)}">${esc(eu.email.replace(/^(.{2})[^@]*/, '$1•••'))}</span></div>
     <div class="filtros" role="group" aria-label="Filtrar"><button data-f="" aria-pressed="${!filtro}">Todos ${pagos.length}</button><button data-f="comprados" aria-pressed="${filtro === 'comprados'}">Comprados ${comprados.length}</button><button data-f="gratis" aria-pressed="${filtro === 'gratis'}">Grátis ${gratis.length}</button></div>
     ${pend.map((a) => `<a class="card meu" href="#/pix/${esc(a.id)}"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b><span class="lab" style="color:var(--alerta)">Pix esperando pagamento</span></div><span class="bt2">Pagar</span></a>`).join('')}
     ${lista.length ? lista.map((a) => `<div class="card meu"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b>
@@ -480,7 +484,7 @@ async function telaMeus(filtro) {
       <button class="bt2" data-baixar="${esc(a.id)}" aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
       : `<p class="vazio">Nada aqui ainda. <a class="link" href="#/">Ver os modelos</a></p>`}
     <div class="card exclusivo"><div><b style="font-weight:600">Quer um modelo que não existe?</b><p class="lab" style="margin-top:3px">A gente cria sob encomenda.</p></div><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
-    <p style="text-align:center;margin-bottom:30px"><button class="link" id="sair">Sair desta conta</button></p>`;
+    <p class="sair"><button class="link" id="sair">Sair desta conta</button></p></div>`;
   tela.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => telaMeus(b.dataset.f));
   $('#sair').onclick = async () => { await api('/api/sair', {}).catch(() => {}); sair(); location.hash = '#/'; };
   ligaBaixar();
@@ -492,7 +496,7 @@ function telaTermos() {
   <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
-  <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Depois do primeiro download, só se o arquivo tiver defeito; aí a gente corrige ou devolve.</p>
+  <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Assim que o sistema registra o download, não há mais reembolso, a não ser que você mostre (com fotos ou vídeo) que a impressão não deu certo com o arquivo; aí a gente corrige ou devolve.</p>
   <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
   <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos e identificar a licença. Não vendemos nem repassamos.</p>
   <p style="margin-top:24px"><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Tenho uma dúvida sobre a Malha: ')}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></p></article>`;
