@@ -28,7 +28,7 @@ a{color:var(--a2)}
 .bt,.bt2{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font-weight:500;padding:10px 14px;font-size:14px;min-height:44px;transition:background-color .15s}
 .bt{background:var(--a);color:#fff}.bt:hover{background:var(--a2)}.bt[disabled]{opacity:.5;pointer-events:none}
 .bt2{border:1px solid var(--h2);background:var(--s2)}.bt2:hover{background:var(--s3)}
-.alerta{display:flex;gap:10px;align-items:center;padding:12px 14px;margin-top:16px;border-color:#f2994a66;background:#f2994a14;font-size:14px}
+.aviso{display:flex;gap:10px;align-items:center;padding:12px 14px;margin-top:16px;border-color:#f2994a66;background:#f2994a14;font-size:14px}
 .hero{background:#1a1d3a;border:1px solid #5e6ad266;border-radius:18px;padding:18px;margin-top:16px}
 .hero .v{font:500 34px var(--mono);margin:4px 0 2px}.hero .lab,.hero .c{color:#c3c8ff}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
@@ -188,7 +188,7 @@ async function inicio() {
   if (s.drive.falhas24h) alertas.push(`${s.drive.falhas24h} download(s) falharam nas últimas 24 h. Último erro: ${esc(s.drive.ultimaFalha && s.drive.ultimaFalha.detalhe)}`);
   if (s.mp.falhas24h) alertas.push(`${s.mp.falhas24h} falha(s) no Mercado Pago nas últimas 24 h.`);
   tela.innerHTML = `
-  ${alertas.map((a) => `<div class="card alerta"><span class="luz alerta"></span>${a}</div>`).join('')}
+  ${alertas.map((a) => `<div class="card aviso"><span class="luz alerta"></span>${a}</div>`).join('')}
   <div class="hero"><div><span class="lab">Hoje</span><div class="v">${reais(v.hoje.total)}</div>
     <span class="c"><span class="nw">${v.hoje.n} venda(s)</span> · <span class="nw">${reais(v.dias7.total)} em 7 dias</span> · <span class="nw">${reais(v.dias30.total)} em 30 dias</span> · <span class="nw">${D.clientes} conta(s)</span></span></div>
     <div class="chips"><span class="chip" title="${s.mp.ok24h} ok e ${s.mp.falhas24h} falha(s) em 24 h"><i class="luz ${luz(s.mp)}"></i>Pix</span>

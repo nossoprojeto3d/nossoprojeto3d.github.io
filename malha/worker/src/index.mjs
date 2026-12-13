@@ -166,7 +166,11 @@ async function comprar(req, env, cl) {
 async function atualiza(env, p) {
   if (p.status !== 'pendente' || !p.mp) return p;
   let o;
-  try { o = await mp(env, 'GET', '/v1/orders/' + p.mp); } catch (e) { return p; }
+  try { o = await mp(env, 'GET', '/v1/orders/' + p.mp); } catch (e) {
+    /* o Mercado Pago não conhece mais esse Pix (ex.: criado com o token de teste): para de perguntar a cada 2 min */
+    if (e.message === 'mp 404') { await roda(env, `update pedidos set status = 'cancelado' where id = ? and status = 'pendente'`, p.id); return { ...p, status: 'cancelado' }; }
+    return p;
+  }
   const st = statusDaOrder(o);
   if (st === 'pendente') {
     if (p.expira < agora() - 10 * 60e3) { await roda(env, `update pedidos set status = 'expirado' where id = ?`, p.id); return { ...p, status: 'expirado' }; }
