@@ -288,30 +288,30 @@ async function robo(req, env) {
   return true;
 }
 
+/* GET /api/painel?de=AAAA-MM-DD&ate=AAAA-MM-DD (dias de Brasília, ate incluso; padrão: últimos 7 dias) */
 async function painel(req, env) {
-  const t = agora();
-  const soma = async (desde) => um(env, `select count(*) as n, coalesce(sum(valor),0) as total from pedidos where status = 'pago' and valor > 0 and pago >= ?`, desde);
-  const hoje = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + 'T00:00:00-03:00').getTime();
-  const saudeDe = async (tipo) => ({
+  const t = agora(), u = new URL(req.url), dia = (d) => new Date(d + 'T00:00:00-03:00').getTime();
+  const hojeTxt = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  const ate = ok(u.searchParams.get('ate')) ? u.searchParams.get('ate') : hojeTxt;
+  const de = ok(u.searchParams.get('de')) ? u.searchParams.get('de') : new Date(dia(ate) - 6 * DIA).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const ini = dia(de), fim = dia(ate) + DIA;
+  if (!(ini < fim) || fim - ini > 400 * DIA) return erro(req, 'periodo');
+  const falhas = async (tipo) => ({
     falhas24h: (await um(env, 'select count(*) as n from saude where tipo = ? and ok = 0 and quando > ?', tipo, t - DIA)).n,
-    ok24h: (await um(env, 'select count(*) as n from saude where tipo = ? and ok = 1 and quando > ?', tipo, t - DIA)).n,
     ultimaFalha: await um(env, 'select quando, detalhe from saude where tipo = ? and ok = 0 order by quando desc limit 1', tipo),
-    msMedio: (await um(env, 'select avg(ms) as m from saude where tipo = ? and ok = 1 and quando > ?', tipo, t - 7 * DIA)).m,
   });
-  let brevo = null;
-  try {
-    const a = await (await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': env.BREVO_KEY } })).json();
-    const plano = (a.plan || []).find((p) => p.creditsType === 'sendLimit');
-    brevo = { restam: plano ? plano.credits : null };
-  } catch (e) {}
-  const emails = await emailDoDia(env);
+  const v = await um(env, `select count(*) as n, coalesce(sum(valor),0) as total, sum(valor = 0) as gratis from pedidos where status = 'pago' and pago >= ? and pago < ?`, ini, fim);
+  const dl = await um(env, `select sum(ok = 1) as ok, sum(ok = 0) as falhas from saude where tipo = 'drive' and quando >= ? and quando < ?`, ini, fim);
   return json(req, {
-    vendas: { hoje: await soma(hoje), dias7: await soma(t - 7 * DIA), dias30: await soma(t - 30 * DIA) },
-    clientes: (await um(env, 'select count(*) as n from clientes')).n,
-    ultimos: await todos(env, `select p.id, p.status, p.valor, p.licenca, p.criado, p.pago, m.nome as modelo, c.email from pedidos p join modelos m on m.id = p.modelo join clientes c on c.id = p.cliente
-      where p.valor > 0 order by p.criado desc limit 30`),
+    periodo: { de, ate, total: v.total, vendas: v.n - (v.gratis || 0), gratis: v.gratis || 0,
+      clientesNovos: (await um(env, 'select count(*) as n from clientes where criado >= ? and criado < ?', ini, fim)).n },
+    ultimos: await todos(env, `select p.id, p.valor, p.licenca, p.pago, m.nome as modelo, c.email from pedidos p join modelos m on m.id = p.modelo join clientes c on c.id = p.cliente
+      where p.status = 'pago' and p.pago >= ? and p.pago < ? order by p.pago desc limit 10`, ini, fim),
+    downloads: { ok: dl.ok || 0, falhas: dl.falhas || 0 },
+    emails: { hoje: (await emailDoDia(env)).qtd, limite: LIMITE_EMAILS_DIA },
     modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago') as vendas from modelos m order by ordem, criado desc`)).map(abreModelo),
-    saude: { drive: await saudeDe('drive'), brevo: { ...(await saudeDe('brevo')), hoje: emails.qtd, limite: LIMITE_EMAILS_DIA, ...brevo }, mp: await saudeDe('mp') },
+    saude: { drive: await falhas('drive'), brevo: await falhas('brevo'), mp: await falhas('mp') },
   });
 }
 
