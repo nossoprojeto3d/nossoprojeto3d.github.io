@@ -58,6 +58,7 @@ h2{font:600 18px var(--titulo);letter-spacing:-.02em;display:flex;justify-conten
 .fab{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));border-radius:99px;padding:14px 20px;box-shadow:0 6px 20px #000c}
 .auto{background:#5e6ad21a;border:1px dashed #5e6ad288;border-radius:8px;padding:11px 12px;min-height:44px;color:var(--a2);font-family:var(--mono)}
 form.ed{display:grid;gap:14px;max-width:720px}
+.conf{display:grid;gap:14px;max-width:640px;margin:20px 0 80px}.conf .bloco{display:grid;gap:10px;padding:16px}.conf .bloco label[for]{display:block}.conf #res:empty{display:none}
 label{display:grid;gap:6px;font-size:13px;color:var(--m)}
 .campo{width:100%;background:var(--s2);border:1px solid var(--h2);border-radius:8px;padding:11px 12px;font-size:16px;min-height:44px}
 .campo:focus{border-color:var(--a);outline:none}
@@ -96,7 +97,7 @@ textarea.campo{min-height:96px;resize:vertical}
 <div class="casca">
   <nav class="lateral" aria-label="Painel"><span class="marca" style="margin:4px 0 18px"><img src="../simbolo.svg" alt="">Malha <small>painel</small></span>
     <button data-ir="vendas">Vendas</button><button data-ir="modelos">Modelos</button><button data-ir="conferir">Conferir arquivo</button>
-    <a href="../" style="margin-top:28px">‹ Voltar para a loja</a><span class="lab quem" style="margin-top:auto"></span></nav>
+    <a href="../" style="margin-top:auto">‹ Voltar para a loja</a><span class="lab quem" style="padding:2px 12px 4px;overflow:hidden;text-overflow:ellipsis"></span></nav>
   <main class="wrap" id="tela"><p class="sub" style="padding:40px 0">Abrindo…</p></main>
 </div>
 <nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="conferir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>Conferir</button></nav>
@@ -148,12 +149,14 @@ async function marcaDoArquivo(f) {
   return lerMarca(await ler(Math.max(0, f.size - 512 * 1024), f.size));
 }
 function conferir() {
-  tela.innerHTML = `<div class="ed" style="margin-top:20px"><h1 class="D" style="font-size:24px">Conferir um arquivo</h1>
-    <p class="sub">Achou um modelo seu por aí? Escolha o arquivo (ZIP ou 3MF) ou cole o texto da licença. O painel mostra de quem é a compra e se a licença é verdadeira.</p>
-    <label class="bt" style="display:inline-flex;justify-content:center;cursor:pointer">Escolher arquivo<input type="file" id="arq" accept=".zip,.3mf,.txt" hidden></label>
-    <label>Ou cole o texto da licença ou o número do pedido<textarea class="campo" id="txt" rows="4" placeholder="Pedido: M7K2Q9XA&#10;Código de verificação: …"></textarea></label>
-    <button class="bt2" id="ok-txt">Conferir texto</button>
-    <div id="res" aria-live="polite" style="margin:6px 0 80px"></div></div>`;
+  tela.innerHTML = `<div class="conf"><div><h1 class="D" style="font-size:24px">Conferir um arquivo</h1>
+    <p class="sub" style="margin-top:8px">Achou um modelo seu por aí? Escolha o arquivo ou cole o texto da licença: o painel mostra de quem é a compra e se a licença é verdadeira.</p></div>
+    <div class="card bloco"><b>Arquivo</b><span class="lab">ZIP ou 3MF. Ele é lido no seu aparelho e não é enviado.</span>
+      <label class="bt" style="cursor:pointer;justify-self:start">Escolher arquivo<input type="file" id="arq" accept=".zip,.3mf,.txt" hidden></label></div>
+    <div class="card bloco"><label for="txt"><b style="color:var(--ink);font-size:15px">Texto</b></label><span class="lab">A licença inteira ou só o número do pedido (ex.: M7K2Q9XA).</span>
+      <textarea class="campo" id="txt" rows="4" placeholder="Pedido: M7K2Q9XA&#10;Código de verificação: …"></textarea>
+      <button class="bt2" id="ok-txt" style="justify-self:start">Conferir texto</button></div>
+    <div id="res" aria-live="polite"></div></div>`;
   const mostra = async (marca, deOnde) => {
     const r = $('#res');
     if (!marca) { r.innerHTML = `<div class="card" style="padding:16px"><b>Nenhuma marca da Malha ${deOnde}.</b><p class="sub" style="margin:6px 0 0">O arquivo não veio da loja, ou a licença foi apagada. Os arquivos que saem da loja têm a marca escondida.</p></div>`; return; }
@@ -161,7 +164,7 @@ function conferir() {
     try {
       const j = await api('/api/painel/conferir', marca);
       if (!j.achou) { r.innerHTML = `<div class="card" style="padding:16px;border-color:var(--erro)"><b>Pedido ${esc(marca.pedido)} não existe.</b><p class="sub" style="margin:6px 0 0">A licença foi inventada ou editada.</p></div>`; return; }
-      const p = j.pedido, sel = { confere: ['var(--ok)', 'Licença verdadeira: o código confere com o pedido.'], 'nao-confere': ['var(--erro)', 'Licença adulterada: o código não bate com este pedido (nome, e-mail ou licença mudaram).'], 'sem-codigo': ['var(--h2)', 'Sem código de verificação: só achei o número do pedido.'] }[j.codigo];
+      const p = j.pedido, sel = { confere: ['var(--ok)', 'Licença verdadeira: o código confere com o pedido.'], 'nao-confere': ['var(--erro)', 'Licença adulterada: o código não bate com este pedido (nome, e-mail ou licença mudaram).'], 'sem-codigo': ['var(--m)', 'Sem código de verificação: só achei o número do pedido.'] }[j.codigo];
       r.innerHTML = `<div class="card" style="padding:16px;border-color:${sel[0]}"><b style="color:${sel[0]}">${sel[1]}</b>
         <p style="margin:10px 0 0">Pedido <b>${esc(p.id)}</b> · ${esc(p.modelo)}<br>${p.nome ? esc(p.nome) + ' · ' : ''}${esc(p.email)}<br>
         <span class="sub">Licença ${esc(p.licenca)} · ${p.valor ? reais(p.valor) : 'grátis'} · ${quando(p.pago || p.criado)} · ${esc(p.status)} · ${p.downloads} download(s)</span></p></div>`;
