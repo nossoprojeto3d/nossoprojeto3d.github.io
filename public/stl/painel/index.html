@@ -8,10 +8,16 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#010102">
+<script>/* mesmo tema escolhido na loja (/stl), guardado no aparelho */
+if (localStorage.getItem('malha.tema') === 'claro') { document.documentElement.dataset.tema = 'claro'; document.querySelector('meta[name=theme-color]').content = '#f6f6f3'; }</script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--c:#010102;--s1:#0f1011;--s2:#141516;--s3:#18191a;--h:#23252a;--h2:#34343a;--ink:#f7f8f8;--m:#d0d6e0;--sub:#8a8f98;--a:#5e6ad2;--a2:#828fff;--ok:#4cc38a;--alerta:#f2994a;--erro:#eb5757;
   --fonte:Inter,system-ui,-apple-system,sans-serif;--titulo:'Space Grotesk',var(--fonte);--mono:'JetBrains Mono',ui-monospace,monospace}
+:root{color-scheme:dark}
+:root[data-tema=claro]{--c:#f6f6f3;--s1:#ffffff;--s2:#f0f0ec;--s3:#e8e8e3;--h:#e1e1dc;--h2:#cbcbc5;--ink:#111214;--m:#33363c;--sub:#5d626b;--a2:#4652c2;--ok:#1d8a57;--alerta:#b8620f;--erro:#c43b3b;color-scheme:light}
+:root[data-tema=claro] .hero{background:#eceefe;border-color:#5e6ad255}:root[data-tema=claro] .hero .lab,:root[data-tema=claro] .hero .c{color:#4652c2}
+:root[data-tema=claro] .fab{box-shadow:0 6px 20px #0003}:root[data-tema=claro] .cor .bola[data-hex]:not([data-hex=""]){border-color:#0002}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:clip;background:var(--c);color:var(--ink)}
 body{font-family:var(--fonte);-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -32,7 +38,7 @@ a{color:var(--a2)}
 .hero{background:#1a1d3a;border:1px solid #5e6ad266;border-radius:18px;padding:18px}
 .hero .v{font:500 34px var(--mono);margin:4px 0 2px}.hero .lab,.hero .c{color:#c3c8ff}
 .per{display:flex;gap:6px;margin:16px 0 14px}
-.per button{border:1px solid var(--h2);border-radius:99px;padding:0 10px;min-height:40px;font-size:14px;color:var(--m);white-space:nowrap;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px}.per button[aria-pressed=true]{background:var(--ink);color:#000;border-color:var(--ink)}
+.per button{border:1px solid var(--h2);border-radius:99px;padding:0 10px;min-height:40px;font-size:14px;color:var(--m);white-space:nowrap;flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:6px}.per button[aria-pressed=true]{background:var(--ink);color:var(--c);border-color:var(--ink)}
 .per svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;flex:none}.per [data-p="0"]{flex:0 0 46px}.per [data-p="0"] span{display:none}
 @media (min-width:480px){.per button{flex:none;padding:0 14px}.per [data-p="0"]{flex:none}.per [data-p="0"] span{display:inline}}
 .datas{display:flex;gap:8px;align-items:end;margin:-4px 0 14px}.datas label{flex:1}
@@ -52,6 +58,8 @@ h2{font:600 18px var(--titulo);letter-spacing:-.02em;display:flex;justify-conten
 .linha .abre{display:flex;gap:12px;align-items:center;flex:1;min-width:0;min-height:44px}
 .nw{white-space:nowrap}
 .valor{font-family:var(--mono);white-space:nowrap}
+.loja-est{padding:14px 16px;margin-top:16px}.loja-est .msg:empty{display:none}.loja-est .row{display:flex;align-items:center;gap:12px}.loja-est b{font-weight:500}
+.loja-est .ponto{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}.loja-est.parada{border-color:color-mix(in srgb,var(--alerta) 50%,transparent);background:color-mix(in srgb,var(--alerta) 10%,var(--s1))}.loja-est.parada .ponto{background:var(--alerta)}
 .sw{width:44px;height:26px;border-radius:99px;background:var(--h2);position:relative;flex:none;transition:background-color .15s}
 .sw:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
 .sw[aria-checked=true]{background:var(--a)}.sw[aria-checked=true]:after{transform:translateX(18px)}.sw[disabled]{opacity:.5}
@@ -227,13 +235,29 @@ function avisos() {
   if (s.brevo.falhas24h) l.push(`${s.brevo.falhas24h} e-mail(s) não saíram nas últimas 24 h.`);
   return l.map((a) => `<div class="card aviso"><span class="luz alerta"></span><span>${a}</span></div>`).join('');
 }
+/* cartão Loja aberta / em manutenção, no topo de Vendas */
+function estadoLoja(pergunta) {
+  const el = $('#loja-est'); if (!el) return;
+  const m = D.manutencao, desde = m ? new Date(m).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  el.innerHTML = `<div class="card loja-est ${m ? 'parada' : ''}"><div class="row"><i class="ponto"></i><div style="flex:1;min-width:0"><b>${m ? 'Loja em manutenção' : 'Loja aberta'}</b>
+    <div class="lab">${m ? `Desde ${desde}. Ninguém compra nem pega grátis; quem já pagou continua baixando.` : 'Vendendo normalmente.'}</div></div>
+    <button class="sw" role="switch" aria-checked="${!m}" aria-label="Loja aberta" id="sw-loja"></button></div>
+    ${pergunta ? `<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:180px">Pausar a loja agora? Quem estiver no site vê "Voltamos já".</span><button class="bt" id="pausa-sim" style="background:var(--alerta);color:#111">Pausar</button><button class="bt2" id="pausa-nao">Cancelar</button></div>` : ''}
+    <p class="msg erro" id="msg-loja"></p></div>`;
+  const muda = async (ligar) => { el.querySelectorAll('button').forEach((b) => b.disabled = true);
+    try { D.manutencao = (await api('/api/painel/manutencao', { ligar })).manutencao; estadoLoja(); }
+    catch (e) { estadoLoja(); $('#msg-loja').textContent = 'Não mudou agora. Tente de novo.'; } };
+  $('#sw-loja').onclick = () => m ? muda(false) : estadoLoja(true);
+  if (pergunta) { $('#pausa-sim').onclick = () => muda(true); $('#pausa-nao').onclick = () => estadoLoja(); }
+}
+
 async function telaVendas() {
   tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>';
   try { await carrega(); } catch (e) { if (e.message !== 'login') tela.innerHTML = '<p class="sub" style="padding:40px 0">Não deu para abrir o painel agora.</p>'; return; }
   if (aba !== 'vendas') return;
   const P = D.periodo, e = D.emails, dl = D.downloads, tdl = dl.ok + dl.falhas;
   const nome = periodo.p === 1 ? 'hoje' : periodo.p ? `em ${periodo.p} dias` : `de ${dataBR(P.de)} a ${dataBR(P.ate)}`;
-  tela.innerHTML = `${avisos()}
+  tela.innerHTML = `<div id="loja-est"></div>${avisos()}
   <div class="per" role="group" aria-label="Período">${PERIODOS.map(([t, n]) => `<button data-p="${n}" aria-pressed="${periodo.p === n}"${n ? '' : ' aria-label="Personalizado"'}>${n ? t : `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>${t}</span>`}</button>`).join('')}</div>
   ${periodo.p ? '' : `<form class="datas" id="fd"><label>De<input class="campo" type="date" name="de" value="${P.de}" max="${hojeBR()}"></label><label>Até<input class="campo" type="date" name="ate" value="${P.ate}" max="${hojeBR()}"></label><button class="bt">Ver</button></form>`}
   <div class="lado"><div>
@@ -247,6 +271,7 @@ async function telaVendas() {
       <div class="card lista">${D.ultimos.length ? D.ultimos.map((p) => `<div class="linha"><span class="t"><b>${esc(p.modelo)}</b><span class="lab">${quando(p.pago)} · ${esc(p.email)}</span></span><span class="valor">${p.valor ? reais(p.valor) + (p.licenca === 'comercial' ? ' com.' : '') : '<span style="color:var(--ok)">Grátis</span>'}</span></div>`).join('') : `<p class="sub" style="padding:16px">Nenhuma venda ${nome}.</p>`}</div>
       ${D.ultimos.length ? '<p class="lab" style="margin-top:8px">Até as 10 últimas do período</p>' : ''}</section>
   </div>`;
+  estadoLoja();
   tela.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => {
     const n = +b.dataset.p;
     periodo = n ? { p: n } : { p: 0, de: P.de, ate: P.ate };

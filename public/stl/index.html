@@ -84,6 +84,7 @@ img{display:block;max-width:100%}
 .item .pe{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--m)}
 .gratis{color:var(--ok)}
 .secao{font-weight:600;font-size:17px;margin:20px 0 0}
+.manut{max-width:440px;margin:0 auto;padding:72px 0 40px;text-align:center}.manut .link{display:inline;min-height:0}
 .vazio{padding:40px 0;text-align:center;color:var(--sub)}
 .exclusivo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin:8px 0 28px}
 /* modelo */
@@ -226,7 +227,9 @@ function topo() {
   document.body.classList.toggle('logado', !!S.token);
   if (S.token) { b.textContent = 'Meus arquivos'; b.href = '#/meus'; } else { b.textContent = 'Entrar'; b.href = '#/entrar'; }
 }
-async function carregaModelos() { if (!S.modelos) S.modelos = (await api('/api/modelos')).modelos; return S.modelos; }
+async function carregaModelos() { if (!S.modelos) { const j = await api('/api/modelos'); S.modelos = j.modelos; S.manut = j.manutencao; } return S.modelos; }
+const telaManut = () => { tela.innerHTML = `<div class="manut"><div class="check" style="background:var(--s2);border-color:var(--h2);color:var(--a2)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
+  <h1 class="D g" style="font-size:30px;margin-top:18px">Voltamos já</h1><p class="sub" style="margin-top:8px">A loja está em manutenção por alguns minutos. Já comprou? Seus arquivos continuam em <a class="link" href="#/meus">Meus arquivos</a>.</p></div>`; };
 const capa = (m) => (m.fotos && m.fotos[0]) || '';
 /* modelo que é um 3MF sozinho (sem ZIP) */
 const so1 = (m) => m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome) ? '3MF' : '';
@@ -244,6 +247,7 @@ async function telaLoja(soGratis) {
   tela.innerHTML = '<div class="carregando" style="margin-top:24px"></div>';
   let l;
   try { l = await carregaModelos(); } catch (e) { tela.innerHTML = '<p class="vazio">Não deu para abrir a loja agora. Tente de novo em instantes.</p>'; return; }
+  if (S.manut) return telaManut();
   const lista = soGratis ? l.filter((m) => !m.preco) : l;
   const novo = !soGratis && lista[0];
   tela.innerHTML = `
@@ -263,6 +267,7 @@ async function telaModelo(id) {
   marcaAba('loja');
   let m;
   try { m = (await carregaModelos()).find((x) => x.id === id); } catch (e) {}
+  if (S.manut) return telaManut();
   if (!m) { tela.innerHTML = '<p class="vazio">Modelo não encontrado. <a class="link" href="#/">Voltar à loja</a></p>'; return; }
   let lic = 'pessoal';
   const f = m.ficha || {};
@@ -299,7 +304,7 @@ async function compra(modelo, licenca) {
     const { pedido } = await api('/api/comprar', { modelo, licenca });
     S.eu = null;
     location.hash = pedido.status === 'pago' ? '#/ok/' + pedido.id : '#/pix/' + pedido.id;
-  } catch (e) { aviso(e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
+  } catch (e) { if (e.message === 'manutencao') { S.manut = 1; return telaManut(); } aviso(e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
 }
 
 function telaEntrar() {

@@ -21,4 +21,5 @@ create index if not exists downloads_pedido on downloads(pedido);
 create table if not exists saude (id integer primary key, quando integer not null, tipo text not null, ok integer not null, ms integer, detalhe text);
 create table if not exists emails (dia text primary key, qtd integer not null);
 -- avisos para o robô do WhatsApp (busca em /api/avisos)
+create table if not exists ajustes (chave text primary key, valor text not null);
 create table if not exists avisos (id integer primary key, criado integer not null, texto text not null, enviado integer);

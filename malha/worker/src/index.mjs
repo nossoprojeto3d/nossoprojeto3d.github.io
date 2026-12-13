@@ -15,6 +15,7 @@
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
+   POST /api/painel/manutencao {ligar}  pausa a loja (compras e grátis) ou reabre
    POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
    POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
@@ -112,9 +113,17 @@ async function confirmar(req, env) {
 /* ---------- vitrine ---------- */
 const PUBLICO = 'id, nome, descricao, preco, preco_comercial, fotos, cores, ficha, conteudo, ordem';
 const abreModelo = (m) => m && ({ ...m, fotos: JSON.parse(m.fotos), cores: JSON.parse(m.cores), ficha: JSON.parse(m.ficha), conteudo: JSON.parse(m.conteudo) });
+/* manutenção: ninguém compra nem pega grátis; quem já pagou continua baixando */
+async function manutencao(env) { const r = await um(env, `select valor from ajustes where chave = 'manutencao'`); return r ? Number(r.valor) : null; }
+async function poeManutencao(req, env) {
+  const ligar = !!(await corpo(req)).ligar;
+  if (ligar) await roda(env, `insert into ajustes (chave, valor) values ('manutencao', ?) on conflict(chave) do nothing`, String(agora()));
+  else await roda(env, `delete from ajustes where chave = 'manutencao'`);
+  return json(req, { manutencao: await manutencao(env) });
+}
 async function modelos(req, env) {
-  const l = await todos(env, `select ${PUBLICO} from modelos where publicado = 1 order by ordem, criado desc`);
-  return new Response(JSON.stringify({ modelos: l.map(abreModelo) }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
+  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO} from modelos where publicado = 1 order by ordem, criado desc`), manutencao(env)]);
+  return new Response(JSON.stringify({ modelos: l.map(abreModelo), manutencao: manut }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
 }
 
 /* ---------- Pix ---------- */
@@ -132,6 +141,7 @@ const pedidoPublico = (p, m) => ({ id: p.id, status: p.status, valor: p.valor, l
   qr: p.status === 'pendente' ? p.qr : undefined, qr64: p.status === 'pendente' ? p.qr64 : undefined, expira: p.expira, criado: p.criado, pago: p.pago });
 
 async function comprar(req, env, cl) {
+  if (await manutencao(env)) return erro(req, 'manutencao', 503);
   const b = await corpo(req), licenca = b.licenca === 'comercial' ? 'comercial' : 'pessoal';
   const m = await um(env, 'select * from modelos where id = ? and publicado = 1', String(b.modelo || ''));
   if (!m) return erro(req, 'modelo', 404);
@@ -304,7 +314,7 @@ async function painel(req, env) {
   });
   const v = await um(env, `select count(*) as n, coalesce(sum(valor),0) as total, sum(valor = 0) as gratis from pedidos where status = 'pago' and pago >= ? and pago < ?`, ini, fim);
   const dl = await um(env, `select sum(ok = 1) as ok, sum(ok = 0) as falhas from saude where tipo = 'drive' and quando >= ? and quando < ?`, ini, fim);
-  return json(req, {
+  return json(req, { manutencao: await manutencao(env),
     periodo: { de, ate, total: v.total, vendas: v.n - (v.gratis || 0), gratis: v.gratis || 0,
       clientesNovos: (await um(env, 'select count(*) as n from clientes where criado >= ? and criado < ?', ini, fim)).n },
     ultimos: await todos(env, `select p.id, p.valor, p.licenca, p.pago, m.nome as modelo, c.email from pedidos p join modelos m on m.id = p.modelo join clientes c on c.id = p.cliente
@@ -427,6 +437,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
         if (M === 'POST' && c === '/api/painel/no-ar') return await poeNoAr(req, env);
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
+        if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
         return erro(req, 'rota', 404);
       }
