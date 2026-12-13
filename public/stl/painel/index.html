@@ -117,6 +117,44 @@ async function api(caminho, dados, tipo) {
   return j;
 }
 
+/* igual a lerMarca em malha/worker/src/loja.mjs */
+function lerMarca(t) {
+  const m = t.match(/MALHA (M[A-Z0-9]{7}) ([0-9A-F]{5}-[0-9A-F]{5})/) || t.match(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/);
+  if (m) return { pedido: m[1], codigo: m[2] };
+  const p = t.match(/\b(M[A-Z0-9]{7})\b/);
+  return p ? { pedido: p[1], codigo: '' } : null;
+}
+/* a marca fica no começo (cabeçalho do STL) ou perto do fim (licença emendada no ZIP/3MF): lê só essas pontas, o arquivo não sai do aparelho */
+async function marcaDoArquivo(f) {
+  const ler = async (de, ate) => new TextDecoder().decode(await f.slice(de, ate).arrayBuffer());
+  return lerMarca(await ler(0, 84)) || lerMarca(await ler(Math.max(0, f.size - 512 * 1024), f.size));
+}
+function conferir() {
+  tela.innerHTML = `<h2 style="margin-top:20px"><button class="bt2" id="volta">‹ Voltar</button></h2>
+  <div class="ed"><h1 class="D" style="font-size:24px">Conferir um arquivo</h1>
+    <p class="sub">Achou um modelo seu por aí? Escolha o arquivo (ZIP, 3MF ou STL) ou cole o texto da licença. O painel mostra de quem é a compra e se a licença é verdadeira.</p>
+    <label class="bt" style="display:inline-flex;justify-content:center;cursor:pointer">Escolher arquivo<input type="file" id="arq" accept=".zip,.3mf,.stl,.txt" hidden></label>
+    <label>Ou cole o texto da licença ou o número do pedido<textarea class="campo" id="txt" rows="4" placeholder="Pedido: M7K2Q9XA&#10;Código de verificação: …"></textarea></label>
+    <button class="bt2" id="ok-txt">Conferir texto</button>
+    <div id="res" aria-live="polite" style="margin:6px 0 80px"></div></div>`;
+  $('#volta').onclick = inicio;
+  const mostra = async (marca, deOnde) => {
+    const r = $('#res');
+    if (!marca) { r.innerHTML = `<div class="card" style="padding:16px"><b>Nenhuma marca da Malha ${deOnde}.</b><p class="sub" style="margin:6px 0 0">O arquivo não veio da loja, ou a licença foi apagada. Os arquivos que saem da loja têm a marca escondida.</p></div>`; return; }
+    r.innerHTML = '<p class="sub">Conferindo…</p>';
+    try {
+      const j = await api('/api/painel/conferir', marca);
+      if (!j.achou) { r.innerHTML = `<div class="card" style="padding:16px;border-color:var(--erro)"><b>Pedido ${esc(marca.pedido)} não existe.</b><p class="sub" style="margin:6px 0 0">A licença foi inventada ou editada.</p></div>`; return; }
+      const p = j.pedido, sel = { confere: ['var(--ok)', 'Licença verdadeira: o código confere com o pedido.'], 'nao-confere': ['var(--erro)', 'Licença adulterada: o código não bate com este pedido (nome, e-mail ou licença mudaram).'], 'sem-codigo': ['var(--h2)', 'Sem código de verificação: só achei o número do pedido.'] }[j.codigo];
+      r.innerHTML = `<div class="card" style="padding:16px;border-color:${sel[0]}"><b style="color:${sel[0]}">${sel[1]}</b>
+        <p style="margin:10px 0 0">Pedido <b>${esc(p.id)}</b> · ${esc(p.modelo)}<br>${p.nome ? esc(p.nome) + ' · ' : ''}${esc(p.email)}<br>
+        <span class="sub">Licença ${esc(p.licenca)} · ${p.valor ? reais(p.valor) : 'grátis'} · ${quando(p.pago || p.criado)} · ${esc(p.status)} · ${p.downloads} download(s)</span></p></div>`;
+    } catch (e) { if (e.message !== 'login') r.innerHTML = '<p class="msg erro">Não consegui conferir agora. Tente de novo.</p>'; }
+  };
+  $('#arq').onchange = async (e) => { const f = e.target.files[0]; if (f) mostra(await marcaDoArquivo(f), 'em ' + f.name); };
+  $('#ok-txt').onclick = () => mostra(lerMarca($('#txt').value.toUpperCase().replace(/C[ÓO]DIGO DE VERIFICA[ÇC][ÃA]O/g, 'verificação').replace(/PEDIDO:/g, 'Pedido:')), 'no texto');
+}
+
 function telaLogin(msg) {
   tela.innerHTML = `<form class="login" id="fl"><h1 class="D" style="font-size:26px">Painel da Malha</h1><p class="sub">Entre com a mesma conta do Nossos Achadinhos.</p>
     <input class="campo" id="em" type="email" autocomplete="email" placeholder="E-mail" required><input class="campo" id="se" type="password" autocomplete="current-password" placeholder="Senha" required>
@@ -164,8 +202,9 @@ async function inicio() {
     <section data-aba="vendas" class="${aba === 'vendas' ? '' : 'fora'}"><h2 class="so-pc">Últimas vendas</h2>
       <div class="card lista">${D.ultimos.length ? D.ultimos.map((p) => `<div class="linha"><span class="t"><b>${esc(p.modelo)}</b><span class="lab">${quando(p.pago || p.criado)} · ${esc(p.email)}${p.status === 'pago' ? '' : ' · ' + esc(p.status)}</span></span><span class="valor">${reais(p.valor)}${p.licenca === 'comercial' ? ' com.' : ''}</span></div>`).join('') : '<p class="sub" style="padding:16px">Nenhuma venda ainda.</p>'}</div></section>
   </div>
-  <p style="margin:30px 0 80px"><a href="../" target="_blank" rel="noopener">Abrir a loja</a></p>
+  <p style="margin:30px 0 80px;display:flex;gap:18px;flex-wrap:wrap;align-items:center"><button class="bt2" id="ir-conferir">Conferir um arquivo</button><a href="../" target="_blank" rel="noopener">Abrir a loja</a></p>
   <button class="bt fab" data-novo>+ Novo modelo</button>`;
+  $('#ir-conferir').onclick = conferir;
   tela.querySelectorAll('[data-novo]').forEach((b) => b.onclick = () => editar({ fotos: [], cores: [], ficha: {}, publicado: 0 }));
   tela.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => editar(D.modelos.find((m) => m.id === b.dataset.id)));
   tela.querySelectorAll('[data-aba-bt]').forEach((b) => b.onclick = () => {

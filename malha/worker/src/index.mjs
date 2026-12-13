@@ -15,12 +15,13 @@
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
+   POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
    GET  /api/avisos                avisos de venda ainda não mandados (e marca como mandados) */
 import { infoArquivo, pedaco } from './drive.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, marcaStl, tipoArquivo } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const MAX_DOWNLOADS = 5, DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
@@ -237,16 +238,34 @@ async function entregaZip(req, env, ctx, id) {
   const m = await um(env, 'select * from modelos where id = ?', p.modelo), c = await um(env, 'select * from clientes where id = ?', p.cliente);
   const t0 = agora();
   try {
-    const conta = JSON.parse(env.DRIVE_CONTA);
-    const { ate, extra } = await zipDoDrive(env, conta, m.drive, 'LICENCA.txt',
-      textoLicenca({ modelo: m.nome, nome: c.nome, email: c.email, pedido: p.id, licenca: p.licenca, data: dataBR(p.pago || p.criado) }));
-    const corpoZip = await pedaco(conta, m.drive, 0, ate - 1);
-    const { readable, writable } = new FixedLengthStream(ate + extra.length);
+    const conta = JSON.parse(env.DRIVE_CONTA), tipo = tipoArquivo(m.arquivo) || 'zip';
+    const codigo = await codigoLicenca(p.id, c.email, p.licenca, env.SEGREDO);
+    const texto = textoLicenca({ modelo: m.nome, nome: c.nome, email: c.email, pedido: p.id, licenca: p.licenca, data: dataBR(p.pago || p.criado), codigo });
+    /* zip: LICENCA.txt à vista; 3mf: a mesma licença escondida em Metadata/ (o fatiador ignora); stl binário: marca no cabeçalho de 80 bytes */
+    let partes, total;
+    if (tipo === 'stl') {
+      const { tamanho } = await infoArquivo(conta, m.drive);
+      const cab = new Uint8Array(await (await pedaco(conta, m.drive, 0, 83)).arrayBuffer());
+      const binario = tamanho === 84 + 50 * new DataView(cab.buffer).getUint32(80, true);
+      partes = binario ? [marcaStl(p.id, codigo), await pedaco(conta, m.drive, 80, tamanho - 1)] : [await pedaco(conta, m.drive, 0, tamanho - 1)]; // shortcut: STL em texto sai sem marca
+      total = tamanho;
+    } else {
+      const { ate, extra } = await zipDoDrive(env, conta, m.drive, tipo === '3mf' ? 'Metadata/malha-licenca.txt' : 'LICENCA.txt', texto);
+      partes = [await pedaco(conta, m.drive, 0, ate - 1), extra];
+      total = ate + extra.length;
+    }
+    const { readable, writable } = new FixedLengthStream(total);
     ctx.waitUntil((async () => {
-      try { await corpoZip.body.pipeTo(writable, { preventClose: true }); const w = writable.getWriter(); await w.write(extra); await w.close(); await saude(env, 'drive', true, agora() - t0, m.id); }
-      catch (e) { await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message); }
+      try {
+        for (const x of partes) {
+          if (x instanceof Uint8Array) { const w = writable.getWriter(); await w.write(x); w.releaseLock(); }
+          else await x.body.pipeTo(writable, { preventClose: true });
+        }
+        await writable.close(); await saude(env, 'drive', true, agora() - t0, m.id);
+      } catch (e) { await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message); }
     })());
-    return new Response(readable, { headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${nomeZip(m.nome)}"`, 'cache-control': 'no-store' } });
+    const ct = { zip: 'application/zip', '3mf': 'model/3mf', stl: 'model/stl' }[tipo];
+    return new Response(readable, { headers: { 'content-type': ct, 'content-disposition': `attachment; filename="${nomeZip(m.nome, tipo)}"`, 'cache-control': 'no-store' } });
   } catch (e) {
     await saude(env, 'drive', false, agora() - t0, m.id + ': ' + e.message);
     await roda(env, 'update downloads set usado = null where id = ?', id); // não gasta o download
@@ -303,6 +322,18 @@ async function painel(req, env) {
 }
 
 const centavos = (v) => (v === '' || v == null ? null : Math.round(Number(String(v).replace(',', '.')) * 100));
+/* confere a licença achada num arquivo: o pedido existe e o código bate com o que a loja gera? */
+async function conferir(req, env) {
+  const b = await corpo(req), pedido = String(b.pedido || '').trim().toUpperCase(), codigo = String(b.codigo || '').trim().toUpperCase();
+  const p = await um(env, `select p.id, p.status, p.licenca, p.valor, p.criado, p.pago, m.nome as modelo, c.email, c.nome
+    from pedidos p join modelos m on m.id = p.modelo join clientes c on c.id = p.cliente where p.id = ?`, pedido);
+  if (!p) return json(req, { achou: false });
+  const certo = await codigoLicenca(p.id, p.email, p.licenca, env.SEGREDO);
+  const n = await um(env, 'select count(*) as n from downloads where pedido = ? and usado is not null', p.id);
+  return json(req, { achou: true, codigo: codigo ? (codigo === certo ? 'confere' : 'nao-confere') : 'sem-codigo',
+    pedido: { ...p, downloads: n.n } });
+}
+
 async function poeNoAr(req, env) {
   const b = await corpo(req), m = await um(env, 'select id, drive from modelos where id = ?', String(b.id || ''));
   if (!m) return erro(req, 'modelo', 404);
@@ -323,9 +354,14 @@ async function salvaModelo(req, env) {
   if (drive) {
     try {
       const conta = JSON.parse(env.DRIVE_CONTA), info = await infoArquivo(conta, drive);
-      if (!/\.zip$/i.test(info.nome)) return erro(req, 'nao-zip');
-      const { fim } = await zipDoDrive(env, conta, drive, 'x', 'x');
-      arq = { nome: info.nome, tamanho: info.tamanho, conteudo: conteudoDoCD(fim.cd) };
+      const tipo = tipoArquivo(info.nome);
+      if (!tipo) return erro(req, 'nao-zip');
+      const so = [{ nome: info.nome, tamanho: info.tamanho }];
+      if (tipo === 'stl') arq = { nome: info.nome, tamanho: info.tamanho, conteudo: so };
+      else {
+        const { fim } = await zipDoDrive(env, conta, drive, 'x', 'x'); // confere que o zip/3mf abre
+        arq = { nome: info.nome, tamanho: info.tamanho, conteudo: tipo === 'zip' ? conteudoDoCD(fim.cd) : so };
+      }
     } catch (e) { return erro(req, 'drive', 400, { detalhe: e.message }); }
   }
   const id = b.id || slug(nome) + '-' + aleatorio(3, 'abcdefghjkmnpqrstuvwxyz23456789');
@@ -390,6 +426,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
         if (M === 'POST' && c === '/api/painel/no-ar') return await poeNoAr(req, env);
+        if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
         return erro(req, 'rota', 404);
       }
       if (M === 'GET' && c === '/api/avisos') return (await robo(req, env)) ? await avisos(req, env) : erro(req, 'login', 401);

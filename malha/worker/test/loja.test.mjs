@@ -36,3 +36,20 @@ test('preço comercial é 3x o pessoal terminando em ,90', () => {
   assert.equal(precoComercial(2500), 7590);
   assert.equal(precoComercial(0), null);
 });
+
+test('licença: código de verificação, marca do STL e leitura da marca', async () => {
+  const { codigoLicenca, marcaStl, lerMarca, tipoArquivo, textoLicenca } = await import('../src/loja.mjs');
+  const c = await codigoLicenca('MABCDEFG', 'Ana@x.com', 'pessoal', 's3gredo');
+  assert.match(c, /^[0-9A-F]{5}-[0-9A-F]{5}$/);
+  assert.equal(c, await codigoLicenca('MABCDEFG', 'ana@x.com', 'pessoal', 's3gredo'));
+  assert.notEqual(c, await codigoLicenca('MABCDEFG', 'bia@x.com', 'pessoal', 's3gredo'));
+  assert.notEqual(c, await codigoLicenca('MABCDEFG', 'ana@x.com', 'comercial', 's3gredo'));
+  const cab = marcaStl('MABCDEFG', c);
+  assert.equal(cab.length, 80);
+  assert.deepEqual(lerMarca(new TextDecoder().decode(cab)), { pedido: 'MABCDEFG', codigo: c });
+  const t = textoLicenca({ modelo: 'X', email: 'ana@x.com', pedido: 'MABCDEFG', licenca: 'pessoal', data: '13/12/2026', codigo: c });
+  assert.deepEqual(lerMarca(t), { pedido: 'MABCDEFG', codigo: c });
+  assert.deepEqual(lerMarca('pedido MABCDEFG'), { pedido: 'MABCDEFG', codigo: '' });
+  assert.equal(lerMarca('nada aqui'), null);
+  assert.deepEqual(['a.ZIP', 'b.3mf', 'c.stl', 'd.obj'].map(tipoArquivo), ['zip', '3mf', 'stl', null]);
+});

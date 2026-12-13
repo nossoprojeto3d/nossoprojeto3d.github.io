@@ -197,6 +197,8 @@ function topo() {
 }
 async function carregaModelos() { if (!S.modelos) S.modelos = (await api('/api/modelos')).modelos; return S.modelos; }
 const capa = (m) => (m.fotos && m.fotos[0]) || '';
+/* modelo que é um 3MF ou STL sozinho (sem ZIP): devolve a extensão */
+const so1 = (m) => m.conteudo.length === 1 && (m.conteudo[0].nome.match(/\.(3mf|stl)$/i) || [])[1]?.toUpperCase();
 const bolas = (m) => `<span class="bolas">${(m.cores || []).slice(0, 4).map((c) => `<i class="bola" style="background:${esc(c.hex || '#888')}"></i>`).join('')}</span>`;
 const fichaCurta = (m) => [m.ficha && m.ficha.tempo, m.ficha && m.ficha.filamento].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join('');
 const cartao = (m) => `<a class="card item" href="#/m/${esc(m.id)}"><div class="foto" style="background-image:url('${esc(capa(m))}')" role="img" aria-label="${esc(m.nome)}"></div>
@@ -242,7 +244,7 @@ async function telaModelo(id) {
       ${m.descricao ? `<p class="desc">${esc(m.descricao)}</p>` : ''}
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
-      ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">O que vem no ZIP</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
+      ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
       <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco ? 'Uso pessoal' : 'Grátis'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
         <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar grátis'}</button></div></div>
       <p class="lab" style="margin:14px 0 30px">Arrependeu? Reembolso em até 7 dias, se ainda não baixou. <a class="link" style="font-size:12px;min-height:0" href="#/termos">Termos</a></p>
@@ -391,7 +393,7 @@ async function telaOk(id) {
     <div class="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5L20 7"/></svg></div>
     <h1 class="D">${a.valor ? 'Pagamento recebido' : 'É seu!'}</h1><p class="sub">${esc(m.nome)} é seu. Bom proveito!</p>
     ${m.conteudo.length ? `<div class="card arquivos">${m.conteudo.map((x) => `<div><span>${esc(x.nome.split('/').pop())}</span><span class="sub">${mb(x.tamanho)}</span></div>`).join('')}</div>` : ''}
-    <button class="bt cheio" style="margin-top:16px" data-baixar="${esc(a.id)}">Baixar tudo${total ? ` (ZIP, ${mb(total)})` : ''}</button>
+    <button class="bt cheio" style="margin-top:16px" data-baixar="${esc(a.id)}">${so1(m) ? 'Baixar' : 'Baixar tudo'}${total ? ` (${so1(m) || 'ZIP'}, ${mb(total)})` : ''}</button>
     <p class="lab" style="margin-top:10px">${a.restam == null ? 'Baixe quantas vezes quiser.' : `Restam ${a.restam} downloads.`} Fica guardado em Meus arquivos.</p>
     </div><div>
     ${m.cores.length ? `<h2 class="secao" style="margin-top:24px">Já tem as cores?</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
@@ -438,7 +440,7 @@ async function telaMeus(filtro) {
 function telaTermos() {
   marcaAba('');
   tela.innerHTML = `<article class="termos"><h1 class="D">Termos da Malha</h1>
-  <h2>O que você recebe</h2><p>Um ZIP com os arquivos do modelo (STL e, quando houver, 3MF com as cores e o perfil) e um arquivo LICENCA.txt com o seu nome e e-mail. Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
+  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF ou STL, ou um ZIP quando o modelo tem várias partes. Cada arquivo leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
   <h2>Licença comercial</h2><p>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Depois do primeiro download, só se o arquivo tiver defeito; aí a gente corrige ou devolve.</p>

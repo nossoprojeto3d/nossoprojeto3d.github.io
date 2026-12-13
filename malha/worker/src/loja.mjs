@@ -36,7 +36,29 @@ export function statusDaOrder(o) {
   return 'pendente';
 }
 
-export function textoLicenca({ modelo, nome, email, pedido, licenca, data }) {
+/* código de verificação da licença: só quem tem o SEGREDO gera; mudar pedido, e-mail ou licença muda o código */
+export async function codigoLicenca(pedido, email, licenca, segredo) {
+  const h = (await sha256(['licenca', pedido, normalizaEmail(email), licenca, segredo].join(':'))).toUpperCase();
+  return h.slice(0, 5) + '-' + h.slice(5, 10);
+}
+
+/* marca de 80 bytes no cabeçalho de um STL binário (o fatiador não lê esse espaço) */
+export function marcaStl(pedido, codigo) {
+  const b = new Uint8Array(80).fill(32);
+  b.set(new TextEncoder().encode(('MALHA ' + pedido + ' ' + codigo + ' nossoprojeto3d.com.br/stl').slice(0, 80)));
+  return b;
+}
+
+/* acha pedido e código num arquivo marcado (texto da licença, cabeçalho do STL ou e-mail colado) */
+export function lerMarca(texto) {
+  const t = String(texto || '');
+  const m = t.match(/MALHA (M[A-Z0-9]{7}) ([0-9A-F]{5}-[0-9A-F]{5})/) || t.match(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/);
+  if (m) return { pedido: m[1], codigo: m[2] };
+  const p = t.match(/\b(M[A-Z0-9]{7})\b/);
+  return p ? { pedido: p[1], codigo: '' } : null;
+}
+
+export function textoLicenca({ modelo, nome, email, pedido, licenca, data, codigo }) {
   const quem = nome ? `${nome} <${email}>` : email;
   const regras = licenca === 'comercial'
     ? ['Você pode imprimir este modelo quantas vezes quiser e vender as peças impressas.',
@@ -52,6 +74,7 @@ export function textoLicenca({ modelo, nome, email, pedido, licenca, data }) {
     'Licenciado para: ' + quem,
     'Pedido: ' + pedido,
     'Data: ' + data,
+    'Código de verificação: ' + codigo,
     '',
     ...regras.map((r) => '- ' + r),
     '',
@@ -60,9 +83,11 @@ export function textoLicenca({ modelo, nome, email, pedido, licenca, data }) {
   ].join('\r\n');
 }
 
-// Nome do ZIP para o navegador: só letras simples.
-export const nomeZip = (nome) => (String(nome).normalize('NFD').replace(/[̀-ͯ]/g, '')
-  .replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'modelo') + '.zip';
+// Nome do arquivo para o navegador: só letras simples, com a extensão do que foi pro Drive.
+export const nomeZip = (nome, ext = 'zip') => (String(nome).normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'modelo') + '.' + ext;
+// zip, 3mf ou stl, pelo nome do arquivo no Drive (null = não aceito)
+export const tipoArquivo = (nome) => ((String(nome || '').match(/\.(zip|3mf|stl)$/i) || [])[1] || '').toLowerCase() || null;
 
 // id do modelo a partir do nome (endereço da página do modelo)
 export const slug = (nome) => nomeZip(nome).replace(/\.zip$/, '').slice(0, 60);
