@@ -8,10 +8,10 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#010102">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--c:#010102;--s1:#0f1011;--s2:#141516;--s3:#18191a;--h:#23252a;--h2:#34343a;--ink:#f7f8f8;--m:#d0d6e0;--sub:#8a8f98;--a:#5e6ad2;--a2:#828fff;--ok:#4cc38a;--alerta:#f2994a;--erro:#eb5757;
-  --fonte:Inter,system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+  --fonte:Inter,system-ui,-apple-system,sans-serif;--titulo:'Space Grotesk',var(--fonte);--mono:'JetBrains Mono',ui-monospace,monospace}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:clip;background:var(--c);color:var(--ink)}
 body{font-family:var(--fonte);-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
@@ -22,7 +22,7 @@ a{color:var(--a2)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
 .topo{display:flex;justify-content:space-between;align-items:center;min-height:56px;border-bottom:1px solid var(--h);padding-top:env(safe-area-inset-top)}
 .marca{display:flex;gap:8px;align-items:center;font-weight:600}.marca img{width:22px;height:22px}.marca small{color:var(--sub);font-weight:400;font-size:12px}
-.D{font-weight:600;letter-spacing:-.03em;line-height:1.1}
+.D{font-family:var(--titulo);font-weight:600;letter-spacing:-.02em;line-height:1.1}
 .sub{color:var(--sub)}.lab{font-size:12px;color:var(--sub)}
 .card{background:var(--s1);border:1px solid var(--h);border-radius:12px}
 .bt,.bt2{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:8px;font-weight:500;padding:10px 14px;font-size:14px;min-height:44px;transition:background-color .15s}
