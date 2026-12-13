@@ -60,10 +60,9 @@ textarea.campo{min-height:96px;resize:vertical}
 .fotos .f{width:84px;height:84px;border-radius:8px;background:var(--s2) center/cover;position:relative;border:1px solid var(--h)}
 .fotos .f button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:var(--s3);border:1px solid var(--h2);font-size:14px}
 .fotos .add{display:grid;place-items:center;color:var(--sub);font-size:28px;cursor:pointer}
-.cor{display:grid;grid-template-columns:44px minmax(0,1fr) 80px 44px;gap:6px;align-items:center}
-.cor .n{grid-column:2/4}.cor .x{grid-column:4;grid-row:1}.cor .mk{grid-column:2}.cor .gr{grid-column:3}
-.cor input[type=color]{width:44px;height:44px;border:1px solid var(--h2);border-radius:8px;background:var(--s2);padding:2px}
-.cor .link{grid-column:2 / 5}
+.cor{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
+.cor .bola{width:44px;height:44px;border-radius:50%;border:1px dashed var(--h2);grid-row:1}.cor .bola[data-hex]:not([data-hex=""]){border:1px solid #ffffff33}
+.cor .n{grid-column:2}.cor .x{grid-column:3;grid-row:1}.cor .mk,.cor .link,.cor .aviso-cor{grid-column:2/4}
 .cor + .cor{margin-top:10px;padding-top:10px;border-top:1px solid var(--h)}
 .trava{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink)}
 .trava input{width:22px;height:22px;accent-color:var(--a)}
@@ -92,6 +91,18 @@ const reais = (c) => 'R$ ' + ((c || 0) / 100).toFixed(2).replace('.', ',');
 const num = (c) => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
 const quando = (t) => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
 const tela = $('#tela');
+/* prompt para a IA deixar a foto no padrão da loja: quadrada 1080, fundo bege liso, peça no centro (a loja corta em 1:1, 4:3 e 16:9) */
+const PROMPT_FOTO = `Edite esta foto de uma peça impressa em 3D para a vitrine de uma loja online.
+
+Mantenha a peça exatamente como está: mesma forma, mesmas cores, mesmos detalhes e a textura das camadas de impressão. Não invente, não remova e não deforme nenhuma parte, e não mude textos ou letras que estejam na peça.
+
+- Fundo: estúdio liso e sem emendas, bege claro (#EDE6E0), com a peça apoiada numa superfície da mesma cor e uma sombra suave e natural embaixo dela.
+- Luz: suave e difusa de estúdio, vinda de cima e um pouco da frente, sem reflexos estourados nem sombras duras.
+- Câmera: de frente, levemente acima da peça, sem distorção de lente grande-angular.
+- Formato: quadrado 1:1, 1080 x 1080 pixels.
+- Enquadramento: peça centralizada ocupando cerca de 60% da altura da imagem, com o mesmo espaço livre dos dois lados, para que a foto possa ser cortada em 4:3 e 16:9 sem cortar a peça.
+- Acabamento: nítida, cores fiéis ao original, aparência de foto real de produto.
+- Não coloque texto, logotipo, marca d'água, moldura, mãos ou outros objetos.`;
 /* igual a precoComercial em malha/worker/src/loja.mjs: 3x o pessoal, terminando em ,90 */
 function precoComercial(p) { if (!p) return null; const alvo = p * 3, v = Math.ceil(alvo / 100) * 100 - 10; return v >= alvo ? v : v + 100; }
 let sb, D = null;
@@ -179,11 +190,46 @@ async function reduz(arq) {
   return new Promise((r) => c.toBlob(r, 'image/webp', 0.85));
 }
 
+/* cor da bolinha a partir do nome do filamento ("PLA Silk Verde Escuro" → verde escuro); null se não reconhecer */
+const CORES = [
+  ['arco iris', '#e8436b'], ['rainbow', '#e8436b'], ['multicolor', '#e8436b'],
+  ['transparente', '#d9e4ea'], ['translucido', '#d9e4ea'], ['cristal', '#d9e4ea'], ['clear', '#d9e4ea'],
+  ['preto', '#1c1c1e'], ['black', '#1c1c1e'], ['branco', '#f4f4f2'], ['white', '#f4f4f2'], ['marfim', '#f2ead3'], ['perola', '#eee6da'],
+  ['grafite', '#3d3f43'], ['chumbo', '#55585d'], ['cinza', '#8e9196'], ['gray', '#8e9196'], ['grey', '#8e9196'], ['prata', '#c0c4c8'], ['silver', '#c0c4c8'],
+  ['vermelho', '#d32f2f'], ['red', '#d32f2f'], ['vinho', '#7b1e2b'], ['bordo', '#7b1e2b'], ['marsala', '#8a3b3b'], ['coral', '#ff7b61'], ['salmao', '#f59a83'],
+  ['laranja', '#f57c1f'], ['orange', '#f57c1f'], ['tangerina', '#ff8c2a'], ['pessego', '#f8b98f'],
+  ['amarelo', '#f5c518'], ['yellow', '#f5c518'], ['limao', '#d7e23a'], ['mostarda', '#c9a227'], ['ouro', '#c9a23a'], ['dourado', '#c9a23a'], ['gold', '#c9a23a'],
+  ['bronze', '#a8713a'], ['cobre', '#b8693d'], ['copper', '#b8693d'],
+  ['verde limao', '#9ccc3c'], ['verde agua', '#7fd1c1'], ['verde militar', '#4b5a33'], ['verde bandeira', '#1f8f3a'],
+  ['oliva', '#6b7a2e'], ['musgo', '#56692f'], ['menta', '#98e0c0'], ['jade', '#2e9e78'], ['esmeralda', '#159a5c'], ['verde', '#2e8b47'], ['green', '#2e8b47'],
+  ['turquesa', '#2bb7b3'], ['tiffany', '#81d8d0'], ['ciano', '#20b8d8'], ['cyan', '#20b8d8'], ['petroleo', '#1f5f6b'],
+  ['azul marinho', '#1f2f5c'], ['marinho', '#1f2f5c'], ['navy', '#1f2f5c'], ['azul bebe', '#a9cff0'], ['azul celeste', '#6ab7ee'], ['celeste', '#6ab7ee'],
+  ['azul royal', '#2852c7'], ['royal', '#2852c7'], ['azul', '#2f6fd6'], ['blue', '#2f6fd6'],
+  ['lilas', '#b69be0'], ['lavanda', '#b9a7e6'], ['roxo', '#6e3fb0'], ['purple', '#6e3fb0'], ['violeta', '#7b4cc2'], ['uva', '#5a2d82'],
+  ['magenta', '#d1278b'], ['pink', '#ff5fa2'], ['rosa bebe', '#f7c2d4'], ['rosa', '#f28ab2'], ['fucsia', '#d1278b'],
+  ['marrom', '#6d4428'], ['brown', '#6d4428'], ['chocolate', '#5a3420'], ['cafe', '#5a3a24'], ['caramelo', '#b5773a'], ['madeira', '#a8794c'], ['wood', '#a8794c'],
+  ['glow', '#c8f5a0'], ['brilha no escuro', '#c8f5a0'],
+  ['bege', '#d8c3a0'], ['areia', '#d6c29a'], ['nude', '#e3c3a8'], ['creme', '#f1e4c3'], ['pele', '#e9c2a0'], ['natural', '#ece3cf'], ['terracota', '#c4623f'],
+];
+CORES.sort((a, b) => b[0].length - a[0].length); // nome composto (verde limão) antes do simples (verde)
+const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[-_]/g, ' ');
+function corDoNome(nome) {
+  const n = ' ' + semAcento(nome || '') + ' ';
+  const achou = CORES.find(([k]) => n.includes(' ' + k + ' ') || n.includes(' ' + k + 's '));
+  if (!achou) return null;
+  let hex = achou[1];
+  const mexe = (f) => '#' + [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16); return Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))).toString(16).padStart(2, '0'); }).join('');
+  if (/ (escuro|escura|dark) /.test(n)) hex = mexe(-0.35);
+  else if (/ (claro|clara|light|pastel) /.test(n)) hex = mexe(0.4);
+  return hex;
+}
 function linhaCor(c = {}) {
-  return `<div class="cor"><input type="color" value="${esc(c.hex || '#888888')}" aria-label="Cor"><input class="campo n" placeholder="PLA Silk Verde" value="${esc(c.nome)}" aria-label="Nome do filamento">
-    <input class="campo mk" placeholder="Voolt3D" value="${esc(c.marca)}" aria-label="Marca"><input class="campo gr" inputmode="numeric" placeholder="gramas" value="${esc(c.gramas)}" aria-label="Gramas">
+  const hex = c.hex || corDoNome(c.nome);
+  return `<div class="cor"><i class="bola" data-hex="${esc(hex || '')}" style="background:${esc(hex || 'transparent')}" title="Cor pelo nome"></i><input class="campo n" placeholder="Ex.: PLA Silk Verde" value="${esc(c.nome)}" aria-label="Nome do filamento">
     <button type="button" class="bt2 x" style="padding:0;min-height:44px" aria-label="Tirar esta cor" data-tira>✕</button>
-    <input class="campo link" placeholder="Link de afiliado (Voolt ou ML)" value="${esc(c.link)}" aria-label="Link de afiliado"></div>`;
+    <input class="campo mk" placeholder="Marca (ex.: Voolt3D)" value="${esc(c.marca)}" aria-label="Marca">
+    <input class="campo link" placeholder="Link de afiliado (Voolt ou ML)" value="${esc(c.link)}" aria-label="Link de afiliado">
+    <span class="lab aviso-cor" hidden>Não reconheci a cor: escreva o nome dela (verde, preto, azul claro…)</span></div>`;
 }
 
 function editar(m) {
@@ -193,12 +239,14 @@ function editar(m) {
   <form class="ed" id="fe">
     <h1 class="D" style="font-size:24px">${m.id ? 'Editar modelo' : 'Novo modelo'}</h1>
     <label>Nome<input class="campo" name="nome" required value="${esc(m.nome)}"></label>
-    <div><span class="lab">Fotos (a primeira é a capa)</span><div class="fotos" id="fotos" style="margin-top:6px"></div></div>
+    <div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="lab">Fotos (a primeira é a capa). Pode salvar sem foto e colocar depois.</span>
+      <button type="button" class="bt2" id="copia-prompt" style="min-height:40px;padding:8px 12px;font-size:13px;white-space:nowrap;flex:none" title="Prompt para a IA deixar a foto no padrão da loja">Copiar prompt</button></div>
+      <div class="fotos" id="fotos" style="margin-top:6px"></div></div>
     <div class="duas"><label>Preço (uso pessoal, 0 = grátis)<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
       <label>Licença comercial (calculada: 3×)<output class="auto" id="comercial"></output></label></div>
     <label>Link do ZIP no Drive (dentro da pasta "Malha (arquivos da loja)")<input class="campo" name="drive" placeholder="https://drive.google.com/file/d/…" value="${esc(m.drive ? 'https://drive.google.com/file/d/' + m.drive + '/view' : '')}"></label>
     ${m.arquivo ? `<p class="lab">ZIP conferido: ${esc(m.arquivo)}, ${m.conteudo.length} arquivo(s)</p>` : ''}
-    <div class="tres"><label>Tempo<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label><label>Arquivos<input class="campo" name="arquivos" placeholder="STL, 3MF" value="${esc(f.arquivos)}"></label></div>
+    <div class="duas"><label>Tempo de impressão<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento total<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label></div>
     <label>Descrição<textarea class="campo" name="descricao" placeholder="Para que serve, como imprimir, dicas">${esc(m.descricao)}</textarea></label>
     <div><span class="lab">Cores que usamos</span><div class="card" style="padding:12px;margin-top:6px" id="cores">${m.cores.map(linhaCor).join('')}</div><button type="button" class="bt2" id="mais-cor" style="margin-top:8px">+ Cor</button></div>
     <label>Ordem na vitrine (menor aparece antes; o primeiro vira o destaque)<input class="campo" name="ordem" inputmode="numeric" value="${esc(m.ordem || 0)}"></label>
@@ -218,20 +266,26 @@ function editar(m) {
     };
   };
   desenhaFotos();
+  $('#copia-prompt').onclick = async (e) => { const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(PROMPT_FOTO); b.textContent = 'Copiado ✓'; } catch (er) { b.textContent = 'Não copiou'; }
+    setTimeout(() => { b.textContent = 'Copiar prompt'; }, 2000); };
   const calc = () => { const c = precoComercial(Math.round(Number(($('[name=preco]').value || '0').replace(',', '.')) * 100) || 0); $('#comercial').textContent = c ? reais(c) : 'Grátis: sem licença comercial'; };
   $('[name=preco]').oninput = calc; calc();
   const ligaTira = () => tela.querySelectorAll('[data-tira]').forEach((b) => b.onclick = () => b.closest('.cor').remove());
+  $('#cores').oninput = (e) => { const d = e.target.closest('.cor'); if (!d || !e.target.classList.contains('n')) return;
+    const hex = corDoNome(e.target.value), b = d.querySelector('.bola');
+    b.dataset.hex = hex || ''; b.style.background = hex || 'transparent'; d.querySelector('.aviso-cor').hidden = !!hex || !e.target.value.trim(); };
   ligaTira();
   $('#mais-cor').onclick = () => { $('#cores').insertAdjacentHTML('beforeend', linhaCor()); ligaTira(); };
   $('#volta').onclick = inicio;
   $('#fe').onsubmit = async (e) => {
     e.preventDefault();
     const F = new FormData(e.target), bt = $('#salvar');
-    const cores = [...tela.querySelectorAll('.cor')].map((d) => { const i = d.querySelectorAll('input'); return { hex: i[0].value, nome: i[1].value.trim(), marca: i[2].value.trim(), gramas: i[3].value.trim(), link: i[4].value.trim() }; }).filter((c) => c.nome);
+    const cores = [...tela.querySelectorAll('.cor')].map((d) => ({ hex: corDoNome(d.querySelector('.n').value) || '#888888', nome: d.querySelector('.n').value.trim(), marca: d.querySelector('.mk').value.trim(), link: d.querySelector('.link').value.trim() })).filter((c) => c.nome);
     bt.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = F.get('drive') ? 'Conferindo o ZIP no Drive…' : 'Salvando…';
     try {
       await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', drive: F.get('drive'),
-        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento'), arquivos: F.get('arquivos') }, ordem: F.get('ordem'), publicado: F.get('publicado') === 'on' });
+        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento') }, ordem: F.get('ordem'), publicado: F.get('publicado') === 'on' });
       inicio();
     } catch (er) {
       $('#msg').className = 'msg erro';
