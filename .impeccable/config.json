@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "public/stl/index.html"
+        ],
+        "createdAt": "2026-12-13T15:58:36.031Z",
+        "reason": "identidade escolhida pelo Junior em 13/12/2026 (opção 7, estilo Linear: Inter 600), docs/loja-stl-escopo.md"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "public/stl/painel/index.html"
+        ],
+        "createdAt": "2026-12-13T15:58:36.064Z",
+        "reason": "identidade escolhida pelo Junior em 13/12/2026 (opção 7, estilo Linear: Inter 600), docs/loja-stl-escopo.md"
+      }
+    ]
+  }
+}
