@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido } from '../src/loja.mjs';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial } from '../src/loja.mjs';
 
 test('limite de códigos: 1 por minuto, 5 por hora', () => {
   const t = 10_000_000;
@@ -27,4 +27,12 @@ test('licença e nomes', () => {
   assert.ok(emailValido('x.y@gmail.com') && !emailValido('x@y') && !emailValido('a b@c.com'));
   assert.equal(reais(1990), 'R$ 19,90');
   assert.match(idPedido(), /^M[A-Z2-9]{7}$/);
+});
+
+test('preço comercial é 3x o pessoal terminando em ,90', () => {
+  assert.equal(precoComercial(1990), 5990);
+  assert.equal(precoComercial(990), 2990);
+  assert.equal(precoComercial(100), 390);
+  assert.equal(precoComercial(2500), 7590);
+  assert.equal(precoComercial(0), null);
 });

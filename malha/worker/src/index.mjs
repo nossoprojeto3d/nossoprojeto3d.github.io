@@ -19,7 +19,7 @@
    GET  /api/avisos                avisos de venda ainda não mandados (e marca como mandados) */
 import { infoArquivo, pedaco } from './drive.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const MAX_DOWNLOADS = 5, DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
@@ -306,7 +306,7 @@ async function salvaModelo(req, env) {
   const b = await corpo(req), t = agora();
   const nome = String(b.nome || '').trim().slice(0, 120);
   if (!nome) return erro(req, 'nome');
-  const preco = centavos(b.preco) || 0, comercial = centavos(b.preco_comercial);
+  const preco = centavos(b.preco) || 0, comercial = precoComercial(preco);
   if (preco < 0 || preco > 100000 || (comercial != null && (comercial < 100 || comercial > 300000))) return erro(req, 'preco');
   if (preco > 0 && preco < 100) return erro(req, 'preco'); // o Pix do MP pede pelo menos R$ 1
   const drive = idDrive(b.drive);

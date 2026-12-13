@@ -73,3 +73,10 @@ export function idDrive(s) {
   const m = t.match(/\/d\/([\w-]{20,})/) || t.match(/[?&]id=([\w-]{20,})/) || t.match(/^([\w-]{20,})$/);
   return m ? m[1] : '';
 }
+
+/* licença comercial: 3x o uso pessoal, arredondado para cima até terminar em ,90 (grátis não tem comercial) */
+export function precoComercial(pessoal) {
+  if (!pessoal) return null;
+  const alvo = pessoal * 3, v = Math.ceil(alvo / 100) * 100 - 10;
+  return v >= alvo ? v : v + 100;
+}
