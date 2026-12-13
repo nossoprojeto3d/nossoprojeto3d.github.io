@@ -21,7 +21,7 @@
    GET  /api/avisos                avisos de venda ainda não mandados (e marca como mandados) */
 import { infoArquivo, pedaco } from './drive.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, marcaStl, tipoArquivo } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const MAX_DOWNLOADS = 5, DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
@@ -241,19 +241,9 @@ async function entregaZip(req, env, ctx, id) {
     const conta = JSON.parse(env.DRIVE_CONTA), tipo = tipoArquivo(m.arquivo) || 'zip';
     const codigo = await codigoLicenca(p.id, c.email, p.licenca, env.SEGREDO);
     const texto = textoLicenca({ modelo: m.nome, nome: c.nome, email: c.email, pedido: p.id, licenca: p.licenca, data: dataBR(p.pago || p.criado), codigo });
-    /* zip: LICENCA.txt à vista; 3mf: a mesma licença escondida em Metadata/ (o fatiador ignora); stl binário: marca no cabeçalho de 80 bytes */
-    let partes, total;
-    if (tipo === 'stl') {
-      const { tamanho } = await infoArquivo(conta, m.drive);
-      const cab = new Uint8Array(await (await pedaco(conta, m.drive, 0, 83)).arrayBuffer());
-      const binario = tamanho === 84 + 50 * new DataView(cab.buffer).getUint32(80, true);
-      partes = binario ? [marcaStl(p.id, codigo), await pedaco(conta, m.drive, 80, tamanho - 1)] : [await pedaco(conta, m.drive, 0, tamanho - 1)]; // shortcut: STL em texto sai sem marca
-      total = tamanho;
-    } else {
-      const { ate, extra } = await zipDoDrive(env, conta, m.drive, tipo === '3mf' ? 'Metadata/malha-licenca.txt' : 'LICENCA.txt', texto);
-      partes = [await pedaco(conta, m.drive, 0, ate - 1), extra];
-      total = ate + extra.length;
-    }
+    /* zip: LICENCA.txt à vista; 3mf: a mesma licença escondida em Metadata/ (o fatiador ignora) */
+    const { ate, extra } = await zipDoDrive(env, conta, m.drive, tipo === '3mf' ? 'Metadata/malha-licenca.txt' : 'LICENCA.txt', texto);
+    const partes = [await pedaco(conta, m.drive, 0, ate - 1), extra], total = ate + extra.length;
     const { readable, writable } = new FixedLengthStream(total);
     ctx.waitUntil((async () => {
       try {
@@ -264,7 +254,7 @@ async function entregaZip(req, env, ctx, id) {
         await writable.close(); await saude(env, 'drive', true, agora() - t0, m.id);
       } catch (e) { await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message); }
     })());
-    const ct = { zip: 'application/zip', '3mf': 'model/3mf', stl: 'model/stl' }[tipo];
+    const ct = { zip: 'application/zip', '3mf': 'model/3mf' }[tipo];
     return new Response(readable, { headers: { 'content-type': ct, 'content-disposition': `attachment; filename="${nomeZip(m.nome, tipo)}"`, 'cache-control': 'no-store' } });
   } catch (e) {
     await saude(env, 'drive', false, agora() - t0, m.id + ': ' + e.message);
@@ -356,12 +346,8 @@ async function salvaModelo(req, env) {
       const conta = JSON.parse(env.DRIVE_CONTA), info = await infoArquivo(conta, drive);
       const tipo = tipoArquivo(info.nome);
       if (!tipo) return erro(req, 'nao-zip');
-      const so = [{ nome: info.nome, tamanho: info.tamanho }];
-      if (tipo === 'stl') arq = { nome: info.nome, tamanho: info.tamanho, conteudo: so };
-      else {
-        const { fim } = await zipDoDrive(env, conta, drive, 'x', 'x'); // confere que o zip/3mf abre
-        arq = { nome: info.nome, tamanho: info.tamanho, conteudo: tipo === 'zip' ? conteudoDoCD(fim.cd) : so };
-      }
+      const { fim } = await zipDoDrive(env, conta, drive, 'x', 'x'); // confere que o zip/3mf abre
+      arq = { nome: info.nome, tamanho: info.tamanho, conteudo: tipo === 'zip' ? conteudoDoCD(fim.cd) : [{ nome: info.nome, tamanho: info.tamanho }] };
     } catch (e) { return erro(req, 'drive', 400, { detalhe: e.message }); }
   }
   const id = b.id || slug(nome) + '-' + aleatorio(3, 'abcdefghjkmnpqrstuvwxyz23456789');

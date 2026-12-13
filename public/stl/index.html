@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Malha, arquivos 3D prontos para imprimir | Nosso Projeto 3D</title>
-<meta name="description" content="Arquivos STL e 3MF com as cores pintadas e o perfil que usamos. Pague com Pix e baixe na hora.">
+<meta name="description" content="Arquivos 3MF com as cores pintadas e o perfil que usamos. Pague com Pix e baixe na hora.">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -197,8 +197,8 @@ function topo() {
 }
 async function carregaModelos() { if (!S.modelos) S.modelos = (await api('/api/modelos')).modelos; return S.modelos; }
 const capa = (m) => (m.fotos && m.fotos[0]) || '';
-/* modelo que é um 3MF ou STL sozinho (sem ZIP): devolve a extensão */
-const so1 = (m) => m.conteudo.length === 1 && (m.conteudo[0].nome.match(/\.(3mf|stl)$/i) || [])[1]?.toUpperCase();
+/* modelo que é um 3MF sozinho (sem ZIP) */
+const so1 = (m) => m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome) ? '3MF' : '';
 const bolas = (m) => `<span class="bolas">${(m.cores || []).slice(0, 4).map((c) => `<i class="bola" style="background:${esc(c.hex || '#888')}"></i>`).join('')}</span>`;
 const fichaCurta = (m) => [m.ficha && m.ficha.tempo, m.ficha && m.ficha.filamento].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join('');
 const cartao = (m) => `<a class="card item" href="#/m/${esc(m.id)}"><div class="foto" style="background-image:url('${esc(capa(m))}')" role="img" aria-label="${esc(m.nome)}"></div>
@@ -220,7 +220,7 @@ async function telaLoja(soGratis) {
   <section class="hero">
     <div><span class="pill"><i class="bola" style="width:6px;height:6px;background:var(--a2)"></i>${novo ? 'Novo: ' + esc(novo.nome) : 'Loja de arquivos 3D'}</span>
       <h1 class="D g">Arquivos 3D prontos para imprimir</h1>
-      <p class="sub">STL e 3MF com as cores pintadas e o perfil que usamos.</p></div>
+      <p class="sub">Arquivos 3MF com as cores pintadas e o perfil que usamos.</p></div>
     ${novo ? `<a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
       <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a>` : ''}
   </section>`}
@@ -240,7 +240,7 @@ async function telaModelo(id) {
     <div class="fotos">${(m.fotos.length ? m.fotos : ['']).map((u) => `<div class="foto" style="background-image:url('${esc(u)}')" role="img" aria-label="${esc(m.nome)}"></div>`).join('')}</div>
     <div>
       <h1 class="D" style="font-size:30px;margin-top:14px">${esc(m.nome)}</h1>
-      <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${esc(f.arquivos || 'STL, 3MF')}</b></div></div>
+      <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${so1(m) || 'ZIP'}</b></div></div>
       ${m.descricao ? `<p class="desc">${esc(m.descricao)}</p>` : ''}
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
@@ -440,7 +440,7 @@ async function telaMeus(filtro) {
 function telaTermos() {
   marcaAba('');
   tela.innerHTML = `<article class="termos"><h1 class="D">Termos da Malha</h1>
-  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF ou STL, ou um ZIP quando o modelo tem várias partes. Cada arquivo leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
+  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
   <h2>Licença comercial</h2><p>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Depois do primeiro download, só se o arquivo tiver defeito; aí a gente corrige ou devolve.</p>

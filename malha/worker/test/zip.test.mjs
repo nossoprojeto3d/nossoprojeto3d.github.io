@@ -30,11 +30,11 @@ function confere(arq, nomes) {
 test('crc32 conhecido', () => assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926));
 
 test('ZIP do zip (comprimido) ganha a licença e continua íntegro', () => {
-  const stl = Buffer.alloc(3_000_000); for (let i = 0; i < stl.length; i++) stl[i] = (i * 7919) % 251;
-  writeFileSync(join(pasta, 'peca.stl'), stl); writeFileSync(join(pasta, 'peca.3mf'), stl.subarray(0, 900_000));
-  execFileSync('zip', ['-q', '-9', 'a.zip', 'peca.stl', 'peca.3mf'], { cwd: pasta });
+  const peca = Buffer.alloc(3_000_000); for (let i = 0; i < peca.length; i++) peca[i] = (i * 7919) % 251;
+  writeFileSync(join(pasta, 'peca-a.3mf'), peca); writeFileSync(join(pasta, 'peca-b.3mf'), peca.subarray(0, 900_000));
+  execFileSync('zip', ['-q', '-9', 'a.zip', 'peca-a.3mf', 'peca-b.3mf'], { cwd: pasta });
   writeFileSync(join(pasta, 'a2.zip'), monta(readFileSync(join(pasta, 'a.zip'))));
-  confere(join(pasta, 'a2.zip'), ['peca.stl', 'peca.3mf']);
+  confere(join(pasta, 'a2.zip'), ['peca-a.3mf', 'peca-b.3mf']);
 });
 
 test('ZIP do Python com descritor de dados e cauda curta', () => {
@@ -42,10 +42,10 @@ test('ZIP do Python com descritor de dados e cauda curta', () => {
 import zipfile,io
 with open('b.zip','wb') as f:
   z=zipfile.ZipFile(f,'w',zipfile.ZIP_DEFLATED)
-  for i in range(40): z.writestr('pasta/parte-%02d.stl'%i, ('facet normal 0 0 1 %d\\n'%i)*5000)
+  for i in range(40): z.writestr('pasta/parte-%02d.3mf'%i, ('facet normal 0 0 1 %d\\n'%i)*5000)
   z.close()`], { cwd: pasta });
   writeFileSync(join(pasta, 'b2.zip'), monta(readFileSync(join(pasta, 'b.zip')), 200));
-  confere(join(pasta, 'b2.zip'), Array.from({ length: 40 }, (_, i) => `pasta/parte-${String(i).padStart(2, '0')}.stl`));
+  confere(join(pasta, 'b2.zip'), Array.from({ length: 40 }, (_, i) => `pasta/parte-${String(i).padStart(2, '0')}.3mf`));
 });
 
 test('arquivo que não é ZIP dá erro', () => assert.throws(() => lerFim(new Uint8Array(100), 100), /não é um ZIP/));

@@ -119,21 +119,21 @@ async function api(caminho, dados, tipo) {
 
 /* igual a lerMarca em malha/worker/src/loja.mjs */
 function lerMarca(t) {
-  const m = t.match(/MALHA (M[A-Z0-9]{7}) ([0-9A-F]{5}-[0-9A-F]{5})/) || t.match(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/);
+  const m = t.match(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/);
   if (m) return { pedido: m[1], codigo: m[2] };
   const p = t.match(/\b(M[A-Z0-9]{7})\b/);
   return p ? { pedido: p[1], codigo: '' } : null;
 }
-/* a marca fica no começo (cabeçalho do STL) ou perto do fim (licença emendada no ZIP/3MF): lê só essas pontas, o arquivo não sai do aparelho */
+/* a licença fica emendada perto do fim do ZIP/3MF: lê só o fim, o arquivo não sai do aparelho */
 async function marcaDoArquivo(f) {
   const ler = async (de, ate) => new TextDecoder().decode(await f.slice(de, ate).arrayBuffer());
-  return lerMarca(await ler(0, 84)) || lerMarca(await ler(Math.max(0, f.size - 512 * 1024), f.size));
+  return lerMarca(await ler(Math.max(0, f.size - 512 * 1024), f.size));
 }
 function conferir() {
   tela.innerHTML = `<h2 style="margin-top:20px"><button class="bt2" id="volta">‹ Voltar</button></h2>
   <div class="ed"><h1 class="D" style="font-size:24px">Conferir um arquivo</h1>
-    <p class="sub">Achou um modelo seu por aí? Escolha o arquivo (ZIP, 3MF ou STL) ou cole o texto da licença. O painel mostra de quem é a compra e se a licença é verdadeira.</p>
-    <label class="bt" style="display:inline-flex;justify-content:center;cursor:pointer">Escolher arquivo<input type="file" id="arq" accept=".zip,.3mf,.stl,.txt" hidden></label>
+    <p class="sub">Achou um modelo seu por aí? Escolha o arquivo (ZIP ou 3MF) ou cole o texto da licença. O painel mostra de quem é a compra e se a licença é verdadeira.</p>
+    <label class="bt" style="display:inline-flex;justify-content:center;cursor:pointer">Escolher arquivo<input type="file" id="arq" accept=".zip,.3mf,.txt" hidden></label>
     <label>Ou cole o texto da licença ou o número do pedido<textarea class="campo" id="txt" rows="4" placeholder="Pedido: M7K2Q9XA&#10;Código de verificação: …"></textarea></label>
     <button class="bt2" id="ok-txt">Conferir texto</button>
     <div id="res" aria-live="polite" style="margin:6px 0 80px"></div></div>`;

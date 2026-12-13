@@ -1,4 +1,4 @@
-# Loja de STL — escopo (fechado com o Junior em 12/12/2026)
+# Loja de arquivos 3D (Malha) — escopo (fechado com o Junior em 12/12/2026)
 
 Endereço: https://nossoprojeto3d.com.br/stl/ — app próprio (como Achadinhos/Fôlego), cara da marca (creme e dourado).
 Objetivo: transformar os 10k seguidores em renda vendendo arquivos (até ~R$ 30) e comissão das cores usadas.
@@ -12,7 +12,7 @@ Custo: zero, ou o mínimo possível. Próximos passos: layout → construção.
 | Conta | Login por código no e-mail (sem senha) + página "Meus arquivos" |
 | Grátis pede login? | Sim (vira lista de contatos para lançamentos/cupons) |
 | Proteção | Arquivos trancados, download só logado, link que vence em minutos, até 5 downloads por compra, licença com nome/e-mail do comprador dentro do ZIP |
-| O que recebe | ZIP com STL + 3MF (cores pintadas e configurações) + PDF curto com cores e dicas |
+| O que recebe | Um 3MF (cores pintadas e configurações) ou um ZIP com vários 3MF; STL não é aceito (decidido em 13/12/2026) |
 | Cores | Cada modelo lista os filamentos (bolinha, nome, marca, gramas) com botão de afiliado (Voolt ou ML); vale nos grátis também |
 | Licença | Pessoal no preço normal; licença comercial (vender as impressas) vendida à parte, mais cara (ex.: 3x) |
 | Cadastro | Painel /stl/painel no celular e no computador: fotos, nome, preço/grátis, ZIP, cores com link |
