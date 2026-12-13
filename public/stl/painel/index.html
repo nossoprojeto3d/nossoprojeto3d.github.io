@@ -118,6 +118,7 @@ const API = location.hostname === 'localhost' ? 'http://localhost:8788' : 'https
 const SB_URL = 'https://sruvkpqzpjqeqkesqffq.supabase.co', SB_KEY = 'sb_publishable_oETMODMZSazY4tWIYmOWLw_aqT6zY9l';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COMERCIAL = false; // igual à loja: licença comercial escondida por enquanto
 const reais = (c) => 'R$ ' + ((c || 0) / 100).toFixed(2).replace('.', ',');
 const num = (c) => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
 const quando = (t) => t ? new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -206,7 +207,7 @@ const PERIODOS = [['Hoje', 1], ['3 dias', 3], ['7 dias', 7], ['30 dias', 30], ['
 /* anel de 0 a 100% */
 const anel = (pct, cor) => `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--h)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="${cor}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${Math.max(pct > 0 ? 2 : 0, pct * 0.9425).toFixed(1)} 94.25" transform="rotate(-90 18 18)"/></svg>`;
 function linhaModelo(m) {
-  const preco = m.preco ? `${reais(m.preco)}${m.preco_comercial ? ` <span class="sub">· comercial ${reais(m.preco_comercial)}</span>` : ''}` : '<span style="color:var(--ok)">Grátis</span>';
+  const preco = m.preco ? `${reais(m.preco)}${COMERCIAL && m.preco_comercial ? ` <span class="sub">· comercial ${reais(m.preco_comercial)}</span>` : ''}` : '<span style="color:var(--ok)">Grátis</span>';
   return `<div class="linha"><button class="abre" data-id="${esc(m.id)}"><span class="ft" style="background-image:url('${esc(m.fotos[0] || '')}')"></span><span class="t"><b>${esc(m.nome)}</b><span class="lab">${preco}</span><br><span class="lab">${m.vendas} ${m.preco ? 'venda(s)' : 'pego(s)'}</span></span></button>
     <button class="estrela" aria-pressed="${m.ordem < 0}" aria-label="Destaque da loja: ${esc(m.nome)}" title="Destaque: aparece grande no topo da loja" data-dest="${esc(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
     <button class="sw" role="switch" aria-checked="${!!m.publicado}" aria-label="${esc(m.nome)} no ar" data-ar="${esc(m.id)}"></button></div>`;
@@ -367,8 +368,8 @@ function editar(m) {
       <div class="fotos" id="fotos" style="margin-top:6px"></div>
       <div class="ajuda-ia"><span><b>Foto com fundo bagunçado?</b><span class="lab">Copie o pedido, cole no ChatGPT ou no Gemini junto com a foto e use a imagem que ele devolver: fundo liso, quadrada e com a peça no centro, do jeito que a loja usa.</span></span>
         <button type="button" class="bt2" id="copia-prompt">Copiar pedido para a IA</button></div></div>
-    <div class="duas"><label>Preço (uso pessoal, 0 = grátis)<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
-      <label>Licença comercial (calculada: 3×)<output class="auto" id="comercial"></output></label></div>
+    <div class="${COMERCIAL ? 'duas' : ''}"><label>${COMERCIAL ? 'Preço (uso pessoal, 0 = grátis)' : 'Preço (0 = grátis)'}<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
+      <label ${COMERCIAL ? '' : 'hidden'}>Licença comercial (calculada: 3×)<output class="auto" id="comercial"></output></label></div>
     <label>Link do 3MF ou ZIP no Drive (dentro da pasta "Malha (arquivos da loja)")<input class="campo" name="drive" placeholder="https://drive.google.com/file/d/…" value="${esc(m.drive ? 'https://drive.google.com/file/d/' + m.drive + '/view' : '')}"></label>
     ${m.arquivo ? `<p class="lab">Arquivo conferido: ${esc(m.arquivo)}, ${m.conteudo.length} arquivo(s)</p>` : ''}
     <div class="duas"><label>Tempo de impressão<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento total<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label></div>

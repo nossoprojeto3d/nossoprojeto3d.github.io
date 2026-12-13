@@ -88,6 +88,9 @@ img{display:block;max-width:100%}
 .item .pe{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--m)}
 .gratis{color:var(--ok)}
 .secao{font-weight:600;font-size:17px;margin:20px 0 0}
+.titulo-m{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-top:14px}.titulo-m h1{min-width:0}
+.compartilha{flex:none;padding:0;width:44px;min-height:44px}.compartilha span{display:none}
+@media (min-width:901px){.compartilha{width:auto;padding:0 14px}.compartilha span{display:inline}}
 .manut{max-width:440px;margin:0 auto;padding:72px 0 40px;text-align:center}.manut .link{display:inline;min-height:0}
 .vazio{padding:40px 0;text-align:center;color:var(--sub)}
 .exclusivo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin:8px 0 28px}
@@ -209,6 +212,7 @@ if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
   d.style.setProperty('--seta', (w.right - b.right + b.width / 2 - 6 - 18) + 'px');
 }, 800);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const COMERCIAL = false; // licença comercial escondida por enquanto (pedido de 13/12/2026); o Worker continua aceitando
 const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Grátis';
 const mb = (b) => b >= 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 const S = { modelos: null, eu: null, token: localStorage.getItem('malha.token') || '', email: localStorage.getItem('malha.email') || '', timer: null };
@@ -279,17 +283,22 @@ async function telaModelo(id) {
   <div class="pagina-modelo">
     <div class="fotos">${(m.fotos.length ? m.fotos : ['']).map((u) => `<div class="foto" style="background-image:url('${esc(u)}')" role="img" aria-label="${esc(m.nome)}"></div>`).join('')}</div>
     <div>
-      <h1 class="D" style="font-size:30px;margin-top:14px">${esc(m.nome)}</h1>
+      <div class="titulo-m"><h1 class="D" style="font-size:30px">${esc(m.nome)}</h1><button class="bt2 compartilha" id="compartilha" type="button" aria-label="Compartilhar ${esc(m.nome)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Compartilhar</span></button></div>
       <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${so1(m) || 'ZIP'}</b></div></div>
       ${m.descricao ? `<p class="desc">${esc(m.descricao)}</p>` : ''}
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
-      ${m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
+      ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
       ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
-      <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco ? 'Uso pessoal' : 'Grátis'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
+      <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco ? (COMERCIAL ? 'Uso pessoal' : 'Preço') : 'Grátis'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
         <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar grátis'}</button></div></div>
       <p class="lab" style="margin:14px 0 30px">Arrependeu? Reembolso em até 7 dias, se ainda não baixou. <a class="link" style="font-size:12px;min-height:0" href="#/termos">Termos</a></p>
     </div>
   </div>`;
+  $('#compartilha').onclick = async () => {
+    const url = location.origin + location.pathname + '#/m/' + encodeURIComponent(m.id), dados = { title: m.nome + ' · Malha', text: m.nome + ', arquivo 3D pronto para imprimir', url };
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(dados); } catch (e) {} return; } // cancelar o menu não é erro
+    try { await navigator.clipboard.writeText(url); aviso('Link copiado'); } catch (e) { prompt('Copie o link:', url); }
+  };
   tela.querySelectorAll('[data-lic]').forEach((b) => b.onclick = () => {
     lic = b.dataset.lic;
     tela.querySelectorAll('[data-lic]').forEach((x) => x.setAttribute('aria-pressed', x === b));
@@ -482,7 +491,7 @@ function telaTermos() {
   tela.innerHTML = `<article class="termos"><h1 class="D">Termos da Malha</h1>
   <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
-  <h2>Licença comercial</h2><p>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
+  <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Depois do primeiro download, só se o arquivo tiver defeito; aí a gente corrige ou devolve.</p>
   <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
   <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos e identificar a licença. Não vendemos nem repassamos.</p>
