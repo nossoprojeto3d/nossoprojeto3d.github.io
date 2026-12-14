@@ -180,7 +180,7 @@ async function api(p, corpo, bruto) {
   if (!r.ok) throw Object.assign(new Error(j.erro), { codigo: j.erro, dados: j });
   return j;
 }
-const textoErro = (e) => (e.codigo === 'espere' && e.dados?.segundos ? `Espere ${e.dados.segundos} s para pedir outro código.` : ERROS[e.codigo] || 'Algo deu errado. Tente de novo.');
+const textoErro = (e) => (e.codigo === 'espere' && e.dados?.segundos ? `Espere ${e.dados.segundos > 90 ? Math.ceil(e.dados.segundos / 60) + ' min' : e.dados.segundos + ' s'} para pedir outro código.` : ERROS[e.codigo] || 'Algo deu errado. Tente de novo.');
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
 
 const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);

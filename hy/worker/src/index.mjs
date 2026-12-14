@@ -28,7 +28,7 @@ import { envia } from './push.mjs';
 import { lerValor, mostraValor, ordena, mesDe, hojeBR, UFS, regiaoDe, REGIOES, janelaEvento, linkSeguro } from './regras.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321'];
-const DIA = 86400e3, LIMITE_EMAILS_DIA = 280;
+const DIA = 86400e3, LIMITE_EMAILS_DIA = 280, LIMITE_IP_HORA = 30;
 const cors = (req) => {
   const o = req.headers.get('origin');
   return { 'access-control-allow-origin': ORIGENS.includes(o) ? o : ORIGENS[0], 'access-control-allow-headers': 'authorization, content-type',
@@ -85,6 +85,11 @@ async function entrar(req, env) {
   const email = normalizaEmail((await corpo(req)).email);
   if (!emailValido(email)) return erro(req, 'email-invalido');
   const t = Date.now();
+  // até 30 códigos por hora por rede (o Wi-Fi do box conta como uma rede só): sem isso alguém gasta o limite diário de e-mails e trava o login de todos
+  const ip = req.headers.get('cf-connecting-ip') || 'local', hora = Math.floor(t / 3600e3);
+  const lim = await um(env, 'insert into limite_ip (ip, hora, n) values (?, ?, 1) on conflict(ip, hora) do update set n = n + 1 returning n', ip, hora);
+  if (lim.n === 1) await roda(env, 'delete from limite_ip where hora < ?', hora - 24);
+  if (lim.n > LIMITE_IP_HORA) return erro(req, 'espere', 429, { segundos: Math.ceil(((hora + 1) * 3600e3 - t) / 1000) });
   const c = await um(env, 'select envios from codigos where email = ?', email);
   const envios = c ? JSON.parse(c.envios) : [];
   const espera = esperaCodigo(envios, t);
