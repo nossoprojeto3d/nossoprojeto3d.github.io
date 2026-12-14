@@ -1,6 +1,6 @@
 # HY (nossoprojeto3d.com.br/hy): treino do dia do box, ranking dos testes do mês e banners de eventos.
 # Publicar: cd hy/worker && npx wrangler deploy (não vai sozinho no push do site).
-# Segredos (npx wrangler secret put ...): BREVO_KEY, SEGREDO, ADMINS (e-mails separados por vírgula).
+# Segredos (npx wrangler secret put ...): BREVO_KEY, SEGREDO, ADMINS, VAPID_JWK (e-mails separados por vírgula).
 name = "hy"
 main = "src/index.mjs"
 compatibility_date = "2026-11-01"
@@ -10,6 +10,7 @@ workers_dev = true
 [vars]
 REMETENTE = "arquivos@malha.nossoprojeto3d.com.br"
 PRECO_SEMANA = "4900"   # banner de evento, centavos por semana
+VAPID_PUB = "BKouE9R5bAQImtTXpMe94Z4i5Z-hxN_i6dwy_6FbuEJUAykFfinVXrdSIYMdJTsggY0803yzLgBTzZTUITJ3VtE"   # avisos no celular; a privada é o segredo VAPID_JWK (cópia em ~/.config/hy/vapid.json)
 
 [[d1_databases]]
 binding = "DB"

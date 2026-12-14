@@ -33,3 +33,5 @@ create table if not exists stories (
   treino text not null default '', resultado text not null default '', pos integer, credito text, criado integer not null);
 create index if not exists stories_box on stories(box, criado);
 create table if not exists story_reacoes (story integer not null, usuario integer not null, emoji text not null, primary key (story, usuario, emoji));
+create table if not exists avisos_push (endpoint text primary key, usuario integer not null, p256dh text not null, auth text not null, criado integer not null);
+create index if not exists avisos_push_usuario on avisos_push (usuario);

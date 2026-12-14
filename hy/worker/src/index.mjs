@@ -20,9 +20,11 @@
    GET  /i/CHAVE                       imagem
    Box (dono): GET /api/box/membros · POST /api/box/papel {usuario, papel}
    Admin (e-mails em ADMINS): GET /api/admin · POST /api/admin/box · POST /api/admin/teste · POST /api/admin/evento {id, status}
+   Avisos no celular: POST /api/avisos {endpoint, p256dh, auth} · POST /api/avisos/sair {endpoint}
    POST /api/admin/demo                apaga e recria o mundo de demonstração (só o admin e o "-aluno" dele veem) */
 import { emailValido, normalizaEmail, aleatorio, codigoEntrada, sha256, esperaCodigo } from '../../../malha/worker/src/loja.mjs';
 import { recriaDemo, garanteTreinoDemo, renovaEventosDemo, garanteStoriesDemo, alunoDe } from './demo.mjs';
+import { envia } from './push.mjs';
 import { lerValor, mostraValor, ordena, mesDe, hojeBR, UFS, regiaoDe, REGIOES, janelaEvento, linkSeguro } from './regras.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321'];
@@ -40,6 +42,25 @@ const todos = async (env, sql, ...p) => (await env.DB.prepare(sql).bind(...p).al
 const roda = (env, sql, ...p) => env.DB.prepare(sql).bind(...p).run();
 const txt = (s, n) => String(s ?? '').trim().slice(0, n);
 const admins = (env) => String(env.ADMINS || '').split(',').map(normalizaEmail).filter(Boolean);
+
+/* ---------- avisos no celular ---------- */
+// manda sem segurar a resposta; inscrição morta (app removido, aviso desligado) sai do banco
+function avisa(env, usuarios, aviso) {
+  if (!env.VAPID_JWK || !usuarios.length) return;
+  env.ctx.waitUntil((async () => {
+    const subs = await todos(env, `select * from avisos_push where usuario in (${usuarios.map(() => '?').join(',')})`, ...usuarios);
+    await Promise.all(subs.map(async (sub) => {
+      try { if (!(await envia(env, sub, aviso))) await roda(env, 'delete from avisos_push where endpoint = ?', sub.endpoint); } catch (e) { console.error('aviso', e); }
+    }));
+  })());
+}
+async function inscreve(req, env, u) {
+  const b = await corpo(req);
+  if (!/^https:\/\/[^\s]{10,800}$/.test(b.endpoint || '') || !/^[\w-]{80,100}$/.test(b.p256dh || '') || !/^[\w-]{16,30}$/.test(b.auth || '')) return erro(req, 'aviso');
+  await roda(env, 'insert into avisos_push (endpoint, usuario, p256dh, auth, criado) values (?,?,?,?,?) on conflict(endpoint) do update set usuario = excluded.usuario, p256dh = excluded.p256dh, auth = excluded.auth',
+    b.endpoint, u.id, b.p256dh, b.auth, Date.now());
+  return json(req, { ok: true });
+}
 
 /* ---------- login ---------- */
 async function usuario(req, env) {
@@ -156,6 +177,11 @@ async function salvaTreino(req, env, u) {
   await roda(env, `insert into treinos (box, data, titulo, texto, tipo, complementar, autor, atualizado) values (?,?,?,?,?,?,?,?)
     on conflict(box, data) do update set titulo = excluded.titulo, texto = excluded.texto, tipo = excluded.tipo, complementar = excluded.complementar, autor = excluded.autor, atualizado = excluded.atualizado`,
     u.box, b.data, txt(b.titulo, 60), texto, tipo, txt(b.complementar, 2000), u.id, Date.now());
+  // shortcut: só avisa o treino publicado no próprio dia; treino deixado pronto para amanhã não avisa (pediria um cron de manhã)
+  if (!antes && b.data === hojeBR()) {
+    const quem = (await todos(env, 'select id from usuarios where box = ? and id != ?', u.box, u.id)).map((r) => r.id);
+    avisa(env, quem, { titulo: 'Treino do dia no ar', corpo: txt(b.titulo, 60) || texto.split('\n')[0].slice(0, 120), url: '#/treino', tag: 'treino' });
+  }
   return json(req, { ok: true });
 }
 async function resultadoTreino(req, env, u) {
@@ -164,7 +190,16 @@ async function resultadoTreino(req, env, u) {
   if (!t || t.tipo === 'livre') return erro(req, 'treino');
   const v = lerValor(t.tipo, b.valor);
   if (v == null) return erro(req, 'valor');
+  const melhor = (a, b) => (t.tipo === 'tempo' ? a < b : a > b);
+  const antes = await um(env, 'select valor from res_treino where treino = ? and usuario = ?', t.id, u.id);
   await roda(env, 'insert into res_treino (treino, usuario, valor, criado) values (?,?,?,?) on conflict(treino, usuario) do update set valor = excluded.valor, criado = excluded.criado', t.id, u.id, v, Date.now());
+  // avisa só quem estava logo à frente e acabou de ser passado (um aviso por resultado)
+  if (!antes || melhor(v, antes.valor)) {
+    const l = await todos(env, `select usuario, valor from res_treino where treino = ? order by case when ? = 'tempo' then valor else -valor end, criado`, t.id, t.tipo);
+    const i = l.findIndex((r) => r.usuario === u.id), prox = l[i + 1];
+    if (prox && melhor(v, prox.valor) && (!antes || !melhor(antes.valor, prox.valor)))
+      avisa(env, [prox.usuario], { titulo: `${u.nome || 'Alguém'} passou você`, corpo: `No ${t.titulo || 'treino do dia'} você agora é ${i + 2}º do box. Bora buscar?`, url: '#/treino', tag: 'passou-' + t.id });
+  }
   return json(req, { ok: true });
 }
 
@@ -243,10 +278,12 @@ async function postaStory(req, env, u) {
 async function reageStory(req, env, u) {
   const b = await corpo(req);
   if (!EMOJIS.includes(b.emoji)) return erro(req, 'emoji');
-  const s = await um(env, 'select id from stories where id = ? and box = ?', Number(b.story), u.box);
+  const s = await um(env, 'select id, usuario from stories where id = ? and box = ?', Number(b.story), u.box);
   if (!s) return erro(req, 'story');
   const tem = await um(env, 'select 1 from story_reacoes where story = ? and usuario = ? and emoji = ?', s.id, u.id, b.emoji);
   await roda(env, tem ? 'delete from story_reacoes where story = ? and usuario = ? and emoji = ?' : 'insert into story_reacoes (story, usuario, emoji) values (?,?,?)', s.id, u.id, b.emoji);
+  // a tag igual por foto faz o aviso novo substituir o anterior no celular, sem empilhar
+  if (!tem && s.usuario !== u.id) avisa(env, [s.usuario], { titulo: `${u.nome || 'Alguém'} reagiu ${b.emoji === 'fogo' ? '🔥' : '💪'} à sua foto`, corpo: 'Veja no HY', url: '#/treino', tag: 'story-' + s.id });
   return json(req, { ok: true });
 }
 async function apagaStory(req, env, u) {
@@ -339,7 +376,8 @@ async function adminEvento(req, env) {
 
 /* ---------- roteador ---------- */
 export default {
-  async fetch(req, env) {
+  async fetch(req, env0, ctx) {
+    const env = Object.create(env0); env.ctx = ctx;
     const url = new URL(req.url), p = url.pathname, m = req.method;
     if (m === 'OPTIONS') return new Response(null, { headers: cors(req) });
     try {
@@ -357,6 +395,8 @@ export default {
       if (p === '/api/perfil' && m === 'POST') return perfil(req, env, u);
       if (p === '/api/eventos' && m === 'POST') return pedeEvento(req, env, u);
       if (p === '/api/imagem' && m === 'POST') return imagem(req, env, url);
+      if (p === '/api/avisos' && m === 'POST') return inscreve(req, env, u);
+      if (p === '/api/avisos/sair' && m === 'POST') { await roda(env, 'delete from avisos_push where endpoint = ? and usuario = ?', String((await corpo(req)).endpoint || ''), u.id); return json(req, { ok: true }); }
       if (p.startsWith('/api/admin')) {
         if (!admins(env).includes(u.email)) return erro(req, 'sem-permissao', 403);
         if (p === '/api/admin') return admin(req, env);

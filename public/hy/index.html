@@ -154,6 +154,7 @@ dialog h2{margin:0 0 16px}
 </div></nav>
 <dialog id="folha"><div class="in" id="folha-in"></div></dialog>
 <script>
+const VAPID = 'BKouE9R5bAQImtTXpMe94Z4i5Z-hxN_i6dwy_6FbuEJUAykFfinVXrdSIYMdJTsggY0803yzLgBTzZTUITJ3VtE';
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8789' : 'https://hy.auto-insta.workers.dev';
 const ZAP = 'https://wa.me/5562993152843?text=';
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
@@ -162,7 +163,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
 const ERROS = { 'email-invalido': 'Confira o e-mail.', espere: 'Espere um pouco para pedir outro código.', 'email-falhou': 'Não conseguimos mandar o e-mail agora. Tente de novo.',
-  'codigo-vencido': 'Esse código venceu. Peça outro.', 'codigo-errado': 'Código errado.', tentativas: 'Muitas tentativas. Peça outro código.', 'perfil-incompleto': 'Preencha nome e sexo.', insta: 'Esse @ do Instagram não parece certo.',
+  'codigo-vencido': 'Esse código venceu. Peça outro.', 'codigo-errado': 'Código errado.', tentativas: 'Muitas tentativas. Peça outro código.', 'perfil-incompleto': 'Preencha nome e sexo.', insta: 'Esse @ do Instagram não parece certo.', aviso: 'Não deu para ligar os avisos. Tente de novo.',
   'codigo-box': 'Esse código de box não existe. Peça ao seu coach.', 'treino-vazio': 'Escreva o treino.', valor: 'Confira o valor.', video: 'O link do vídeo precisa começar com https://',
   'evento-incompleto': 'Preencha nome, data futura, cidade, estado e contato.', 'evento-imagem': 'Envie a imagem do banner.', 'sem-permissao': 'Você não tem permissão para isso.',
   tipo: 'Use uma imagem JPG, PNG ou WebP.', 'story-limite': 'Você já postou 10 fotos hoje.', 'story-imagem': 'Não deu para enviar a foto.', tamanho: 'Imagem grande demais.', interno: 'Deu um erro aqui. Tente de novo.', rede: 'Sem conexão. Confira a internet.' };
@@ -284,15 +285,46 @@ function telaPerfil() {
   $('#sair').onclick = sair;
 }
 async function sair() { try { await api('/api/sair', {}); } catch {} localStorage.removeItem('hy.token'); S.eu = null; fechar(); location.hash = '#/entrar'; rota(); }
+/* ---------- avisos no celular (Web Push) ---------- */
+const temPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const iphoneSemApp = () => /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
+async function inscricao() { if (!temPush()) return null; const r = await navigator.serviceWorker.getRegistration(); return r && r.pushManager.getSubscription(); }
+async function ligaAvisos() {
+  if (await Notification.requestPermission() !== 'granted') throw new Error('negado');
+  const r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+  const chave = Uint8Array.from(atob(VAPID.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - VAPID.length % 4) % 4)), (c) => c.charCodeAt(0));
+  const sub = (await r.pushManager.getSubscription()) || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+  const j = sub.toJSON(); await api('/api/avisos', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+}
+async function blocoAvisos(el) {
+  const p = '<p style="color:var(--tx2);margin:0 0 12px;font-size:15px">Treino do dia no ar, reação nas suas fotos e quando alguém passar você no ranking do dia.</p>';
+  if (iphoneSemApp()) { el.innerHTML = p + '<p style="margin:0">No iPhone, toque em <b>Compartilhar</b> › <b>Adicionar à Tela de Início</b> e abra o HY por lá. Aí o botão de ativar aparece aqui.</p>'; return; }
+  if (!temPush()) { el.innerHTML = p + '<p style="margin:0">Este navegador não recebe avisos.</p>'; return; }
+  if (Notification.permission === 'denied') { el.innerHTML = p + '<p style="margin:0">Os avisos estão bloqueados para o HY. Libere nos ajustes do navegador ou do celular.</p>'; return; }
+  const sub = await inscricao().catch(() => null);
+  el.innerHTML = p + (sub ? '<button class="btn peq sec" id="av-off">Desligar avisos neste celular</button>' : '<button class="btn peq" id="av-on">Ativar avisos</button>') + '<p class="msg" id="av-msg"></p>';
+  const b = $('#av-on, #av-off', el);
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      if (sub) { await api('/api/avisos/sair', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); toast('Avisos desligados'); }
+      else { await ligaAvisos(); toast('Avisos ligados'); }
+      blocoAvisos(el);
+    } catch (er) { $('#av-msg', el).textContent = er.message === 'negado' ? 'Sem permissão. Para ligar, libere os avisos do HY nos ajustes.' : textoErro(er); b.disabled = false; }
+  };
+}
+
 async function folhaPerfil() {
   const u = S.eu, dono = u.papel === 'dono';
   abrir(`<h2>${esc(u.nome)}</h2><p style="color:var(--tx2);margin:-8px 0 16px">${esc(u.email)} · ${u.papel === 'aluno' ? 'Atleta' : u.papel === 'coach' ? 'Coach' : 'Dono do box'}</p>
     ${dono ? `<div class="cartao" style="margin-bottom:20px"><span style="color:var(--tx2);font-size:14px">Código de convite do ${esc(u.box.nome)}</span><div class="cod">${esc(u.box.codigo)}</div>
       <button class="btn peq" id="convite" style="margin-top:10px">Mandar convite</button></div><h2 style="font-size:22px">Atletas do box</h2><div class="lista-adm" id="membros">Carregando…</div>` : ''}
+    <h2 style="font-size:22px">Avisos no celular</h2><div class="cartao" style="margin-bottom:20px" id="avisos"></div>
     <h2 style="font-size:22px">Dados</h2>${formPerfil(false)}
     <button class="btn sec" id="sair2">Sair</button>${u.admin ? '<a class="btn sec" href="#/admin" data-fecha>Administração</a>' : ''}`, (r) => {
     ligaPerfil(r, () => { fechar(); toast('Salvo'); rota(); });
     $('#sair2', r).onclick = sair;
+    blocoAvisos($('#avisos', r));
     if (dono) {
       const txt = `Entra no HY do ${u.box.nome}: ${location.origin}${location.pathname} e use o código ${u.box.codigo}`;
       $('#convite', r).onclick = () => navigator.share ? navigator.share({ text: txt }).catch(() => {}) : navigator.clipboard.writeText(txt).then(() => toast('Convite copiado'));
