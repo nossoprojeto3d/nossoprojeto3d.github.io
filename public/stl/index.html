@@ -174,9 +174,13 @@ img{display:block;max-width:100%}
   .topo{border-bottom-color:var(--h)}.topo .wrap{padding:0 40px}
   .wrap{padding:0 40px}
   .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;padding:32px 0 8px}
-  .destaque{margin-top:0;box-shadow:0 30px 80px var(--sombra)}
-  .destaque .foto{aspect-ratio:16/9;position:relative;overflow:hidden;background-image:none!important} /* foto quadrada inteira; as laterais são a mesma foto desfocada */
-  .destaque .foto:before,.destaque .foto:after{content:'';position:absolute;background:var(--capa) center/contain no-repeat}
+  /* destaque: cartão da altura do texto ao lado, largo, foto enchendo o cartão (13/12/2026) */
+  .hero{align-items:stretch}
+  .destaque-lugar{position:relative;min-height:280px}
+  .destaque{position:absolute;inset:0;margin-top:0;display:flex;flex-direction:column;box-shadow:0 30px 80px var(--sombra)}
+  /* foto quadrada aproximada até a peça encher a altura (nas fotos ela fica no meio, com muito fundo); as laterais são a mesma foto desfocada */
+  .destaque .foto{flex:1;min-height:0;aspect-ratio:auto;position:relative;overflow:hidden;background-image:none!important}
+  .destaque .foto:before,.destaque .foto:after{content:'';position:absolute;background:var(--capa) center 52%/auto 150% no-repeat}
   .destaque .foto:before{inset:-40px;background-size:cover;filter:blur(28px)}.destaque .foto:after{inset:0}
   .hero h1{font-size:56px}
   body.logado #entrar-topo{display:none}
@@ -295,8 +299,8 @@ async function telaLoja(soGratis) {
     <div><span class="pill"><i class="bola" style="width:6px;height:6px;background:var(--a2)"></i>${novo ? 'Novo: ' + esc(novo.nome) : 'Loja de arquivos 3D'}</span>
       <h1 class="D g">Arquivos 3D prontos para imprimir</h1>
       <p class="sub">Cada arquivo já foi impresso por nós antes de chegar até você.</p></div>
-    ${novo ? `<a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}');--capa:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
-      <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a>` : ''}
+    ${novo ? `<div class="destaque-lugar"><a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}');--capa:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
+      <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a></div>` : ''}
   </section>`}
   ${lista.length ? `<div class="grade">${(novo ? lista.slice(1) : lista).map(cartao).join('')}</div>` : '<p class="vazio">Em breve, os primeiros modelos. 👀</p>'}
   <section class="encomenda" aria-label="Modelo sob encomenda"><h2 class="D">Não achou? A gente modela pra você</h2>
