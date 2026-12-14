@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HY · treino híbrido do seu box</title>
+<meta name="description" content="Treino do dia do seu box, ranking dos testes do mês e os próximos eventos de prova híbrida.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HY">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0a;--sup:#151515;--sup2:#1d1d1d;--linha:#2a2a2a;--tx:#f5f5f5;--tx2:#a8a8a8;--a:#ffd400;--a-tx:#0a0a0a;--erro:#ff6b6b;--ok:#4ade80;
+  --f-num:'Barlow Condensed',system-ui,sans-serif;--f-tx:'Inter',system-ui,sans-serif;--r:8px;--max:560px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.45 var(--f-tx);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+body.sem-abas{padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--a)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.app{max-width:var(--max);margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 24px}
+.topo{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}
+.marca{font:800 26px/1 var(--f-num);letter-spacing:.5px;color:var(--a)}
+.topo .box{flex:1;min-width:0;color:var(--tx2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ico{width:44px;height:44px;border:1px solid var(--linha);border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer;flex:none}
+.ico svg{width:20px;height:20px}
+.ico:active{background:var(--sup)}
+.data{font:800 15px var(--f-num);letter-spacing:.6px;color:var(--a);text-transform:uppercase}
+.navdata{display:flex;align-items:center;gap:4px;margin:4px 0 0}
+.navdata button{width:44px;height:44px;background:none;border:0;color:var(--tx2);font-size:26px;cursor:pointer}
+.navdata button:disabled{opacity:.25}
+.navdata .data{flex:1;text-align:center}
+h1.grande{font:800 clamp(44px,13vw,64px)/.92 var(--f-num);text-transform:uppercase;margin:12px 0 14px;overflow-wrap:break-word;min-width:0}
+h2{font:800 28px/1 var(--f-num);text-transform:uppercase;margin:28px 0 12px}
+.wod{font:600 clamp(21px,6vw,26px)/1.3 var(--f-num);white-space:pre-wrap;overflow-wrap:break-word;margin:0}
+.selo{display:inline-block;font:800 13px var(--f-num);letter-spacing:.6px;text-transform:uppercase;padding:4px 9px;border-radius:4px;background:var(--sup2);color:var(--tx2)}
+.selo.a{background:var(--a);color:var(--a-tx)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:var(--r);background:var(--a);color:var(--a-tx);font:800 19px var(--f-num);letter-spacing:.5px;text-transform:uppercase;cursor:pointer;text-decoration:none;margin-top:16px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.sec{background:none;border:1px solid var(--linha);color:var(--tx)}
+.btn.peq{min-height:44px;font-size:16px;width:auto;padding:0 16px;margin:0}
+.vazio{border:1px dashed var(--linha);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--tx2)}
+.vazio b{display:block;color:var(--tx);font:800 22px var(--f-num);text-transform:uppercase;margin-bottom:6px}
+.rk{list-style:none;margin:0;padding:0}
+.rk li{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--linha)}
+.rk .p{font:800 24px var(--f-num);width:32px;color:var(--a);flex:none}
+.rk .n{flex:1;min-width:0;font:600 18px/1.15 var(--f-num)}
+.rk .n small{display:block;font:400 13px var(--f-tx);color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .v{font:800 23px var(--f-num)}
+.rk li.eu{background:linear-gradient(90deg,rgba(255,212,0,.12),transparent);margin:0 -16px;padding:0 16px}
+.rk li.eu .v{color:var(--a)}
+.abas{display:flex;gap:6px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+.abas button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--linha);border-radius:6px;background:none;font:800 15px var(--f-num);letter-spacing:.5px;text-transform:uppercase;color:var(--tx2);cursor:pointer}
+.abas button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:var(--a-tx)}
+.filtros{display:flex;gap:8px;margin-bottom:8px}
+.filtros select{flex:1;min-height:44px;background:var(--sup);border:1px solid var(--linha);border-radius:6px;padding:0 10px;font-size:16px}
+.cartao{background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);padding:16px}
+.meu{display:flex;align-items:center;gap:12px;margin:12px 0}
+.meu .v{font:800 34px var(--f-num);color:var(--a);margin-left:auto}
+.aviso{border-left:3px solid var(--a);background:var(--sup);padding:10px 12px;border-radius:0 6px 6px 0;font-size:14px;color:var(--tx2);margin:12px 0}
+.aviso b{color:var(--tx)}
+.ev{display:block;background:var(--sup);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;margin-bottom:14px;color:inherit;text-decoration:none}
+.ev img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--sup2)}
+.ev .c{padding:14px 16px 16px}
+.ev h3{font:800 24px/1.05 var(--f-num);text-transform:uppercase;margin:6px 0}
+.ev .m{color:var(--tx2);font-size:14px}
+.ev .pr{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font:800 20px var(--f-num)}
+.campo{display:block;margin:0 0 14px}
+.campo span{display:block;font-size:14px;color:var(--tx2);margin-bottom:6px}
+.campo input,.campo textarea,.campo select{width:100%;min-height:48px;background:var(--sup);border:1px solid var(--linha);border-radius:6px;padding:10px 12px;font-size:16px}
+.campo textarea{min-height:150px;resize:vertical;font:600 19px/1.35 var(--f-num)}
+.campo input:focus,.campo textarea:focus,.campo select:focus{border-color:var(--a);outline:none}
+.dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.escolha{display:flex;gap:8px}
+.escolha label{flex:1;position:relative}
+.escolha input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.escolha span{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid var(--linha);border-radius:6px;font:800 16px var(--f-num);text-transform:uppercase;color:var(--tx2)}
+.escolha input:checked+span{background:var(--a);color:var(--a-tx);border-color:var(--a)}
+.escolha input:focus-visible+span{outline:2px solid var(--a);outline-offset:2px}
+.tempo{display:flex;align-items:center;gap:8px}
+.tempo input{text-align:center;font:800 34px var(--f-num)!important;min-height:64px!important}
+.tempo b{font:800 34px var(--f-num)}
+.msg{min-height:20px;color:var(--erro);font-size:14px;margin:8px 0 0}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav div{max-width:var(--max);margin:0 auto;display:flex}
+.nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;color:var(--tx2);text-decoration:none;font:800 13px var(--f-num);letter-spacing:.6px;text-transform:uppercase}
+.nav a svg{width:22px;height:22px}
+.nav a[aria-current=page]{color:var(--a)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:var(--max);max-height:92dvh;background:var(--sup);color:var(--tx);border-radius:16px 16px 0 0}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog .in{padding:20px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;max-height:92dvh}
+dialog h2{margin:0 0 16px}
+.fecha{float:right;margin:-6px -4px 0 0}
+.carrega{display:grid;place-items:center;min-height:50dvh;color:var(--tx2)}
+.lista-adm>div{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--linha);padding:10px 0}
+.lista-adm>div>span{flex:1;min-width:0}
+.lista-adm small{display:block;color:var(--tx2)}
+.cod{font:800 28px var(--f-num);letter-spacing:3px;color:var(--a)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;font-size:14px;z-index:20;max-width:90vw}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<main class="app" id="app"><div class="carrega">Carregando…</div></main>
+<nav class="nav" id="nav" hidden><div>
+  <a href="#/treino" data-aba="treino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>Treino</a>
+  <a href="#/extra" data-aba="extra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Extra</a>
+  <a href="#/ranking" data-aba="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10h5v10M9 20V4h6v16M15 20v-7h5v7"/></svg>Ranking</a>
+  <a href="#/eventos" data-aba="eventos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Eventos</a>
+</div></nav>
+<dialog id="folha"><div class="in" id="folha-in"></div></dialog>
+<script>
+const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8789' : 'https://hy.auto-insta.workers.dev';
+const ZAP = 'https://wa.me/5562993152843?text=';
+const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+const S = { eu: null, data: null, rk: {} };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const app = $('#app');
+const ERROS = { 'email-invalido': 'Confira o e-mail.', espere: 'Espere um pouco para pedir outro código.', 'email-falhou': 'Não conseguimos mandar o e-mail agora. Tente de novo.',
+  'codigo-vencido': 'Esse código venceu. Peça outro.', 'codigo-errado': 'Código errado.', tentativas: 'Muitas tentativas. Peça outro código.', 'perfil-incompleto': 'Preencha nome e sexo.',
+  'codigo-box': 'Esse código de box não existe. Peça ao seu coach.', 'treino-vazio': 'Escreva o treino.', valor: 'Confira o valor.', video: 'O link do vídeo precisa começar com https://',
+  'evento-incompleto': 'Preencha nome, data futura, cidade, estado e contato.', 'evento-imagem': 'Envie a imagem do banner.', 'sem-permissao': 'Você não tem permissão para isso.',
+  tipo: 'Use uma imagem JPG, PNG ou WebP.', tamanho: 'Imagem grande demais.', interno: 'Deu um erro aqui. Tente de novo.', rede: 'Sem conexão. Confira a internet.' };
+
+async function api(p, corpo, bruto) {
+  const tk = localStorage.getItem('hy.token');
+  let r;
+  try {
+    r = await fetch(API + p, { method: corpo ? 'POST' : 'GET', headers: { ...(tk ? { authorization: 'Bearer ' + tk } : {}), ...(bruto ? { 'content-type': bruto } : corpo ? { 'content-type': 'application/json' } : {}) },
+      body: bruto ? corpo : corpo ? JSON.stringify(corpo) : undefined });
+  } catch { throw Object.assign(new Error('rede'), { codigo: 'rede' }); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { localStorage.removeItem('hy.token'); S.eu = null; location.hash = '#/entrar'; }
+  if (!r.ok) throw Object.assign(new Error(j.erro), { codigo: j.erro, dados: j });
+  return j;
+}
+const textoErro = (e) => (e.codigo === 'espere' && e.dados?.segundos ? `Espere ${e.dados.segundos} s para pedir outro código.` : ERROS[e.codigo] || 'Algo deu errado. Tente de novo.');
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
+
+const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const somaDia = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const dataLonga = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
+const dataCurta = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '');
+const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Grátis';
+const nomeTipo = { tempo: 'Por tempo', carga: 'Por carga', reps: 'Repetições', livre: 'Sem resultado' };
+
+function topo() {
+  return `<header class="topo"><span class="marca">HY</span><span class="box">${esc(S.eu.box ? S.eu.box.nome : '')}</span>
+    <button class="ico" id="perfil" aria-label="Perfil e box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></header>`;
+}
+function abrir(html, depois) { $('#folha-in').innerHTML = `<button class="ico fecha" data-fecha aria-label="Fechar">✕</button>` + html; $('#folha').showModal(); depois && depois($('#folha-in')); }
+const fechar = () => $('#folha').close();
+$('#folha').addEventListener('click', (e) => { if (e.target.id === 'folha' || e.target.closest('[data-fecha]')) fechar(); });
+
+/* ---------- rotas ---------- */
+async function rota() {
+  const [, nome, arg] = location.hash.split('/');
+  const tk = localStorage.getItem('hy.token');
+  document.body.classList.toggle('sem-abas', true); $('#nav').hidden = true;
+  if (!tk) return telaEntrar();
+  if (!S.eu) { try { S.eu = await api('/api/eu'); } catch (e) { return erroTela(e); } }
+  if (nome === 'admin' && S.eu.admin) return telaAdmin();
+  if (!S.eu.nome || !S.eu.sexo || !S.eu.box) return telaPerfil(true);
+  document.body.classList.remove('sem-abas'); $('#nav').hidden = false;
+  const aba = ['treino', 'extra', 'ranking', 'eventos'].includes(nome) ? nome : 'treino';
+  document.querySelectorAll('#nav a').forEach((a) => a.dataset.aba === aba ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  ({ treino: telaTreino, extra: telaExtra, ranking: telaRanking, eventos: telaEventos })[aba](arg);
+}
+addEventListener('hashchange', rota);
+document.addEventListener('click', (e) => { if (e.target.closest('#perfil')) folhaPerfil(); });
+function erroTela(e) {
+  app.innerHTML = `<div class="vazio" style="margin-top:30dvh"><b>Não carregou</b>${esc(textoErro(e))}<button class="btn sec" onclick="location.reload()">Tentar de novo</button></div>`;
+}
+
+/* ---------- entrar ---------- */
+function telaEntrar() {
+  app.innerHTML = `<div style="padding-top:12dvh"><span class="marca" style="font-size:64px">HY</span>
+    <h1 class="grande" style="margin-top:20px">Treino do box.<br>Ranking de verdade.</h1>
+    <p style="color:var(--tx2);margin:0 0 24px">Entre com seu e-mail. A gente manda um código, sem senha.</p>
+    <form id="f-email"><label class="campo"><span>E-mail</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
+    <button class="btn">Receber código</button><p class="msg" id="msg"></p></form></div>`;
+  $('#f-email').onsubmit = async (e) => {
+    e.preventDefault(); const b = e.submitter, email = e.target.email.value.trim(); b.disabled = true; $('#msg').textContent = '';
+    try { const r = await api('/api/entrar', { email }); telaCodigo(email, r.codigo); } catch (er) { $('#msg').textContent = textoErro(er); b.disabled = false; }
+  };
+}
+function telaCodigo(email, dica) {
+  app.innerHTML = `<div style="padding-top:12dvh"><span class="marca" style="font-size:64px">HY</span>
+    <h2>Digite o código</h2><p style="color:var(--tx2);margin:0 0 20px">Mandamos 6 números para <b style="color:var(--tx)">${esc(email)}</b>. Confira também o spam.</p>
+    <form id="f-cod"><label class="campo"><span>Código</span><input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required style="font:800 32px var(--f-num);letter-spacing:8px;text-align:center" value="${esc(dica || '')}"></label>
+    <button class="btn">Entrar</button><p class="msg" id="msg"></p></form>
+    <button class="btn sec" id="volta">Usar outro e-mail</button></div>`;
+  $('#volta').onclick = telaEntrar;
+  $('#f-cod').onsubmit = async (e) => {
+    e.preventDefault(); const b = e.submitter; b.disabled = true; $('#msg').textContent = '';
+    try { const r = await api('/api/confirmar', { email, codigo: e.target.codigo.value }); localStorage.setItem('hy.token', r.token); S.eu = null; location.hash = '#/treino'; rota(); }
+    catch (er) { $('#msg').textContent = textoErro(er) + (er.dados?.restam >= 0 ? ` Restam ${er.dados.restam} tentativas.` : ''); b.disabled = false; }
+  };
+}
+
+/* ---------- perfil ---------- */
+function formPerfil(primeiro) {
+  const u = S.eu, ch = (n, v, t) => `<label><input type="radio" name="${n}" value="${v}" ${u[n] === v || (n === 'categoria' && !u[n] && v === 'open') ? 'checked' : ''}><span>${t}</span></label>`;
+  return `<form id="f-perfil"><label class="campo"><span>Seu nome no ranking</span><input name="nome" maxlength="40" autocomplete="name" value="${esc(u.nome || '')}" required></label>
+    <div class="campo"><span>Sexo (separa o ranking)</span><div class="escolha">${ch('sexo', 'M', 'Masculino')}${ch('sexo', 'F', 'Feminino')}</div></div>
+    <div class="campo"><span>Categoria</span><div class="escolha">${ch('categoria', 'open', 'Open')}${ch('categoria', 'pro', 'Pro')}</div></div>
+    <label class="campo"><span>${u.box ? 'Trocar de box (código do convite, opcional)' : 'Código do seu box (peça ao coach)'}</span><input name="codigo" maxlength="12" autocapitalize="characters" ${u.box ? '' : 'required'} style="text-transform:uppercase"></label>
+    <button class="btn">${primeiro ? 'Começar' : 'Salvar'}</button><p class="msg" id="msg-p"></p></form>`;
+}
+function ligaPerfil(raiz, depois) {
+  $('#f-perfil', raiz).onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target, b = e.submitter; b.disabled = true;
+    try { S.eu = await api('/api/perfil', { nome: f.nome.value, sexo: f.sexo.value, categoria: f.categoria.value, codigo: f.codigo.value.trim() }); depois(); }
+    catch (er) { $('#msg-p', raiz).textContent = textoErro(er); b.disabled = false; }
+  };
+}
+function telaPerfil() {
+  app.innerHTML = `<div style="padding-top:6dvh"><span class="marca" style="font-size:44px">HY</span><h2>Seu perfil</h2>${formPerfil(true)}
+    <button class="btn sec" id="sair">Sair</button>${S.eu.admin ? '<a class="btn sec" href="#/admin">Administração</a>' : ''}</div>`;
+  ligaPerfil(app, () => { location.hash = '#/treino'; rota(); });
+  $('#sair').onclick = sair;
+}
+async function sair() { try { await api('/api/sair', {}); } catch {} localStorage.removeItem('hy.token'); S.eu = null; fechar(); location.hash = '#/entrar'; rota(); }
+async function folhaPerfil() {
+  const u = S.eu, dono = u.papel === 'dono';
+  abrir(`<h2>${esc(u.nome)}</h2><p style="color:var(--tx2);margin:-8px 0 16px">${esc(u.email)} · ${u.papel === 'aluno' ? 'Atleta' : u.papel === 'coach' ? 'Coach' : 'Dono do box'}</p>
+    ${dono ? `<div class="cartao" style="margin-bottom:20px"><span style="color:var(--tx2);font-size:14px">Código de convite do ${esc(u.box.nome)}</span><div class="cod">${esc(u.box.codigo)}</div>
+      <button class="btn peq" id="convite" style="margin-top:10px">Mandar convite</button></div><h2 style="font-size:22px">Atletas do box</h2><div class="lista-adm" id="membros">Carregando…</div>` : ''}
+    <h2 style="font-size:22px">Dados</h2>${formPerfil(false)}
+    <button class="btn sec" id="sair2">Sair</button>${u.admin ? '<a class="btn sec" href="#/admin" data-fecha>Administração</a>' : ''}`, (r) => {
+    ligaPerfil(r, () => { fechar(); toast('Salvo'); rota(); });
+    $('#sair2', r).onclick = sair;
+    if (dono) {
+      const txt = `Entra no HY do ${u.box.nome}: ${location.origin}${location.pathname} e use o código ${u.box.codigo}`;
+      $('#convite', r).onclick = () => navigator.share ? navigator.share({ text: txt }).catch(() => {}) : navigator.clipboard.writeText(txt).then(() => toast('Convite copiado'));
+      const desenha = (l) => { $('#membros', r).innerHTML = l.filter((m) => m.papel !== 'dono').map((m) => `<div><span>${esc(m.nome || 'Sem nome')}<small>${esc(m.email)}</small></span>
+        <button class="btn peq ${m.papel === 'coach' ? '' : 'sec'}" data-m="${m.id}" data-p="${m.papel === 'coach' ? 'aluno' : 'coach'}">${m.papel === 'coach' ? 'Coach ✓' : 'Tornar coach'}</button></div>`).join('') || '<p style="color:var(--tx2)">Ninguém entrou no box ainda. Mande o convite.</p>'; };
+      api('/api/box/membros').then((j) => desenha(j.membros)).catch((e) => $('#membros', r).textContent = textoErro(e));
+      $('#membros', r).onclick = async (e) => { const b = e.target.closest('[data-m]'); if (!b) return; b.disabled = true; try { desenha((await api('/api/box/papel', { usuario: b.dataset.m, papel: b.dataset.p })).membros); } catch (er) { toast(textoErro(er)); b.disabled = false; } };
+    }
+  });
+}
+
+/* ---------- treino ---------- */
+async function telaTreino() {
+  S.data = S.data || hoje();
+  app.innerHTML = topo() + `<div class="carrega">Carregando…</div>`;
+  let j; try { j = await api('/api/treino?data=' + S.data); } catch (e) { return erroTela(e); }
+  S.treino = j;
+  const t = j.treino, eHoje = S.data === hoje(), meu = j.resultados.find((r) => r.eu);
+  app.innerHTML = topo() + `<div class="navdata"><button id="ant" aria-label="Dia anterior">‹</button><span class="data">${eHoje ? 'Hoje · ' : ''}${esc(dataLonga(S.data))}</span><button id="prox" aria-label="Próximo dia">›</button></div>
+    ${t ? `<h1 class="grande">${esc(t.titulo || 'Treino do dia')}</h1>${t.tipo !== 'livre' ? `<span class="selo a">${nomeTipo[t.tipo]}</span><div style="height:14px"></div>` : ''}<p class="wod">${esc(t.texto)}</p>
+      ${t.tipo !== 'livre' ? `<button class="btn" id="lancar">${meu ? `Seu resultado: ${esc(meu.texto)} · trocar` : t.tipo === 'tempo' ? 'Lançar meu tempo' : 'Lançar minha carga'}</button>` : ''}
+      ${j.resultados.length ? `<h2>No box hoje</h2><ol class="rk">${j.resultados.map((r) => `<li class="${r.eu ? 'eu' : ''}"><span class="p">${r.pos}</span><span class="n">${esc(r.eu ? 'Você' : r.nome)}</span><span class="v">${esc(r.texto)}</span></li>`).join('')}</ol>` : ''}`
+    : `<div class="vazio" style="margin-top:24px"><b>Sem treino ${eHoje ? 'ainda' : 'nesse dia'}</b>${j.pode_editar ? 'Escreva o treino para o box ver.' : 'O coach ainda não postou.'}</div>`}
+    ${j.pode_editar ? `<button class="btn ${t ? 'sec' : ''}" id="editar">${t ? 'Editar treino' : 'Escrever treino'}</button>` : ''}`;
+  $('#ant').onclick = () => { S.data = somaDia(S.data, -1); telaTreino(); };
+  $('#prox').onclick = () => { S.data = somaDia(S.data, 1); telaTreino(); };
+  $('#prox').disabled = S.data >= somaDia(hoje(), 7);
+  $('#lancar') && ($('#lancar').onclick = () => folhaResultado(t.tipo, meu?.texto, async (valor) => { await api('/api/treino/resultado', { treino: t.id, valor }); telaTreino(); }));
+  $('#editar') && ($('#editar').onclick = folhaTreino);
+}
+function campoValor(tipo, atual) {
+  if (tipo === 'tempo') { const [m, s] = (atual || '').split(':').slice(-2); return `<div class="tempo"><label class="campo" style="flex:1;margin:0"><span>Minutos</span><input id="v-m" inputmode="numeric" maxlength="3" value="${esc(m || '')}" autofocus></label><b>:</b><label class="campo" style="flex:1;margin:0"><span>Segundos</span><input id="v-s" inputmode="numeric" maxlength="2" value="${esc(s || '')}"></label></div>`; }
+  return `<label class="campo"><span>${tipo === 'carga' ? 'Carga (kg)' : 'Repetições'}</span><input id="v-n" inputmode="decimal" value="${esc((atual || '').replace(/ kg$/, ''))}" style="font:800 34px var(--f-num);text-align:center;min-height:64px" autofocus></label>`;
+}
+const lerCampo = (tipo, r) => tipo === 'tempo' ? `${$('#v-m', r).value || 0}:${String($('#v-s', r).value || 0).padStart(2, '0')}` : $('#v-n', r).value;
+function folhaResultado(tipo, atual, salvar, extra = '') {
+  abrir(`<h2>${tipo === 'tempo' ? 'Seu tempo' : tipo === 'carga' ? 'Sua carga' : 'Suas repetições'}</h2><form id="f-res">${campoValor(tipo, atual)}${extra}<button class="btn">Salvar</button><p class="msg" id="msg-r"></p></form>`, (r) => {
+    $('#f-res', r).onsubmit = async (e) => {
+      e.preventDefault(); const b = e.submitter; b.disabled = true;
+      try { await salvar(lerCampo(tipo, r), r); fechar(); toast('Resultado salvo'); } catch (er) { $('#msg-r', r).textContent = textoErro(er); b.disabled = false; }
+    };
+  });
+}
+function folhaTreino() {
+  const t = S.treino.treino || {}, tipo = t.tipo || 'tempo';
+  const op = (v, n) => `<label><input type="radio" name="tipo" value="${v}" ${tipo === v ? 'checked' : ''}><span>${n}</span></label>`;
+  abrir(`<h2>Treino · ${esc(dataCurta(S.data))}</h2><form id="f-tr">
+    <label class="campo"><span>Título (opcional)</span><input name="titulo" maxlength="60" placeholder="Treino do dia" value="${esc(t.titulo || '')}"></label>
+    <label class="campo"><span>Treino (aparece grande na tela)</span><textarea name="texto" maxlength="3000" required placeholder="4 rounds por tempo&#10;1000 m corrida&#10;20 wall balls">${esc(t.texto || '')}</textarea></label>
+    <div class="campo"><span>Aluno lança resultado?</span><div class="escolha">${op('tempo', 'Tempo')}${op('carga', 'Carga')}${op('livre', 'Não')}</div></div>
+    <label class="campo"><span>Complementar (aba Extra: academia, corrida…)</span><textarea name="complementar" maxlength="2000" style="min-height:110px">${esc(t.complementar || '')}</textarea></label>
+    <button class="btn">Publicar treino</button><p class="msg" id="msg-t"></p></form>`, (r) => {
+    $('#f-tr', r).onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target, b = e.submitter; b.disabled = true;
+      try { await api('/api/treino', { data: S.data, titulo: f.titulo.value, texto: f.texto.value, tipo: f.tipo.value, complementar: f.complementar.value }); fechar(); toast('Treino publicado'); telaTreino(); }
+      catch (er) { $('#msg-t', r).textContent = textoErro(er); b.disabled = false; }
+    };
+  });
+}
+async function telaExtra() {
+  S.data = S.data || hoje();
+  app.innerHTML = topo() + `<div class="carrega">Carregando…</div>`;
+  let j; try { j = await api('/api/treino?data=' + S.data); } catch (e) { return erroTela(e); }
+  S.treino = j; const c = j.treino?.complementar;
+  app.innerHTML = topo() + `<span class="data">${S.data === hoje() ? 'Hoje · ' : ''}${esc(dataLonga(S.data))}</span><h1 class="grande">Complementar</h1>
+    ${c ? `<p class="wod">${esc(c)}</p>` : `<div class="vazio"><b>Nada extra hoje</b>${j.pode_editar ? 'Coloque academia, corrida ou mobilidade junto com o treino.' : 'Quando o coach mandar, aparece aqui.'}</div>`}
+    ${j.pode_editar ? `<button class="btn sec" id="editar">${c ? 'Editar' : 'Escrever complementar'}</button>` : ''}`;
+  $('#editar') && ($('#editar').onclick = folhaTreino);
+}
+
+/* ---------- ranking ---------- */
+async function telaRanking() {
+  const f = S.rk;
+  app.innerHTML = topo() + `<div class="carrega">Carregando…</div>`;
+  const q = new URLSearchParams({ escopo: f.escopo || 'box', ...(f.teste ? { teste: f.teste } : {}), ...(f.sexo ? { sexo: f.sexo } : {}), ...(f.categoria ? { categoria: f.categoria } : {}) });
+  let j; try { j = await api('/api/ranking?' + q); } catch (e) { return erroTela(e); }
+  if (!j.teste) { app.innerHTML = topo() + `<h1 class="grande">Ranking</h1><div class="vazio"><b>Sem teste este mês</b>Os testes do mês aparecem aqui assim que forem lançados.</div>`; return; }
+  Object.assign(f, { teste: j.teste.id, escopo: j.escopo, sexo: j.sexo, categoria: j.categoria });
+  const t = j.teste, geral = j.escopo !== 'box';
+  const mes = new Date(t.mes + '-15').toLocaleDateString('pt-BR', { month: 'long' });
+  app.innerHTML = topo() + `<span class="data">Teste de ${esc(mes)}</span>
+    ${j.testes.length > 1 ? `<div class="abas" style="margin-top:10px">${j.testes.map((x) => `<button data-teste="${x.id}" aria-pressed="${x.id === t.id}">${esc(x.nome)}</button>`).join('')}</div>` : ''}
+    <h1 class="grande" style="font-size:clamp(36px,10vw,52px)">${esc(t.nome)}</h1>${t.descricao ? `<p style="color:var(--tx2);margin:-4px 0 14px">${esc(t.descricao)}</p>` : ''}
+    <div class="abas">${[['box', 'Box'], ['regiao', 'Região'], ['estado', 'Estado']].map(([v, n]) => `<button data-escopo="${v}" aria-pressed="${j.escopo === v}">${n}</button>`).join('')}</div>
+    <div class="filtros"><select id="sexo" aria-label="Sexo"><option value="M" ${j.sexo === 'M' ? 'selected' : ''}>Masculino</option><option value="F" ${j.sexo === 'F' ? 'selected' : ''}>Feminino</option></select>
+      <select id="cat" aria-label="Categoria"><option value="open" ${j.categoria === 'open' ? 'selected' : ''}>Open</option><option value="pro" ${j.categoria === 'pro' ? 'selected' : ''}>Pro</option></select></div>
+    <p style="color:var(--tx2);font-size:14px;margin:0 0 6px">${j.escopo === 'box' ? 'Só o ' + esc(j.onde) : j.escopo === 'estado' ? 'Todos os boxes de ' + esc(j.onde) : 'Todos os boxes do ' + esc(j.onde)}</p>
+    ${j.lista.length ? `<ol class="rk">${j.lista.map((r) => `<li class="${r.eu ? 'eu' : ''}"><span class="p">${r.pos}</span><span class="n">${esc(r.eu ? 'Você' : r.nome)}${geral ? `<small>${esc(r.box)}${r.falta_video ? ' · vídeo pendente' : ''}</small>` : ''}</span><span class="v">${esc(r.texto)}</span></li>`).join('')}</ol>`
+      : `<div class="vazio"><b>Ninguém ainda</b>Seja o primeiro a lançar nessa categoria.</div>`}
+    ${j.eu_fora ? `<div class="aviso"><b>Você saiu do ranking geral.</b> Quem fica no top 10 precisa mandar o vídeo em até 48 h. Mande o link do vídeo para voltar.</div>` : ''}
+    ${geral && j.lista.some((r) => r.eu && r.falta_video) ? `<div class="aviso"><b>Você está no top 10.</b> Mande o link do vídeo em até 48 h, senão sai do ranking da ${j.escopo === 'regiao' ? 'região' : 'estado'}.</div>` : ''}
+    <button class="btn" id="lancar">${j.meu ? `Seu resultado: ${esc(j.meu.texto)} · trocar` : 'Lançar meu resultado'}</button>`;
+  app.onclick = (e) => {
+    const b = e.target.closest('[data-teste],[data-escopo]'); if (!b) return;
+    if (b.dataset.teste) f.teste = Number(b.dataset.teste); else f.escopo = b.dataset.escopo;
+    telaRanking();
+  };
+  $('#sexo').onchange = (e) => { f.sexo = e.target.value; telaRanking(); };
+  $('#cat').onchange = (e) => { f.categoria = e.target.value; telaRanking(); };
+  $('#lancar').onclick = () => folhaResultado(t.tipo, j.meu?.texto, async (valor, r) => { await api('/api/ranking/resultado', { teste: t.id, valor, video: $('#v-video', r).value.trim() }); f.sexo = S.eu.sexo; f.categoria = S.eu.categoria; telaRanking(); },
+    `<label class="campo"><span>Link do vídeo (Instagram, YouTube ou Drive). Obrigatório para quem fica no top 10 da região ou do estado</span><input id="v-video" type="url" inputmode="url" placeholder="https://" value="${esc(j.meu?.video || '')}"></label>`);
+}
+
+/* ---------- eventos ---------- */
+async function telaEventos() {
+  app.onclick = null;
+  app.innerHTML = topo() + `<div class="carrega">Carregando…</div>`;
+  let j; try { j = await api('/api/eventos'); } catch (e) { return erroTela(e); }
+  S.precoSemana = j.preco_semana;
+  app.innerHTML = topo() + `<h1 class="grande">Próximos eventos</h1>
+    ${j.eventos.length ? j.eventos.map((e) => `<a class="ev" ${e.link ? `href="${esc(e.link)}" target="_blank" rel="noopener noreferrer"` : ''}>
+      <img src="${API}/i/${esc(e.imagem)}" alt="" width="1280" height="720" loading="lazy">
+      <div class="c"><span class="selo a">${esc(dataCurta(e.data))}</span><h3>${esc(e.titulo)}</h3><div class="m">${esc(e.cidade)}, ${esc(e.estado)}</div>
+      ${e.descricao ? `<p class="m" style="margin:8px 0 0">${esc(e.descricao)}</p>` : ''}
+      <div class="pr"><span>${reais(e.valor)}</span>${e.link ? '<span class="selo">Inscrição ›</span>' : ''}</div></div></a>`).join('')
+      : `<div class="vazio"><b>Nenhum evento agora</b>Simulados e provas da sua região aparecem aqui.</div>`}
+    <div class="cartao" style="margin-top:24px"><b style="font:800 22px var(--f-num);text-transform:uppercase">Vai fazer um evento?</b>
+      <p style="color:var(--tx2);margin:6px 0 0">Anuncie para os atletas de todos os boxes por ${reais(j.preco_semana)} por semana.</p>
+      <button class="btn" id="anunciar">Anunciar evento</button></div>`;
+  $('#anunciar').onclick = folhaEvento;
+}
+async function reduz(arq) {
+  const img = await createImageBitmap(arq), k = Math.min(1, 1280 / img.width), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
+}
+function folhaEvento() {
+  const amanha = somaDia(hoje(), 1);
+  abrir(`<h2>Anunciar evento</h2><form id="f-ev">
+    <label class="campo"><span>Banner (fica em 16:9, como 1280×720)</span><input name="img" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+    <img id="prev" alt="" hidden style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin:-6px 0 14px">
+    <label class="campo"><span>Nome do evento</span><input name="titulo" maxlength="80" required placeholder="Simulado de prova híbrida"></label>
+    <div class="dupla"><label class="campo"><span>Data</span><input name="data" type="date" min="${amanha}" required></label>
+      <label class="campo"><span>Valor da inscrição (R$)</span><input name="valor" inputmode="decimal" placeholder="0 = grátis"></label></div>
+    <div class="dupla"><label class="campo"><span>Cidade</span><input name="cidade" maxlength="50" required></label>
+      <label class="campo"><span>Estado</span><select name="estado" required>${UFS.map((u) => `<option ${u === S.eu.box?.estado ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
+    <label class="campo"><span>Link de inscrição (opcional)</span><input name="link" type="url" inputmode="url" placeholder="https://"></label>
+    <label class="campo"><span>Detalhes (opcional)</span><textarea name="descricao" maxlength="600" style="min-height:90px;font:400 16px var(--f-tx)"></textarea></label>
+    <label class="campo"><span>Seu WhatsApp para a gente falar com você</span><input name="contato" type="tel" inputmode="tel" autocomplete="tel" required></label>
+    <label class="campo"><span>Quantas semanas no ar</span><select name="semanas">${[1, 2, 3, 4, 6, 8].map((n) => `<option value="${n}">${n} semana${n > 1 ? 's' : ''} · ${reais(n * S.precoSemana)}</option>`).join('')}</select></label>
+    <p style="color:var(--tx2);font-size:14px;margin:0">A gente confere o anúncio e manda o Pix no seu WhatsApp. Entra no ar assim que o pagamento cair e sai no dia do evento.</p>
+    <button class="btn">Enviar pedido</button><p class="msg" id="msg-e"></p></form>`, (r) => {
+    const f = $('#f-ev', r);
+    f.img.onchange = () => { const a = f.img.files[0]; if (a) { $('#prev', r).src = URL.createObjectURL(a); $('#prev', r).hidden = false; } };
+    f.onsubmit = async (e) => {
+      e.preventDefault(); const b = e.submitter; b.disabled = true; $('#msg-e', r).textContent = '';
+      try {
+        const { chave } = await api('/api/imagem', await reduz(f.img.files[0]), 'image/jpeg');
+        const v = await api('/api/eventos', { imagem: chave, titulo: f.titulo.value, data: f.data.value, valor: f.valor.value.replace(',', '.') || 0, cidade: f.cidade.value, estado: f.estado.value,
+          link: f.link.value.trim(), descricao: f.descricao.value, contato: f.contato.value, semanas: f.semanas.value });
+        abrir(`<h2>Pedido enviado</h2><p>Recebemos o anúncio de <b>${esc(f.titulo.value)}</b>. Total: <b>${reais(v.total)}</b>.</p><p style="color:var(--tx2)">Para adiantar, chame a gente no WhatsApp; o Pix vai por lá.</p>
+          <a class="btn" target="_blank" rel="noopener noreferrer" href="${ZAP + encodeURIComponent(`Oi! Mandei pelo HY o anúncio do evento "${f.titulo.value}" (${f.semanas.value} semana(s)). Pode mandar o Pix?`)}">Chamar no WhatsApp</a>`);
+      } catch (er) { $('#msg-e', r).textContent = textoErro(er); b.disabled = false; }
+    };
+  });
+}
+
+/* ---------- admin ---------- */
+async function telaAdmin() {
+  document.body.classList.add('sem-abas'); $('#nav').hidden = true; app.onclick = null;
+  app.innerHTML = `<div class="carrega">Carregando…</div>`;
+  let j; try { j = await api('/api/admin'); } catch (e) { return erroTela(e); }
+  desenhaAdmin(j);
+}
+function desenhaAdmin(j) {
+  const ev = (e) => `<div><span><b>${esc(e.titulo)}</b><small>${esc(dataCurta(e.data))} · ${esc(e.cidade)}/${esc(e.estado)} · ${e.semanas} sem · ${esc(e.contato)} · ${esc(e.email)}</small>
+    <small>${e.status === 'no_ar' ? `No ar até ${esc(dataCurta(e.fim))}` : 'Esperando pagamento'} · <a href="${API}/i/${esc(e.imagem)}" target="_blank" rel="noopener">banner</a></small></span>
+    ${e.status === 'pendente' ? `<button class="btn peq" data-ev="${e.id}" data-s="no_ar">Pago, pôr no ar</button><button class="btn peq sec" data-ev="${e.id}" data-s="recusado">Recusar</button>` : `<button class="btn peq sec" data-ev="${e.id}" data-s="tirar">Tirar</button>`}</div>`;
+  app.innerHTML = `<header class="topo"><span class="marca">HY</span><span class="box">Administração</span><a class="btn peq sec" href="#/treino">Voltar</a></header>
+    <h2>Eventos</h2><div class="lista-adm">${j.eventos.map(ev).join('') || '<p style="color:var(--tx2)">Nenhum pedido.</p>'}</div>
+    <h2>Testes de ${esc(j.mes)}</h2><div class="lista-adm">${j.testes.filter((t) => t.mes >= j.mes).map((t) => `<div><span><b>${esc(t.nome)}</b><small>${esc(t.mes)} · ${nomeTipo[t.tipo]}</small></span><button class="btn peq sec" data-apaga="${t.id}">Apagar</button></div>`).join('') || '<p style="color:var(--tx2)">Nenhum teste neste mês: o ranking fica vazio.</p>'}</div>
+    <form id="f-teste" class="cartao" style="margin-top:12px"><div class="dupla"><label class="campo"><span>Mês</span><input name="mes" type="month" value="${esc(j.mes)}" required></label>
+      <label class="campo"><span>Tipo</span><select name="tipo"><option value="tempo">Tempo</option><option value="carga">Carga</option><option value="reps">Repetições</option></select></label></div>
+      <label class="campo"><span>Nome</span><input name="nome" maxlength="60" required placeholder="1 km + 100 wall balls"></label>
+      <label class="campo"><span>Como fazer (cargas por categoria)</span><input name="descricao" maxlength="400"></label><button class="btn peq">Criar teste</button></form>
+    <h2>Boxes</h2><div class="lista-adm">${j.boxes.map((b) => `<div><span><b>${esc(b.nome)}</b><small>${esc(b.cidade)}/${esc(b.estado)} · código ${esc(b.codigo)} · ${b.atletas} atleta(s)${b.dono_email ? ' · dono ' + esc(b.dono_email) : ''}${b.ativo ? '' : ' · desligado'}</small></span></div>`).join('')}</div>
+    <form id="f-box" class="cartao" style="margin-top:12px"><label class="campo"><span>Nome do box</span><input name="nome" maxlength="60" required></label>
+      <div class="dupla"><label class="campo"><span>Cidade</span><input name="cidade" maxlength="50" required></label><label class="campo"><span>Estado</span><select name="estado">${UFS.map((u) => `<option ${u === 'GO' ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
+      <label class="campo"><span>E-mail do dono (opcional; ele entra como dono)</span><input name="dono_email" type="email"></label><button class="btn peq">Cadastrar box</button></form>
+    <button class="btn sec" id="sair3" style="margin-top:32px">Sair</button>`;
+  const manda = async (p, d, b) => { if (b) b.disabled = true; try { desenhaAdmin(await api(p, d)); toast('Feito'); } catch (er) { toast(textoErro(er)); if (b) b.disabled = false; } };
+  app.onclick = (e) => {
+    const b = e.target.closest('[data-ev],[data-apaga]'); if (!b) return;
+    if (b.dataset.ev) manda('/api/admin/evento', { id: b.dataset.ev, status: b.dataset.s }, b); else manda('/api/admin/teste', { id: b.dataset.apaga, apagar: true }, b);
+  };
+  $('#f-teste').onsubmit = (e) => { e.preventDefault(); const f = e.target; manda('/api/admin/teste', { mes: f.mes.value, tipo: f.tipo.value, nome: f.nome.value, descricao: f.descricao.value }, e.submitter); };
+  $('#f-box').onsubmit = (e) => { e.preventDefault(); const f = e.target; manda('/api/admin/box', { nome: f.nome.value, cidade: f.cidade.value, estado: f.estado.value, dono_email: f.dono_email.value.trim() }, e.submitter); };
+  $('#sair3').onclick = sair;
+}
+
+rota();
+</script>
+</body>
+</html>

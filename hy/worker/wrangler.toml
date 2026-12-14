@@ -1,0 +1,22 @@
+# HY (nossoprojeto3d.com.br/hy): treino do dia do box, ranking dos testes do mês e banners de eventos.
+# Publicar: cd hy/worker && npx wrangler deploy (não vai sozinho no push do site).
+# Segredos (npx wrangler secret put ...): BREVO_KEY, SEGREDO, ADMINS (e-mails separados por vírgula).
+name = "hy"
+main = "src/index.mjs"
+compatibility_date = "2026-11-01"
+account_id = "2f0d4ffc032753fd4c4c951f4516020c"
+workers_dev = true
+
+[vars]
+REMETENTE = "arquivos@malha.nossoprojeto3d.com.br"
+PRECO_SEMANA = "4900"   # banner de evento, centavos por semana
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hy"
+database_id = "3ba69b52-4f37-4605-ad87-16f927361607"
+
+# imagens dos banners
+[[kv_namespaces]]
+binding = "IMGS"
+id = "64937b5af75e4f9298690923e74fc0e6"

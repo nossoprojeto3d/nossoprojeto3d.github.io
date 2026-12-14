@@ -26,3 +26,6 @@ pnpm-debug.log*
 # cache do wrangler (achadinhos-links)
 .wrangler/
 malha/worker/.dev.vars
+
+# HY: segredos locais do servidor
+hy/worker/.dev.vars
