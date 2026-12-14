@@ -35,7 +35,13 @@
 :root[data-tema=claro] .bola{box-shadow:0 0 0 1px #0002}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:clip;background:var(--c);color:var(--ink)}
-body{font-family:var(--fonte);font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;min-height:100dvh;padding-bottom:var(--abas)}
+/* Telas grandes: o desenho foi feito em 1440 de largura; acima disso tudo cresce junto (zoom), para não ficar uma ilha pequena no meio.
+   Medidas com dvh dividem por --z, senão a altura sai multiplicada pelo zoom. */
+:root{--z:1}
+@media (min-width:1560px){:root{--z:1.08}}@media (min-width:1680px){:root{--z:1.16}}@media (min-width:1840px){:root{--z:1.26}}
+@media (min-width:2000px){:root{--z:1.38}}@media (min-width:2240px){:root{--z:1.54}}@media (min-width:2560px){:root{--z:1.76}}@media (min-width:3200px){:root{--z:2.2}}
+body{zoom:var(--z)}
+body{font-family:var(--fonte);font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased;min-height:calc(100dvh / var(--z));padding-bottom:var(--abas)}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 img{display:block;max-width:100%}
@@ -82,6 +88,10 @@ img{display:block;max-width:100%}
 .hero p{font-size:clamp(15px,2vw,19px)}
 .destaque{margin-top:18px;display:block}
 .destaque .linha{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px}
+.breve{border-style:dashed;background:none;box-shadow:none}.breve .foto{background:var(--s2)}.breve .t{padding:10px 12px;font-size:13px;color:var(--sub)}
+.breve.so-pc{display:none}
+@media (min-width:901px){.breve.so-pc{display:block}.breve.so-largo{display:none}}
+@media (min-width:1200px){.breve.so-largo{display:block}}
 .grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 0 24px}
 .item .info{padding:10px 12px}
 .item .nome{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -93,7 +103,7 @@ img{display:block;max-width:100%}
 @media (min-width:901px){.compartilha{width:auto;padding:0 14px}.compartilha span{display:inline}}
 .regra{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:14px 0 30px;font-size:13px;line-height:1.45;color:var(--m);border-color:color-mix(in srgb,var(--alerta) 45%,var(--h));background:color-mix(in srgb,var(--alerta) 8%,var(--s1))}
 .regra svg{flex:none;color:var(--alerta);margin-top:1px}.regra b{color:var(--ink);font-weight:600}.regra .link{display:inline;min-height:0;font-size:13px}
-.meus{display:flex;flex-direction:column;min-height:calc(100dvh - 58px - var(--abas) - env(safe-area-inset-top))}.meus .sair{margin-top:auto;padding-top:24px;text-align:center;margin-bottom:30px}
+.meus{display:flex;flex-direction:column;min-height:calc(100dvh / var(--z) - 58px - var(--abas) - env(safe-area-inset-top))}.meus .sair{margin-top:auto;padding-top:24px;text-align:center;margin-bottom:30px}
 .manut{max-width:440px;margin:0 auto;padding:72px 0 40px;text-align:center}.manut .link{display:inline;min-height:0}
 .vazio{padding:40px 0;text-align:center;color:var(--sub)}
 /* "Não achou?" da home: discreto no celular, faixa lilás no computador */
@@ -187,7 +197,7 @@ img{display:block;max-width:100%}
   .pagina-modelo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-top:24px}
   /* página do modelo cabe numa tela só: foto na altura da tela, informações compactas ao lado */
   .voltar{min-height:40px}
-  .pagina-modelo{height:max(520px,calc(100dvh - 57px - 40px));padding:4px 0 24px;align-items:stretch}
+  .pagina-modelo{height:max(520px,calc(100dvh / var(--z) - 57px - 40px));padding:4px 0 24px;align-items:stretch}
   .fotos{height:100%;min-height:0}
   .info-m{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
   .info-m .titulo-m{margin-top:0}.info-m h1{font-size:26px!important}
@@ -205,6 +215,10 @@ img{display:block;max-width:100%}
   .duas .centro{padding-top:0}
 }
 @media (min-width:1200px){.grade{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* tablet em pé (layout de celular): destaque mais baixo para não tomar a tela toda */
+@media (min-width:600px) and (max-width:900px){.destaque .foto{aspect-ratio:3/2}}
+/* telas altas: a abertura ocupa ~45% da altura, e o destaque cresce junto (no MacBook, 790 de altura, não muda) */
+@media (min-width:901px) and (min-height:900px){.hero{min-height:calc(45dvh / var(--z))}.hero>div:first-child{align-self:center}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -243,7 +257,7 @@ if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
   d.innerHTML = '<b>Prefere ' + (document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro') + '?</b>Toque aqui para trocar o tema quando quiser.<br><button type="button">Entendi</button>';
   $('.topo .wrap').append(d); d.querySelector('button').onclick = fechaDica;
   const b = $('#bt-tema').getBoundingClientRect(), w = $('.topo .wrap').getBoundingClientRect(); // seta em cima do botão
-  d.style.setProperty('--seta', (w.right - b.right + b.width / 2 - 6 - 18) + 'px');
+  d.style.setProperty('--seta', (w.right - b.right + b.width / 2) / (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1) - 6 - 18 + 'px'); // medidas da tela já vêm com o zoom
 }, 800);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMERCIAL = false; // licença comercial escondida por enquanto (pedido de 13/12/2026); o Worker continua aceitando
@@ -277,6 +291,8 @@ const capa = (m) => (m.fotos && m.fotos[0]) || '';
 const so1 = (m) => m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome) ? '3MF' : '';
 const bolas = (m) => `<span class="bolas">${(m.cores || []).slice(0, 4).map((c) => `<i class="bola" style="background:${esc(c.hex || '#888')}"></i>`).join('')}</span>`;
 const fichaCurta = (m) => [m.ficha && m.ficha.tempo, m.ficha && m.ficha.filamento].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join('');
+// vitrine com poucos modelos: lugares "em breve" completam a 1ª fileira (2 no celular, 4 ou 5 no computador)
+const breve = (n) => n >= 5 ? '' : Array.from({ length: 5 - n }, (_, i) => `<div class="card breve${n + i >= 2 ? ' so-pc' : ''}${n + i >= 4 ? ' so-largo' : ''}" aria-hidden="true"><div class="foto"></div><div class="t"><span>Novo modelo em breve</span></div></div>`).join('');
 const cartao = (m) => `<a class="card item" href="#/m/${esc(m.id)}"><div class="foto" style="background-image:url('${esc(capa(m))}')" role="img" aria-label="${esc(m.nome)}"></div>
   <div class="info"><div class="nome">${esc(m.nome)}</div><div class="pe"><span class="${m.preco ? '' : 'gratis'}">${reais(m.preco)}</span>${bolas(m)}</div></div></a>`;
 
@@ -306,7 +322,7 @@ async function telaLoja(soGratis) {
     ${novo ? `<div class="destaque-lugar"><a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}');--capa:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
       <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a></div>` : ''}
   </section>`}
-  ${lista.length ? `<div class="grade">${(novo ? lista.slice(1) : lista).map(cartao).join('')}</div>` : '<p class="vazio">Em breve, os primeiros modelos. 👀</p>'}
+  ${lista.length ? `<div class="grade">${(novo ? lista.slice(1) : lista).map(cartao).join('')}${breve((novo ? lista.length - 1 : lista.length))}</div>` : '<p class="vazio">Em breve, os primeiros modelos. 👀</p>'}
   ${encomenda()}`;
 }
 
