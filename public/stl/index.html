@@ -96,6 +96,20 @@ img{display:block;max-width:100%}
 .meus{display:flex;flex-direction:column;min-height:calc(100dvh - 58px - var(--abas) - env(safe-area-inset-top))}.meus .sair{margin-top:auto;padding-top:24px;text-align:center;margin-bottom:30px}
 .manut{max-width:440px;margin:0 auto;padding:72px 0 40px;text-align:center}.manut .link{display:inline;min-height:0}
 .vazio{padding:40px 0;text-align:center;color:var(--sub)}
+/* "Não achou?" da home: discreto no celular, faixa lilás no computador */
+.encomenda{margin:8px 0 28px;padding:16px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--a) 30%,var(--h));background:color-mix(in srgb,var(--a) 7%,var(--s1))}
+.encomenda h2{font-size:17px;line-height:1.2}
+.encomenda ol{list-style:none;padding:0;margin:10px 0 14px;display:grid;gap:6px;font-size:13px;color:var(--m)}
+.encomenda li{display:flex;align-items:center;gap:8px}
+.encomenda li span{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--a2);background:color-mix(in srgb,var(--a) 16%,transparent)}
+.encomenda .bt{width:100%;background:none;color:var(--a2);border:1px solid color-mix(in srgb,var(--a) 45%,transparent)}
+@media (min-width:901px){
+  .encomenda{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) auto;gap:28px;align-items:center;padding:24px 28px;background:var(--a);border:0;color:#fff;margin-top:20px}
+  .encomenda h2{font-size:22px}
+  .encomenda ol{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;color:#ffffffe6;font-size:14px}
+  .encomenda li span{background:#ffffff2e;color:#fff}
+  .encomenda .bt{width:auto;background:#fff;color:#3b45a8;border:0;padding:0 20px}
+}
 .exclusivo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin:8px 0 28px}
 /* modelo */
 .ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border-radius:10px}
@@ -285,7 +299,9 @@ async function telaLoja(soGratis) {
       <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a>` : ''}
   </section>`}
   ${lista.length ? `<div class="grade">${(novo ? lista.slice(1) : lista).map(cartao).join('')}</div>` : '<p class="vazio">Em breve, os primeiros modelos. 👀</p>'}
-  <div class="card exclusivo"><div><b style="font-weight:600">Quer um modelo que não existe?</b><p class="lab" style="margin-top:3px">A gente cria sob encomenda.</p></div><a class="bt2 zap" data-exclusivo href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
+  <section class="encomenda" aria-label="Modelo sob encomenda"><h2 class="D">Não achou? A gente modela pra você</h2>
+    <ol><li><span>1</span>Manda a foto ou a ideia</li><li><span>2</span>A gente modela e testa</li><li><span>3</span>O arquivo chega no seu e-mail</li></ol>
+    <a class="bt" data-exclusivo href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">Pedir no WhatsApp</a></section>`;
 }
 
 async function telaModelo(id) {
