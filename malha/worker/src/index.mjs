@@ -19,7 +19,7 @@
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
    POST /api/painel/manutencao {ligar}  pausa a loja (compras e grátis) ou reabre
    POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
-   GET  /api/painel/erros          falhas dos últimos 30 dias (Drive, e-mail, Mercado Pago e erros internos) para a tela Erros
+   GET  /api/painel/erros          falhas dos últimos 7 dias (Drive, e-mail, Mercado Pago e erros internos) para a tela Erros; o banco guarda 30 dias
    POST /api/painel/erros/lidos    marca todos os erros como lidos (o selo do painel zera, para todos que usam o painel)
    POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
@@ -478,7 +478,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
         if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
-        if (M === 'GET' && c === '/api/painel/erros') return json(req, { lidos: await errosLidos(env), erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 30 * DIA) });
+        if (M === 'GET' && c === '/api/painel/erros') return json(req, { lidos: await errosLidos(env), erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 7 * DIA) });
         if (M === 'POST' && c === '/api/painel/erros/lidos') { await roda(env, `insert into ajustes (chave, valor) values ('erros_lidos', ?) on conflict(chave) do update set valor = excluded.valor`, String(agora())); return json(req, { ok: true }); }
         return erro(req, 'rota', 404);
       }
