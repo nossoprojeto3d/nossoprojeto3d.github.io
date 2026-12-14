@@ -867,17 +867,22 @@ async function linhasPdf(buf){const pdfjs=await import('https://cdn.jsdelivr.net
     Object.keys(rows).sort((a,b)=>b-a).forEach(k=>L.push(rows[k].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim()))}
   return L}
 const MA={jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
-function parseFatura(lines){const txt=lines.join('\n');let banco=null;
+function parseFatura(lines){
+  // fatura nova do Nubank (dez/2026): sinal "−" (U+2212), cartão "•••• 1234" antes da loja e às vezes a data numa linha e a compra na seguinte
+  lines=lines.map(l=>l.replace(/\u2212/g,'-'));
+  lines=lines.reduce((a,l)=>{const ant=a[a.length-1];if(ant&&/^\d{2}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?$/i.test(ant))a[a.length-1]=ant+' '+l;else a.push(l);return a},[]);
+  const txt=lines.join('\n');let banco=null;
   if(/C6\s*(Bank|Carbon|SA|S\.A)/i.test(txt))banco='c6';else if(/nubank|nu pagamentos/i.test(txt))banco='nu';
   const brl=s=>parseFloat(s.replace(/\./g,'').replace(',','.'));
-  let total=null,mt=txt.match(/Total a pagar\s*R\$\s*([\d.]+,\d{2})/i)||txt.match(/valor de R\$\s*([\d.]+,\d{2})/i)||txt.match(/Total da (sua )?fatura\s*R?\$?\s*([\d.]+,\d{2})/i);if(mt)total=brl(mt[mt.length-1]);
-  let venc=null;mt=txt.match(/Vencimento[^\d]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i)||txt.match(/(\d{2})\/(\d{2})\/(20\d{2})/);if(mt)venc=`${mt[3]}-${mt[2]}`;
+  let total=null,mt=[...txt.matchAll(/Total a pagar\s*R\$\s*([\d.]+,\d{2})(?!\s*R\$)/gi)].pop()||txt.match(/valor de\s*R\$\s*([\d.]+,\d{2})/i)||txt.match(/Total da (sua )?fatura\s*R?\$?\s*([\d.]+,\d{2})/i);if(mt)total=brl(mt[mt.length-1]);
+  let venc=null;const mv=txt.match(/vencimento:?\s*\d{1,2}\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?\s+(20\d{2})/i);
+  mt=mv?[0,0,String(MA[mv[1].toLowerCase()]).padStart(2,'0'),mv[2]]:txt.match(/Vencimento[^\d]{0,20}(\d{2})\/(\d{2})\/(\d{4})/i)||txt.match(/(\d{2})\/(\d{2})\/(20\d{2})/);if(mt)venc=`${mt[3]}-${mt[2]}`;
   const m2=txt.match(/vencimento[^\n]{0,15}?(\d{1,2}) de (janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)/i);
   if(m2){const mi=MESES.indexOf(m2[2].toLowerCase().replace('marco','março'))+1;venc=((venc||'').slice(0,4)||String(new Date().getFullYear()))+'-'+String(mi).padStart(2,'0')}
   const re=/^(\d{2})\s+(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\.?\s+(.+?)\s+(-\s*)?(?:R\$\s*)?(-?[\d.]+,\d{2})$/i,itens=[];
   for(const l of lines){const r=l.match(re);if(!r)continue;let d=r[3].trim(),v=brl(r[5].replace('-',''));if(r[4]||r[5].startsWith('-'))v=-v;
     if(/pag(amento)?\s*(de\s*)?fatura|pagamento recebido|pagamento em \d/i.test(d))continue;if(/estorno|cr[ée]dito de|reembolso/i.test(d))v=-Math.abs(v);
-    d=d.replace(/\s*USD\s*[\d.,]+\s*\|\s*Cota[çc][ãa]o.*$/i,'').replace(/\s*IOF Transa[çc][õo]es Exterior/i,' (IOF exterior)').trim();
+    d=d.replace(/^[•·*]{2,}\s*\d{4}\s+/,'').replace(/\s*USD\s*[\d.,]+\s*\|\s*Cota[çc][ãa]o.*$/i,'').replace(/\s*IOF Transa[çc][õo]es Exterior/i,' (IOF exterior)').trim();
     const p=d.match(/Parcela\s*(\d+)\s*\/\s*(\d+)|\b(\d{1,2})\/(\d{1,2})$/i);
     itens.push({dia:+r[1],mes:MA[r[2].toLowerCase().slice(0,3)],descricao:d,valor:v,parcela:p?{n:+(p[1]||p[3]),de:+(p[2]||p[4])}:null})}
   return{banco,total,vencimento:venc,itens,soma:sum(itens)}}
