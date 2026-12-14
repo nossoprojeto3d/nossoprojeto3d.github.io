@@ -1,6 +1,6 @@
 /* Loja Malha (https://malha.auto-insta.workers.dev), atende a página nossoprojeto3d.com.br/stl/.
    Cliente (token do login no cabeçalho authorization: Bearer):
-   GET  /api/modelos               vitrine (só publicados)
+   GET  /api/modelos               vitrine (só publicados; baixados = compras pagas + grátis, para ordenar)
    POST /api/entrar   {email}      manda o código de 6 dígitos por e-mail (Brevo)
    POST /api/confirmar {email, codigo} → {token}  (vale 90 dias)
    POST /api/sair
@@ -127,7 +127,7 @@ async function poeManutencao(req, env) {
   return json(req, { manutencao: await manutencao(env) });
 }
 async function modelos(req, env) {
-  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO} from modelos where publicado = 1 order by ordem, criado desc`), manutencao(env)]);
+  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO}, (select count(*) from pedidos p where p.modelo = modelos.id and p.status = 'pago') as baixados from modelos where publicado = 1 order by ordem, criado desc`), manutencao(env)]);
   return new Response(JSON.stringify({ modelos: l.map(abreModelo), manutencao: manut }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
 }
 
