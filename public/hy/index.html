@@ -229,8 +229,24 @@ function telaCodigo(email, dica) {
     <h2>Digite o código</h2><p style="color:var(--tx2);margin:0 0 20px">Mandamos 6 números para <b style="color:var(--tx)">${esc(email)}</b>. Confira também o spam.</p>
     <form id="f-cod"><label class="campo"><span>Código</span><input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required style="font:800 32px var(--f-num);letter-spacing:8px;text-align:center" value="${esc(dica || '')}"></label>
     <button class="btn">Entrar</button><p class="msg" id="msg"></p></form>
+    <button class="btn sec" id="reenvia" disabled>Reenviar código</button>
     <button class="btn sec" id="volta">Usar outro e-mail</button></div>`;
   $('#volta').onclick = telaEntrar;
+  // o Worker só manda 1 código por minuto: conta 60 s antes de liberar
+  const rb = $('#reenvia');
+  const conta = (seg) => {
+    clearInterval(S.reenvioT);
+    const passo = () => { if (!rb.isConnected) return clearInterval(S.reenvioT);
+      if (seg <= 0) { clearInterval(S.reenvioT); rb.disabled = false; rb.textContent = 'Reenviar código'; return; }
+      rb.disabled = true; rb.textContent = `Reenviar código em ${seg--} s`; };
+    passo(); S.reenvioT = setInterval(passo, 1000);
+  };
+  conta(60);
+  rb.onclick = async () => {
+    rb.disabled = true; $('#msg').textContent = '';
+    try { const r = await api('/api/entrar', { email }); if (r.codigo) $('#f-cod').codigo.value = r.codigo; toast('Mandamos um código novo'); conta(60); }
+    catch (er) { if (er.codigo === 'espere' && er.dados?.segundos) conta(er.dados.segundos); else { $('#msg').textContent = textoErro(er); rb.disabled = false; } }
+  };
   $('#f-cod').onsubmit = async (e) => {
     e.preventDefault(); const b = e.submitter; b.disabled = true; $('#msg').textContent = '';
     try { const r = await api('/api/confirmar', { email, codigo: e.target.codigo.value }); localStorage.setItem('hy.token', r.token); S.eu = null; location.hash = '#/treino'; rota(); }
