@@ -88,6 +88,8 @@ textarea.campo{min-height:96px;resize:vertical}
 .cor .n{grid-column:2}.cor .x{grid-column:3;grid-row:1}.cor .mk,.cor .link,.cor .aviso-cor{grid-column:2/4}
 .cor + .cor{margin-top:10px;padding-top:10px;border-top:1px solid var(--h)}
 .fixo{position:sticky;bottom:0;background:var(--c);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--h);display:flex;gap:10px}
+.excluir{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 16px}.excluir>span{display:grid;gap:4px;font-size:14px}.excluir b{font-weight:500}
+.bt2.perigo{color:var(--erro);border-color:var(--erro);flex:none}
 .msg{font-size:14px;min-height:20px}.msg.erro{color:var(--erro)}.msg.ok{color:var(--ok)}
 .login{max-width:360px;margin:60px auto 0;display:grid;gap:12px;text-align:center}
 .fab{bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -412,6 +414,8 @@ function editar(m) {
     <div class="duas"><label>Tempo de impressão<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento total<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label></div>
     <label>Descrição<textarea class="campo" name="descricao" placeholder="Para que serve, como imprimir, dicas">${esc(m.descricao)}</textarea></label>
     <div><span class="lab">Cores que usamos</span><div class="card" style="padding:12px;margin-top:6px" id="cores">${m.cores.map(linhaCor).join('')}</div><button type="button" class="bt2" id="mais-cor" style="margin-top:8px">+ Cor</button></div>
+    ${m.id ? `<div class="card excluir"><span><b>Excluir modelo</b><span class="lab">${m.vendas ? `Sai da loja e do painel. Quem já comprou (${m.vendas}) continua baixando em Meus arquivos.` : 'Sai da loja e é apagado de vez, com as fotos.'}</span></span>
+      <button type="button" class="bt2 perigo" id="excluir">Excluir</button></div>` : ''}
     <p class="msg" id="msg"></p>
     <div class="fixo"><button class="bt" style="flex:1" id="salvar">Salvar</button></div>
   </form>`;
@@ -439,6 +443,13 @@ function editar(m) {
   ligaTira();
   $('#mais-cor').onclick = () => { $('#cores').insertAdjacentHTML('beforeend', linhaCor()); ligaTira(); };
   $('#volta').onclick = () => ir('modelos');
+  $('#excluir') && ($('#excluir').onclick = async (e) => {
+    const b = e.currentTarget;
+    if (!confirm(`Excluir "${m.nome}"?` + (m.vendas ? '\n\nQuem já comprou continua baixando.' : '\n\nNão dá para desfazer.'))) return;
+    b.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = 'Excluindo…';
+    try { await api('/api/painel/excluir', { id: m.id }); D = null; ir('modelos'); }
+    catch (er) { $('#msg').className = 'msg erro'; $('#msg').textContent = 'Não excluiu. Tente de novo.'; b.disabled = false; }
+  });
   $('#fe').onsubmit = async (e) => {
     e.preventDefault();
     const F = new FormData(e.target), bt = $('#salvar');

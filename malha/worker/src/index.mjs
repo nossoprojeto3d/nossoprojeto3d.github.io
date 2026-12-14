@@ -17,6 +17,7 @@
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
+   POST /api/painel/excluir {id}   sem pedidos: apaga o modelo e as fotos; com pedidos: tira da loja e do painel, e quem comprou continua baixando
    POST /api/painel/manutencao {ligar}  pausa a loja (compras e grátis) ou reabre
    POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
    GET  /api/painel/erros          falhas dos últimos 7 dias (Drive, e-mail, Mercado Pago e erros internos) para a tela Erros; o banco guarda 30 dias
@@ -321,7 +322,7 @@ async function painel(req, env) {
     downloads: { ok: dl.ok || 0, falhas: dl.falhas || 0 },
     emails: { hoje: (await emailDoDia(env)).qtd, limite: LIMITE_EMAILS_DIA },
     ogs: await ogs(env),
-    modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago') as vendas from modelos m order by ordem, criado desc`)).map(abreModelo),
+    modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago') as vendas from modelos m where excluido = 0 order by ordem, criado desc`)).map(abreModelo),
     saude: { drive: await falhas('drive'), brevo: await falhas('brevo'), mp: await falhas('mp') },
     erros24h: (await um(env, 'select count(*) as n from saude where ok = 0 and quando > ?', Math.max(agora() - DIA, await errosLidos(env)))).n,
   });
@@ -349,8 +350,22 @@ async function destaque(req, env) {
   return json(req, { ok: true, destaque: m.ordem >= 0 ? m.id : null });
 }
 
+async function excluiModelo(req, env) {
+  const m = await um(env, 'select id, fotos from modelos where id = ? and excluido = 0', String((await corpo(req)).id || ''));
+  if (!m) return erro(req, 'modelo', 404);
+  const pedidos = (await um(env, 'select count(*) as n from pedidos where modelo = ?', m.id)).n;
+  if (pedidos) { // apagar quebraria Meus arquivos, o download e o histórico de vendas
+    await roda(env, 'update modelos set excluido = 1, publicado = 0, ordem = 0, atualizado = ? where id = ?', agora(), m.id);
+    return json(req, { ok: true, apagado: false });
+  }
+  await roda(env, 'delete from modelos where id = ?', m.id);
+  const fotos = JSON.parse(m.fotos || '[]').map((u) => String(u).split('/f/')[1]).filter(Boolean);
+  await Promise.all([...fotos, 'og:' + m.id].map((k) => env.FOTOS.delete(k)));
+  return json(req, { ok: true, apagado: true });
+}
+
 async function poeNoAr(req, env) {
-  const b = await corpo(req), m = await um(env, 'select id, drive from modelos where id = ?', String(b.id || ''));
+  const b = await corpo(req), m = await um(env, 'select id, drive from modelos where id = ? and excluido = 0', String(b.id || ''));
   if (!m) return erro(req, 'modelo', 404);
   if (b.publicado && !m.drive) return erro(req, 'sem-zip');
   await roda(env, 'update modelos set publicado = ?, atualizado = ? where id = ?', b.publicado ? 1 : 0, agora(), m.id);
@@ -469,6 +484,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
         if (M === 'POST' && c === '/api/painel/og') return await salvaOg(req, env, u);
         if (M === 'POST' && c === '/api/painel/no-ar') return await poeNoAr(req, env);
+        if (M === 'POST' && c === '/api/painel/excluir') return await excluiModelo(req, env);
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
         if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);

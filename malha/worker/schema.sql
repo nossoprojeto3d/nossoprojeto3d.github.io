@@ -8,7 +8,8 @@ create table if not exists modelos (
   id text primary key, nome text not null, descricao text not null default '', preco integer not null default 0, preco_comercial integer,
   fotos text not null default '[]', cores text not null default '[]', ficha text not null default '{}',
   drive text, arquivo text, tamanho integer, conteudo text not null default '[]',
-  publicado integer not null default 0, ordem integer not null default 0, criado integer not null, atualizado integer not null);
+  publicado integer not null default 0, ordem integer not null default 0, criado integer not null, atualizado integer not null,
+  excluido integer not null default 0);
 -- status: pendente | pago | expirado | cancelado | devolvido
 create table if not exists pedidos (
   id text primary key, cliente integer not null, modelo text not null, licenca text not null, valor integer not null,
