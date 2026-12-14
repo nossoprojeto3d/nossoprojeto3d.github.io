@@ -46,7 +46,7 @@ a{color:var(--a2)}
 .anel{display:flex;gap:12px;align-items:center;padding:12px}.anel svg{width:54px;height:54px;flex:none}.anel b{font:500 15px var(--mono);display:block;margin:2px 0}
 .casca{min-height:100dvh}.lateral{display:none}
 .abas{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--s1);border-top:1px solid var(--h);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.abas button{flex:1;display:grid;justify-items:center;gap:3px;padding:9px 0 8px;font-size:11px;color:var(--sub);min-height:54px}.abas svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.n-erros[hidden]{display:none!important}.n-erros{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#e5534b;color:#fff;font:600 11px var(--fonte)}.abas .n-erros{position:absolute;margin:0 0 0 22px;top:6px}.abas button{position:relative;flex:1;display:grid;justify-items:center;gap:3px;padding:9px 0 8px;font-size:11px;color:var(--sub);min-height:54px}.abas svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .abas [aria-current=page]{color:var(--ink)}.abas[hidden]{display:none}
 .volta-loja{min-height:38px;padding:6px 12px;text-decoration:none;color:var(--ink)}.topo .quem{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .luz{width:7px;height:7px;border-radius:50%;flex:none}
@@ -57,6 +57,7 @@ h2{font:600 18px var(--titulo);letter-spacing:-.02em;display:flex;justify-conten
 .linha .t{flex:1;min-width:0;text-align:left}.linha b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .linha .abre{display:flex;gap:12px;align-items:center;flex:1;min-width:0;min-height:44px}
 .nw{white-space:nowrap}
+.erro-l{padding:12px 14px;border-top:1px solid var(--h);display:grid;gap:6px}.erro-l:first-child{border-top:0}.erro-l code{font:12px/1.5 var(--mono);color:var(--sub);overflow-wrap:anywhere;white-space:pre-wrap}
 .valor{font-family:var(--mono);white-space:nowrap}
 .loja-est{padding:14px 16px;margin-top:16px}.loja-est .msg:empty{display:none}.loja-est .row{display:flex;align-items:center;gap:12px}.loja-est b{font-weight:500}
 .loja-est .ponto{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}.loja-est.parada{border-color:color-mix(in srgb,var(--alerta) 50%,transparent);background:color-mix(in srgb,var(--alerta) 10%,var(--s1))}.loja-est.parada .ponto{background:var(--alerta)}
@@ -108,11 +109,11 @@ textarea.campo{min-height:96px;resize:vertical}
 <header class="wrap topo so-cel"><a class="bt2 volta-loja" href="../">‹ Loja</a><span class="marca"><img src="../simbolo.svg" alt="">Malha</span><span class="lab quem"></span></header>
 <div class="casca">
   <nav class="lateral" aria-label="Painel"><span class="marca" style="margin:4px 0 18px"><img src="../simbolo.svg" alt="">Malha <small>painel</small></span>
-    <button data-ir="vendas">Vendas</button><button data-ir="modelos">Modelos</button><button data-ir="conferir">Conferir arquivo</button>
+    <button data-ir="vendas">Vendas</button><button data-ir="modelos">Modelos</button><button data-ir="conferir">Conferir arquivo</button><button data-ir="erros">Erros<b class="n-erros" hidden></b></button>
     <a href="../" style="margin-top:auto">‹ Voltar para a loja</a><div class="card conta"><span class="av" id="av"></span><span class="t"><span class="u" id="conta-u"></span><span class="lab d" id="conta-d"></span></span><button class="bt2" id="sair">Sair</button></div></nav>
   <main class="wrap" id="tela"><p class="sub" style="padding:40px 0">Abrindo…</p></main>
 </div>
-<nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="conferir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>Conferir</button></nav>
+<nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="conferir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>Conferir</button><button data-ir="erros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z M12 10v4M12 17v.5"/></svg>Erros<b class="n-erros" hidden></b></button></nav>
 <script>
 const API = location.hostname === 'localhost' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
 const SB_URL = 'https://sruvkpqzpjqeqkesqffq.supabase.co', SB_KEY = 'sb_publishable_oETMODMZSazY4tWIYmOWLw_aqT6zY9l';
@@ -213,10 +214,46 @@ function linhaModelo(m) {
     <button class="sw" role="switch" aria-checked="${!!m.publicado}" aria-label="${esc(m.nome)} no ar" data-ar="${esc(m.id)}"></button></div>`;
 }
 function marcaAba() { document.querySelectorAll('[data-ir]').forEach((b) => b.setAttribute('aria-current', b.dataset.ir === aba ? 'page' : 'false')); }
-function ir(a) { aba = a; marcaAba(); window.scrollTo(0, 0); return a === 'modelos' ? telaModelos() : a === 'conferir' ? conferir() : telaVendas(); }
+function ir(a) { aba = a; marcaAba(); window.scrollTo(0, 0); return a === 'modelos' ? telaModelos() : a === 'conferir' ? conferir() : a === 'erros' ? telaErros() : telaVendas(); }
 async function carrega() {
   const ate = periodo.p ? hojeBR() : periodo.ate, de = periodo.p ? menosDias(ate, periodo.p - 1) : periodo.de;
   D = await api(`/api/painel?de=${de}&ate=${ate}`);
+  document.querySelectorAll('.n-erros').forEach((b) => { b.textContent = D.erros24h; b.hidden = !D.erros24h; });
+  previas().catch(() => {});
+}
+
+/* tela Erros: as falhas dos últimos 30 dias, em português, com o texto técnico para copiar e mandar ao Claude */
+const ONDE = { drive: 'Download (Google Drive)', brevo: 'E-mail (Brevo)', mp: 'Pix (Mercado Pago)', interno: 'Erro no servidor da loja' };
+async function telaErros() {
+  tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>';
+  if (!D) carrega().catch(() => {}); // o selo de erros vem junto com o painel
+  let l; try { l = (await api('/api/painel/erros')).erros; } catch (e) { tela.innerHTML = '<p class="msg erro" style="padding:40px 0">Não consegui abrir os erros. Tente de novo.</p>'; return; }
+  if (aba !== 'erros') return;
+  const quando = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const relatorio = 'Erros da loja Malha (últimos 30 dias, mais novo primeiro):\n' + l.map((e) => `${new Date(e.quando).toISOString()} | ${e.tipo} | ${e.ms} ms | ${e.detalhe}`).join('\n');
+  tela.innerHTML = `<h2 style="margin-top:16px"><span>Erros <span class="lab">últimos 30 dias</span></span>${l.length ? '<button class="bt" id="copiar-erros">Copiar para o Claude</button>' : ''}</h2>
+    <p class="lab" style="margin:4px 0 12px">Quando aparecer algo aqui, toque em Copiar e cole na conversa com o Claude: vai tudo junto, com os detalhes técnicos.</p>
+    ${l.length ? `<div class="card lista">${l.map((e) => `<div class="erro-l"><div><b>${ONDE[e.tipo] || esc(e.tipo)}</b> <span class="lab">${quando(e.quando)}</span></div><code>${esc(e.detalhe || '(sem detalhe)')}</code></div>`).join('')}</div>`
+      : '<div class="card" style="padding:20px"><b>Nenhum erro nos últimos 30 dias.</b></div>'}
+    <div style="height:90px"></div>`;
+  const bt = $('#copiar-erros');
+  if (bt) bt.onclick = async () => { try { await navigator.clipboard.writeText(relatorio); bt.textContent = 'Copiado'; } catch (e) { prompt('Copie o texto:', relatorio); } };
+}
+
+/* prévia do link de cada modelo (1200×630): a 1ª foto inteira no meio, com as laterais da mesma foto desfocadas; refeita quando a 1ª foto muda */
+async function previas() {
+  for (const m of D.modelos) {
+    const f = m.fotos[0];
+    if (!f || (D.ogs || {})[m.id] === f) continue;
+    const img = new Image(); img.crossOrigin = 'anonymous'; img.src = f; await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 630 }), x = c.getContext('2d');
+    const cobre = Math.max(1200 / img.width, 630 / img.height);
+    x.filter = 'blur(28px)'; x.drawImage(img, (1200 - img.width * cobre) / 2 - 40, (630 - img.height * cobre) / 2 - 40, img.width * cobre + 80, img.height * cobre + 80); x.filter = 'none';
+    const k = 630 / img.height; x.drawImage(img, (1200 - img.width * k) / 2, 0, img.width * k, 630);
+    const jpg = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    await api('/api/painel/og?id=' + encodeURIComponent(m.id) + '&foto=' + encodeURIComponent(f), jpg, 'image/jpeg');
+    (D.ogs = D.ogs || {})[m.id] = f;
+  }
 }
 async function inicio() {
   if (!(await token())) return telaLogin();
@@ -231,8 +268,8 @@ async function inicio() {
 function avisos() {
   const s = D.saude, l = [], e = D.emails;
   if (e.hoje >= e.limite * 0.8) l.push(`E-mails de hoje: ${e.hoje} de ${e.limite}. Perto do limite; os códigos de entrada podem parar até amanhã.`);
-  if (s.drive.falhas24h) l.push(`${s.drive.falhas24h} download(s) falharam nas últimas 24 h. Último erro: ${esc(s.drive.ultimaFalha && s.drive.ultimaFalha.detalhe)}`);
-  if (s.mp.falhas24h) l.push(`O Mercado Pago deu erro ${s.mp.falhas24h} vez(es) nas últimas 24 h. Último: ${esc(s.mp.ultimaFalha && s.mp.ultimaFalha.detalhe.slice(0, 90))}`);
+  if (s.drive.falhas24h) l.push(`${s.drive.falhas24h} download(s) falharam nas últimas 24 h. Detalhes em Erros.`);
+  if (s.mp.falhas24h) l.push(`O Mercado Pago deu erro ${s.mp.falhas24h} vez(es) nas últimas 24 h. Detalhes em Erros.`);
   if (s.brevo.falhas24h) l.push(`${s.brevo.falhas24h} e-mail(s) não saíram nas últimas 24 h.`);
   return l.map((a) => `<div class="card aviso"><span class="luz alerta"></span><span>${a}</span></div>`).join('');
 }

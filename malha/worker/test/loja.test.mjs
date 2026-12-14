@@ -50,3 +50,12 @@ test('licença: código de verificação e leitura da marca', async () => {
   assert.equal(lerMarca('nada aqui'), null);
   assert.deepEqual(['a.ZIP', 'b.3mf', 'c.obj'].map(tipoArquivo), ['zip', '3mf', null]);
 });
+test('página de compartilhar um modelo', async () => {
+  const { paginaCompartilhar } = await import('../src/loja.mjs');
+  const h = paginaCompartilhar({ nome: 'Troféu <Violão>', imagem: 'https://x/og/t?v=1', url: 'https://x/m/t', destino: 'https://loja/stl/#/m/t' });
+  assert.match(h, /og:title" content="Troféu &lt;Violão&gt; · Malha"/);
+  assert.match(h, /og:image" content="https:\/\/x\/og\/t\?v=1"/);
+  assert.match(h, /location\.replace\("https:\/\/loja\/stl\/#\/m\/t"\)/);
+  assert.doesNotMatch(h, /<Violão>/);
+  assert.doesNotMatch(paginaCompartilhar({ nome: 'a', imagem: '', url: 'u', destino: 'd' }), /og:image/);
+});

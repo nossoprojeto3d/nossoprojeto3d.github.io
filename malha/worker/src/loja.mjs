@@ -98,3 +98,16 @@ export function precoComercial(pessoal) {
   const alvo = pessoal * 3, v = Math.ceil(alvo / 100) * 100 - 10;
   return v >= alvo ? v : v + 100;
 }
+
+/* página que o WhatsApp e as redes leem ao receber o link de um modelo (/m/ID): prévia com a foto e o nome dele;
+   quem abre no navegador vai direto para a página do modelo na loja */
+const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export function paginaCompartilhar({ nome, imagem, url, destino }) {
+  const t = escHtml(nome + ' · Malha'), d = 'Arquivo 3D pronto para imprimir. Cada arquivo já foi impresso por nós antes de chegar até você.', ir = escHtml(destino);
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${t}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${d}">
+<meta property="og:type" content="product"><meta property="og:site_name" content="Malha · Nosso Projeto 3D"><meta property="og:title" content="${t}">
+<meta property="og:description" content="${d}"><meta property="og:url" content="${escHtml(url)}">${imagem ? `<meta property="og:image" content="${escHtml(imagem)}"><meta name="twitter:image" content="${escHtml(imagem)}">` : ''}
+<meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${ir}"><meta http-equiv="refresh" content="0;url=${ir}">
+</head><body><script>location.replace(${JSON.stringify(destino).replace(/</g, '\\u003c')})</script><p><a href="${ir}">Abrir ${escHtml(nome)} na Malha</a></p></body></html>`;
+}

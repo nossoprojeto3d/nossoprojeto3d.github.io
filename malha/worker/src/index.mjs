@@ -10,6 +10,8 @@
    POST /api/baixar   {pedido}     link de download de uso único, 10 min; pagos: até 5 downloads
    GET  /d/ID                      o ZIP do Drive com LICENCA.txt do comprador dentro
    GET  /f/ID                      foto de modelo
+   GET  /m/ID                      link para compartilhar um modelo: prévia com a foto dele e manda para a loja
+   GET  /og/ID                     imagem da prévia do modelo (JPEG 1200×630 que o painel gera)
    POST /api/mp                    aviso do Mercado Pago (só dispara uma conferência na API, não confia no corpo)
    Painel (token do Supabase de quem é de achadinhos_membros):
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
@@ -17,13 +19,15 @@
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
    POST /api/painel/manutencao {ligar}  pausa a loja (compras e grátis) ou reabre
    POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
+   GET  /api/painel/erros          falhas dos últimos 30 dias (Drive, e-mail, Mercado Pago e erros internos) para a tela Erros
    POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
+   POST /api/painel/og?id=&foto=   corpo = JPEG da prévia do link do modelo (feito no painel a partir da 1ª foto)
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
    GET  /api/avisos                avisos de venda ainda não mandados (e marca como mandados) */
 import { infoArquivo, pedaco } from './drive.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const MAX_DOWNLOADS = 5, DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
@@ -321,8 +325,10 @@ async function painel(req, env) {
       where p.status = 'pago' and p.pago >= ? and p.pago < ? order by p.pago desc limit 10`, ini, fim),
     downloads: { ok: dl.ok || 0, falhas: dl.falhas || 0 },
     emails: { hoje: (await emailDoDia(env)).qtd, limite: LIMITE_EMAILS_DIA },
+    ogs: await ogs(env),
     modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago') as vendas from modelos m order by ordem, criado desc`)).map(abreModelo),
     saude: { drive: await falhas('drive'), brevo: await falhas('brevo'), mp: await falhas('mp') },
+    erros24h: (await um(env, 'select count(*) as n from saude where ok = 0 and quando > ?', agora() - DIA)).n,
   });
 }
 
@@ -400,6 +406,32 @@ async function foto(env, id) {
   return new Response(value, { headers: { 'content-type': metadata.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
 }
 
+/* prévia do link por modelo: o WhatsApp não lê o que vem depois do # da loja, então o link compartilhado é /m/ID aqui */
+async function compartilhar(req, env, id) {
+  const m = await um(env, 'select id, nome, fotos from modelos where id = ? and publicado = 1', id);
+  const loja = env.LOJA || 'https://nossoprojeto3d.com.br/stl/';
+  if (!m) return Response.redirect(loja, 302);
+  const og = await env.FOTOS.getWithMetadata('og:' + m.id, { type: 'stream', cacheTtl: 3600 });
+  const imagem = og.value ? new URL('/og/' + m.id, req.url).href + '?v=' + encodeURIComponent((og.metadata || {}).v || '') : JSON.parse(m.fotos)[0];
+  return new Response(paginaCompartilhar({ nome: m.nome, imagem, url: req.url, destino: loja + '#/m/' + m.id }),
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+}
+async function salvaOg(req, env, u) {
+  const id = u.searchParams.get('id'), fotoUsada = u.searchParams.get('foto') || '';
+  if (!id || !(await um(env, 'select id from modelos where id = ?', id))) return erro(req, 'modelo');
+  if ((req.headers.get('content-type') || '') !== 'image/jpeg') return erro(req, 'tipo');
+  const b = await req.arrayBuffer();
+  if (b.byteLength > 600e3) return erro(req, 'grande');
+  await env.FOTOS.put('og:' + id, b, { metadata: { tipo: 'image/jpeg', foto: fotoUsada.slice(0, 300), v: String(agora()) } });
+  return json(req, { ok: true });
+}
+/* de qual foto saiu a prévia de cada modelo (o painel refaz quando a 1ª foto muda) */
+async function ogs(env) {
+  const r = {}; let cursor;
+  do { const l = await env.FOTOS.list({ prefix: 'og:', cursor }); for (const k of l.keys) r[k.name.slice(3)] = (k.metadata || {}).foto || ''; cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  return r;
+}
+
 async function avisos(req, env) {
   const l = await todos(env, 'select id, texto from avisos where enviado is null order by id limit 10');
   if (l.length) await roda(env, `update avisos set enviado = ? where id in (${l.map(() => '?').join(',')})`, agora(), ...l.map((a) => a.id));
@@ -421,6 +453,8 @@ export default {
     try {
       if (M === 'GET' && c.startsWith('/d/')) return await entregaZip(req, env, ctx, c.slice(3));
       if (M === 'GET' && c.startsWith('/f/')) return await foto(env, c.slice(3));
+      if (M === 'GET' && c.startsWith('/og/')) return await foto(env, 'og:' + c.slice(4));
+      if (M === 'GET' && c.startsWith('/m/')) return await compartilhar(req, env, decodeURIComponent(c.slice(3)));
       if (M === 'GET' && c === '/api/modelos') return await modelos(req, env);
       if (M === 'POST' && c === '/api/entrar') return await entrar(req, env);
       if (M === 'POST' && c === '/api/confirmar') return await confirmar(req, env);
@@ -435,10 +469,12 @@ export default {
         if (M === 'GET' && c === '/api/painel') return await painel(req, env);
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
+        if (M === 'POST' && c === '/api/painel/og') return await salvaOg(req, env, u);
         if (M === 'POST' && c === '/api/painel/no-ar') return await poeNoAr(req, env);
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
         if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
+        if (M === 'GET' && c === '/api/painel/erros') return json(req, { erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 30 * DIA) });
         return erro(req, 'rota', 404);
       }
       if (M === 'GET' && c === '/api/avisos') return (await robo(req, env)) ? await avisos(req, env) : erro(req, 'login', 401);
@@ -452,6 +488,7 @@ export default {
       return erro(req, 'rota', 404);
     } catch (e) {
       console.error(e);
+      ctx.waitUntil(saude(env, 'interno', false, 0, M + ' ' + c + ': ' + (e && e.message))); // aparece na tela Erros do painel
       return erro(req, 'interno', 500);
     }
   },

@@ -351,7 +351,7 @@ async function telaModelo(id) {
     </div>
   </div>`;
   $('#compartilha').onclick = async () => {
-    const url = location.origin + location.pathname + '#/m/' + encodeURIComponent(m.id), dados = { title: m.nome + ' · Malha', text: m.nome + ', arquivo 3D pronto para imprimir', url };
+    const url = API + '/m/' + encodeURIComponent(m.id), dados = { title: m.nome + ' · Malha', text: m.nome + ', arquivo 3D pronto para imprimir', url };
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(dados); } catch (e) {} return; } // cancelar o menu não é erro
     try { await navigator.clipboard.writeText(url); aviso('Link copiado'); } catch (e) { prompt('Copie o link:', url); }
   };
