@@ -269,11 +269,8 @@ async function inicio() {
   ir(aba);
 }
 function avisos() {
-  const s = D.saude, l = [], e = D.emails;
+  const l = [], e = D.emails; // falhas ficam só na aba Erros
   if (e.hoje >= e.limite * 0.8) l.push(`E-mails de hoje: ${e.hoje} de ${e.limite}. Perto do limite; os códigos de entrada podem parar até amanhã.`);
-  if (s.drive.falhas24h) l.push(`${s.drive.falhas24h} download(s) falharam nas últimas 24 h. Detalhes em Erros.`);
-  if (s.mp.falhas24h) l.push(`O Mercado Pago deu erro ${s.mp.falhas24h} vez(es) nas últimas 24 h. Detalhes em Erros.`);
-  if (s.brevo.falhas24h) l.push(`${s.brevo.falhas24h} e-mail(s) não saíram nas últimas 24 h.`);
   return l.map((a) => `<div class="card aviso"><span class="luz alerta"></span><span>${a}</span></div>`).join('');
 }
 /* cartão Loja aberta / em manutenção, no topo de Vendas */

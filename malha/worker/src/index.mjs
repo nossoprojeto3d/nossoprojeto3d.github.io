@@ -7,7 +7,7 @@
    GET  /api/eu                    e-mail, nome e "Meus arquivos" (pedidos pagos e Pix pendentes)
    POST /api/comprar  {modelo, licenca, nome?}  cria o Pix (ou libera, se grátis) → pedido com QR
    GET  /api/pedido/ID             situação do Pix (confere no Mercado Pago se ainda pendente)
-   POST /api/baixar   {pedido}     link de download de uso único, 10 min; pagos: até 5 downloads
+   POST /api/baixar   {pedido}     link de download de uso único, 10 min; quantas vezes quiser
    GET  /d/ID                      o ZIP do Drive com LICENCA.txt do comprador dentro
    GET  /f/ID                      foto de modelo
    GET  /m/ID                      link para compartilhar um modelo: prévia com a foto dele e manda para a loja
@@ -31,7 +31,7 @@ import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
 import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
-const MAX_DOWNLOADS = 5, DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
+const DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
 const MP = 'https://api.mercadopago.com';
 
 const cors = (req) => {
@@ -198,7 +198,7 @@ async function atualiza(env, p) {
     await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
       `💸 *Venda na Malha*\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? c.nome + ' · ' : ''}${c.email}`);
     await mandaEmail(env, c.email, `Pagamento recebido: ${m.nome}`,
-      casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="color:#666">Pedido ${p.id}. Você pode baixar até ${MAX_DOWNLOADS} vezes.</p>`),
+      casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="color:#666">Pedido ${p.id}. Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</p>`),
       `Recebemos o seu Pix de ${reais(p.valor)}. ${m.nome} já está em Meus arquivos: ${env.LOJA}#meus\nPedido ${p.id}.`).catch(() => {});
   }
   return { ...p, status: st };
@@ -212,22 +212,16 @@ async function verPedido(req, env, cl, id) {
 }
 
 async function eu(req, env, cl) {
-  const l = await todos(env, `select p.*, m.nome as m_nome, m.fotos as m_fotos, m.conteudo as m_conteudo, m.cores as m_cores,
-      (select count(*) from downloads d where d.pedido = p.id and d.usado is not null) as baixados
+  const l = await todos(env, `select p.*, m.nome as m_nome, m.fotos as m_fotos, m.conteudo as m_conteudo, m.cores as m_cores
     from pedidos p join modelos m on m.id = p.modelo where p.cliente = ? and (p.status = 'pago' or (p.status = 'pendente' and p.expira > ?)) order by p.criado desc`, cl.id, agora());
   return json(req, { email: cl.email, nome: cl.nome, arquivos: l.map((p) => ({ id: p.id, status: p.status, licenca: p.licenca, valor: p.valor, criado: p.criado, pago: p.pago,
-    modelo: { id: p.modelo, nome: p.m_nome, fotos: JSON.parse(p.m_fotos), conteudo: JSON.parse(p.m_conteudo), cores: JSON.parse(p.m_cores) },
-    restam: p.valor ? Math.max(0, MAX_DOWNLOADS - p.baixados) : null })) });
+    modelo: { id: p.modelo, nome: p.m_nome, fotos: JSON.parse(p.m_fotos), conteudo: JSON.parse(p.m_conteudo), cores: JSON.parse(p.m_cores) } })) });
 }
 
 /* ---------- download ---------- */
 async function baixar(req, env, cl) {
   const p = await um(env, `select * from pedidos where id = ? and cliente = ? and status = 'pago'`, String((await corpo(req)).pedido || ''), cl.id);
   if (!p) return erro(req, 'pedido', 404);
-  if (p.valor) {
-    const n = await um(env, 'select count(*) as n from downloads where pedido = ? and usado is not null', p.id);
-    if (n.n >= MAX_DOWNLOADS) return erro(req, 'limite', 403);
-  }
   await roda(env, 'delete from downloads where pedido = ? and usado is null', p.id); // só o link mais novo vale
   const id = aleatorio(32, 'abcdefghijklmnopqrstuvwxyz0123456789');
   await roda(env, 'insert into downloads (id, pedido, criado) values (?,?,?)', id, p.id, agora());
