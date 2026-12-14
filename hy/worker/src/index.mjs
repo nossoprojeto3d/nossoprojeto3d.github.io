@@ -3,7 +3,7 @@
    POST /api/entrar {email}            código de 6 dígitos por e-mail (Brevo)
    POST /api/confirmar {email, codigo} → {token} (90 dias)
    GET  /api/eu                        usuário, box e se é admin
-   POST /api/perfil {nome, sexo, categoria, codigo?}   código = convite do box
+   POST /api/perfil {nome, sexo, categoria, codigo?, insta?, insta_publico?}   código = convite do box
    Treino (só quem tem box):
    GET  /api/treino?data=AAAA-MM-DD    treino do box + resultados do dia
    POST /api/treino {data, titulo, texto, tipo, complementar}   coach ou dono
@@ -114,20 +114,22 @@ async function confirmar(req, env) {
 async function eu(req, env, u) {
   const box = u.box ? await um(env, 'select id, nome, cidade, estado, regiao, codigo from boxes where id = ?', u.box) : null;
   if (box && u.papel !== 'dono') delete box.codigo;
-  return json(req, { id: u.id, email: u.email, nome: u.nome, sexo: u.sexo, categoria: u.categoria, papel: u.papel, box, admin: admins(env).includes(u.email) });
+  return json(req, { id: u.id, email: u.email, nome: u.nome, sexo: u.sexo, categoria: u.categoria, insta: u.insta || '', insta_publico: !!u.insta_publico, papel: u.papel, box, admin: admins(env).includes(u.email) });
 }
 
 async function perfil(req, env, u) {
   const b = await corpo(req);
   const nome = txt(b.nome, 40), sexo = ['M', 'F'].includes(b.sexo) ? b.sexo : null, categoria = b.categoria === 'pro' ? 'pro' : 'open';
   if (nome.length < 2 || !sexo) return erro(req, 'perfil-incompleto');
+  const insta = txt(b.insta, 40).replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').toLowerCase();
+  if (insta && !/^[a-z0-9._]{1,30}$/.test(insta)) return erro(req, 'insta');
   let box = u.box;
   if (b.codigo) {
     const bx = await um(env, 'select id from boxes where codigo = ? and ativo = 1', txt(b.codigo, 12).toUpperCase());
     if (!bx) return erro(req, 'codigo-box');
     if (bx.id !== u.box) { box = bx.id; await roda(env, `update usuarios set papel = 'aluno' where id = ? and papel != 'dono'`, u.id); }
   }
-  await roda(env, 'update usuarios set nome = ?, sexo = ?, categoria = ?, box = ? where id = ?', nome, sexo, categoria, box, u.id);
+  await roda(env, 'update usuarios set nome = ?, sexo = ?, categoria = ?, box = ?, insta = ?, insta_publico = ? where id = ?', nome, sexo, categoria, box, insta || null, insta && b.insta_publico ? 1 : 0, u.id);
   return eu(req, env, await um(env, 'select * from usuarios where id = ?', u.id));
 }
 
@@ -215,13 +217,13 @@ async function resultadoDeHoje(env, usuario, box) {
 }
 async function stories(req, env, u) {
   if (await ehDemo(env, u)) await garanteStoriesDemo(env, u.box);
-  const l = await todos(env, `select s.id, s.usuario, s.imagem, s.treino, s.resultado, s.pos, s.credito, s.criado, us.nome,
+  const l = await todos(env, `select s.id, s.usuario, s.imagem, s.treino, s.resultado, s.pos, s.credito, s.criado, us.nome, case when us.insta_publico = 1 then us.insta end as insta,
     (select count(*) from story_reacoes r where r.story = s.id and r.emoji = 'fogo') as fogo, (select count(*) from story_reacoes r where r.story = s.id and r.emoji = 'forca') as forca,
     (select group_concat(emoji) from story_reacoes r where r.story = s.id and r.usuario = ?) as minhas
     from stories s join usuarios us on us.id = s.usuario where s.box = ? and s.criado > ? order by s.criado`, u.id, u.box, Date.now() - DIA_STORY);
   const grupos = new Map(), apaga = podeTreino(u);
   for (const s of l) {
-    if (!grupos.has(s.usuario)) grupos.set(s.usuario, { usuario: s.usuario, nome: s.nome || 'Atleta', eu: s.usuario === u.id, itens: [] });
+    if (!grupos.has(s.usuario)) grupos.set(s.usuario, { usuario: s.usuario, nome: s.nome || 'Atleta', insta: s.insta || '', eu: s.usuario === u.id, itens: [] });
     grupos.get(s.usuario).itens.push({ id: s.id, imagem: s.imagem, treino: s.treino, resultado: s.resultado, pos: s.pos, credito: s.credito, criado: s.criado,
       fogo: s.fogo, forca: s.forca, minhas: (s.minhas || '').split(',').filter(Boolean), pode_apagar: apaga || s.usuario === u.id });
   }

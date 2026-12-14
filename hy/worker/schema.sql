@@ -6,7 +6,7 @@ create table if not exists boxes (
 -- papel: aluno | coach | dono. sexo: M | F. categoria: open | pro
 create table if not exists usuarios (
   id integer primary key, email text unique not null, nome text, sexo text, categoria text not null default 'open',
-  box integer, papel text not null default 'aluno', criado integer not null);
+  box integer, papel text not null default 'aluno', criado integer not null, insta text, insta_publico integer not null default 0);
 create table if not exists codigos (email text primary key, hash text, ate integer, tentativas integer not null default 0, envios text not null default '[]');
 create table if not exists sessoes (hash text primary key, usuario integer not null, ate integer not null);
 -- treino do dia: um por box por data. tipo: tempo | carga | livre (sem resultado)
