@@ -20,6 +20,7 @@
    POST /api/painel/manutencao {ligar}  pausa a loja (compras e grátis) ou reabre
    POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
    GET  /api/painel/erros          falhas dos últimos 30 dias (Drive, e-mail, Mercado Pago e erros internos) para a tela Erros
+   POST /api/painel/erros/lidos    marca todos os erros como lidos (o selo do painel zera, para todos que usam o painel)
    POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
    POST /api/painel/og?id=&foto=   corpo = JPEG da prévia do link do modelo (feito no painel a partir da 1ª foto)
@@ -328,7 +329,7 @@ async function painel(req, env) {
     ogs: await ogs(env),
     modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago') as vendas from modelos m order by ordem, criado desc`)).map(abreModelo),
     saude: { drive: await falhas('drive'), brevo: await falhas('brevo'), mp: await falhas('mp') },
-    erros24h: (await um(env, 'select count(*) as n from saude where ok = 0 and quando > ?', agora() - DIA)).n,
+    erros24h: (await um(env, 'select count(*) as n from saude where ok = 0 and quando > ?', Math.max(agora() - DIA, await errosLidos(env)))).n,
   });
 }
 
@@ -432,6 +433,9 @@ async function ogs(env) {
   return r;
 }
 
+/* até quando os erros já foram vistos na tela Erros do painel */
+async function errosLidos(env) { const r = await um(env, `select valor from ajustes where chave = 'erros_lidos'`); return r ? Number(r.valor) : 0; }
+
 async function avisos(req, env) {
   const l = await todos(env, 'select id, texto from avisos where enviado is null order by id limit 10');
   if (l.length) await roda(env, `update avisos set enviado = ? where id in (${l.map(() => '?').join(',')})`, agora(), ...l.map((a) => a.id));
@@ -474,7 +478,8 @@ export default {
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
         if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
-        if (M === 'GET' && c === '/api/painel/erros') return json(req, { erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 30 * DIA) });
+        if (M === 'GET' && c === '/api/painel/erros') return json(req, { lidos: await errosLidos(env), erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 30 * DIA) });
+        if (M === 'POST' && c === '/api/painel/erros/lidos') { await roda(env, `insert into ajustes (chave, valor) values ('erros_lidos', ?) on conflict(chave) do update set valor = excluded.valor`, String(agora())); return json(req, { ok: true }); }
         return erro(req, 'rota', 404);
       }
       if (M === 'GET' && c === '/api/avisos') return (await robo(req, env)) ? await avisos(req, env) : erro(req, 'login', 401);

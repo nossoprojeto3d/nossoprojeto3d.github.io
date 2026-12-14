@@ -57,6 +57,7 @@ h2{font:600 18px var(--titulo);letter-spacing:-.02em;display:flex;justify-conten
 .linha .t{flex:1;min-width:0;text-align:left}.linha b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .linha .abre{display:flex;gap:12px;align-items:center;flex:1;min-width:0;min-height:44px}
 .nw{white-space:nowrap}
+.acoes-erros{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.novo-e{display:inline-block;padding:1px 7px;border-radius:9px;background:#e5534b;color:#fff;font-size:11px;font-weight:600;vertical-align:2px}
 .erro-l{padding:12px 14px;border-top:1px solid var(--h);display:grid;gap:6px}.erro-l:first-child{border-top:0}.erro-l code{font:12px/1.5 var(--mono);color:var(--sub);overflow-wrap:anywhere;white-space:pre-wrap}
 .valor{font-family:var(--mono);white-space:nowrap}
 .loja-est{padding:14px 16px;margin-top:16px}.loja-est .msg:empty{display:none}.loja-est .row{display:flex;align-items:center;gap:12px}.loja-est b{font-weight:500}
@@ -227,15 +228,17 @@ const ONDE = { drive: 'Download (Google Drive)', brevo: 'E-mail (Brevo)', mp: 'P
 async function telaErros() {
   tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>';
   if (!D) carrega().catch(() => {}); // o selo de erros vem junto com o painel
-  let l; try { l = (await api('/api/painel/erros')).erros; } catch (e) { tela.innerHTML = '<p class="msg erro" style="padding:40px 0">Não consegui abrir os erros. Tente de novo.</p>'; return; }
+  let l, lidos; try { ({ erros: l, lidos } = await api('/api/painel/erros')); } catch (e) { tela.innerHTML = '<p class="msg erro" style="padding:40px 0">Não consegui abrir os erros. Tente de novo.</p>'; return; }
   if (aba !== 'erros') return;
   const quando = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   const relatorio = 'Erros da loja Malha (últimos 30 dias, mais novo primeiro):\n' + l.map((e) => `${new Date(e.quando).toISOString()} | ${e.tipo} | ${e.ms} ms | ${e.detalhe}`).join('\n');
-  tela.innerHTML = `<h2 style="margin-top:16px"><span>Erros <span class="lab">últimos 30 dias</span></span>${l.length ? '<button class="bt" id="copiar-erros">Copiar para o Claude</button>' : ''}</h2>
+  tela.innerHTML = `<h2 style="margin-top:16px"><span>Erros <span class="lab">últimos 30 dias</span></span>${l.length ? '<span class="acoes-erros">' + (l.some((e) => e.quando > lidos) ? '<button class="bt2" id="lidos">Marcar todos como lidos</button>' : '') + '<button class="bt" id="copiar-erros">Copiar para o Claude</button></span>' : ''}</h2>
     <p class="lab" style="margin:4px 0 12px">Quando aparecer algo aqui, toque em Copiar e cole na conversa com o Claude: vai tudo junto, com os detalhes técnicos.</p>
-    ${l.length ? `<div class="card lista">${l.map((e) => `<div class="erro-l"><div><b>${ONDE[e.tipo] || esc(e.tipo)}</b> <span class="lab">${quando(e.quando)}</span></div><code>${esc(e.detalhe || '(sem detalhe)')}</code></div>`).join('')}</div>`
+    ${l.length ? `<div class="card lista">${l.map((e) => `<div class="erro-l"><div>${e.quando > lidos ? '<span class="novo-e">novo</span> ' : ''}<b>${ONDE[e.tipo] || esc(e.tipo)}</b> <span class="lab">${quando(e.quando)}</span></div><code>${esc(e.detalhe || '(sem detalhe)')}</code></div>`).join('')}</div>`
       : '<div class="card" style="padding:20px"><b>Nenhum erro nos últimos 30 dias.</b></div>'}
     <div style="height:90px"></div>`;
+  const ld = $('#lidos');
+  if (ld) ld.onclick = async () => { ld.disabled = true; try { await api('/api/painel/erros/lidos', {}); D = null; await carrega(); telaErros(); } catch (e) { ld.disabled = false; } };
   const bt = $('#copiar-erros');
   if (bt) bt.onclick = async () => { try { await navigator.clipboard.writeText(relatorio); bt.textContent = 'Copiado'; } catch (e) { prompt('Copie o texto:', relatorio); } };
 }
