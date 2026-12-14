@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Malha, arquivos 3D prontos para imprimir | Nosso Projeto 3D</title>
-<meta name="description" content="Modelos 3MF com as cores já pintadas e o perfil que a gente usa. É só abrir no fatiador e imprimir.">
+<meta name="description" content="Arquivos 3D prontos para imprimir. Cada arquivo já foi impresso por nós antes de chegar até você.">
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#010102">
 <script>document.documentElement.dataset.tema = localStorage.getItem('malha.tema') === 'escuro' ? 'escuro' : 'claro'; // claro é o padrão; antes de pintar, para não piscar</script>
 <meta property="og:title" content="Malha · arquivos 3D prontos para imprimir">
-<meta property="og:description" content="Modelos 3MF com as cores já pintadas e o perfil que a gente usa. É só abrir no fatiador e imprimir.">
+<meta property="og:description" content="Arquivos 3D prontos para imprimir. Cada arquivo já foi impresso por nós antes de chegar até você.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://nossoprojeto3d.com.br/stl/"><meta property="og:locale" content="pt_BR">
 <meta property="og:image" content="https://nossoprojeto3d.com.br/stl/og.jpg?v=2"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Malha: arquivos 3D prontos para imprimir">
@@ -110,7 +110,6 @@ img{display:block;max-width:100%}
   .encomenda li span{background:#ffffff2e;color:#fff}
   .encomenda .bt{width:auto;background:#fff;color:#3b45a8;border:0;padding:0 20px}
 }
-.exclusivo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;margin:8px 0 28px}
 /* modelo */
 .ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border-radius:10px}
 .ficha>div{padding:10px 12px;border-right:1px solid var(--h)}.ficha>div:last-child{border-right:0}
@@ -285,6 +284,11 @@ function marcaAba(aba) { document.querySelectorAll('[data-aba]').forEach((a) => 
 function pare() { clearInterval(S.timer); S.timer = null; }
 
 /* ---------- telas ---------- */
+// "Não achou? A gente modela pra você": home e Meus arquivos
+const encomenda = () => `<section class="encomenda" aria-label="Modelo sob encomenda"><h2 class="D">Não achou? A gente modela pra você</h2>
+    <ol><li><span>1</span>Manda a foto ou a ideia</li><li><span>2</span>A gente modela e testa</li><li><span>3</span>O arquivo chega no seu e-mail</li></ol>
+    <a class="bt" data-exclusivo href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">Pedir no WhatsApp</a></section>`;
+
 async function telaLoja(soGratis) {
   marcaAba(soGratis ? 'gratis' : 'loja');
   tela.innerHTML = '<div class="carregando" style="margin-top:24px"></div>';
@@ -303,9 +307,7 @@ async function telaLoja(soGratis) {
       <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a></div>` : ''}
   </section>`}
   ${lista.length ? `<div class="grade">${(novo ? lista.slice(1) : lista).map(cartao).join('')}</div>` : '<p class="vazio">Em breve, os primeiros modelos. 👀</p>'}
-  <section class="encomenda" aria-label="Modelo sob encomenda"><h2 class="D">Não achou? A gente modela pra você</h2>
-    <ol><li><span>1</span>Manda a foto ou a ideia</li><li><span>2</span>A gente modela e testa</li><li><span>3</span>O arquivo chega no seu e-mail</li></ol>
-    <a class="bt" data-exclusivo href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">Pedir no WhatsApp</a></section>`;
+  ${encomenda()}`;
 }
 
 async function telaModelo(id) {
@@ -517,7 +519,7 @@ async function telaMeus(filtro) {
       <div class="lab">${a.valor ? 'Comprado ' + quando(a.pago) + (a.licenca === 'comercial' ? ' · comercial' : '') : 'Grátis'}</div><div class="lab">Downloads: ${a.restam == null ? 'à vontade' : 'restam ' + a.restam + ' de 5'}</div></div>
       <button class="bt2" data-baixar="${esc(a.id)}" aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
       : `<p class="vazio">Nada aqui ainda. <a class="link" href="#/">Ver os modelos</a></p>`}
-    <div class="card exclusivo"><div><b style="font-weight:600">Quer um modelo que não existe?</b><p class="lab" style="margin-top:3px">A gente cria sob encomenda.</p></div><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: ')}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
+    ${encomenda()}
     <p class="sair"><button class="link" id="sair">Sair desta conta</button></p></div>`;
   tela.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => telaMeus(b.dataset.f));
   $('#sair').onclick = async () => { await api('/api/sair', {}).catch(() => {}); sair(); location.hash = '#/'; };
