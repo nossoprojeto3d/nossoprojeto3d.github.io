@@ -105,6 +105,37 @@ dialog h2{margin:0 0 16px}
 .lista-adm small{display:block;color:var(--tx2)}
 .cod{font:800 28px var(--f-num);letter-spacing:3px;color:var(--a)}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;font-size:14px;z-index:20;max-width:90vw}
+.rodas{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:2px -16px 6px;padding:4px 16px 6px;min-height:86px}
+.rodas::-webkit-scrollbar{display:none}
+.roda{flex:none;width:62px;background:none;border:0;padding:0;color:var(--tx2);font-size:12px;text-align:center;cursor:pointer}
+.roda .anel{display:block;width:62px;height:62px;border-radius:50%;padding:3px;background:var(--a)}
+.roda.visto .anel{background:var(--linha)}
+.roda .anel img,.roda .anel b{display:block;width:100%;height:100%;border-radius:50%;border:3px solid var(--bg);object-fit:cover;background:var(--sup)}
+.roda .anel b{display:grid;place-items:center;font:800 28px var(--f-num);color:var(--a)}
+.roda.add .anel{background:var(--sup2)}
+.roda span:last-child{display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story{position:fixed;inset:0;z-index:30;background:#000;display:flex;justify-content:center;touch-action:manipulation}
+.story .quadro{position:relative;width:100%;max-width:var(--max);height:100dvh;overflow:hidden}
+.story img.foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.story .sombra{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 22%,transparent 55%,rgba(0,0,0,.8));pointer-events:none}
+.story .barras{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:2}
+.story .barras i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+.story .barras i b{display:block;height:100%;width:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+.story .barras i.ok b{transform:scaleX(1)}
+.story .cab{position:absolute;top:calc(22px + env(safe-area-inset-top));left:12px;right:6px;display:flex;align-items:center;gap:8px;z-index:2;font-weight:600}
+.story .cab small{color:#ddd;font-weight:400;flex:1}
+.story .cab button{width:44px;height:44px;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}
+.story .tocar{position:absolute;inset:80px 0 120px;display:flex;z-index:1}
+.story .tocar button{flex:1;background:none;border:0;cursor:pointer}
+.story .tocar button:first-child{flex:0 0 33%}
+.story .res{position:absolute;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2}
+.story .res b{display:block;font:800 64px/1 var(--f-num);text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.story .res .selo{margin-top:6px}
+.story .pe{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;display:flex;gap:8px;align-items:center}
+.story .pe button{min-height:48px;min-width:64px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.35);color:#fff;font:700 16px var(--f-tx);cursor:pointer}
+.story .pe button[aria-pressed=true]{background:var(--a);color:var(--a-tx);border-color:var(--a)}
+.story .pe .lixo{margin-left:auto;min-width:48px;padding:0}
+.story .credito{position:absolute;left:12px;top:calc(62px + env(safe-area-inset-top));z-index:2;font-size:10px;color:rgba(255,255,255,.75);max-width:80%;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.btn:active{transform:none}}
 </style>
 </head>
@@ -129,7 +160,7 @@ const ERROS = { 'email-invalido': 'Confira o e-mail.', espere: 'Espere um pouco 
   'codigo-vencido': 'Esse código venceu. Peça outro.', 'codigo-errado': 'Código errado.', tentativas: 'Muitas tentativas. Peça outro código.', 'perfil-incompleto': 'Preencha nome e sexo.',
   'codigo-box': 'Esse código de box não existe. Peça ao seu coach.', 'treino-vazio': 'Escreva o treino.', valor: 'Confira o valor.', video: 'O link do vídeo precisa começar com https://',
   'evento-incompleto': 'Preencha nome, data futura, cidade, estado e contato.', 'evento-imagem': 'Envie a imagem do banner.', 'sem-permissao': 'Você não tem permissão para isso.',
-  tipo: 'Use uma imagem JPG, PNG ou WebP.', tamanho: 'Imagem grande demais.', interno: 'Deu um erro aqui. Tente de novo.', rede: 'Sem conexão. Confira a internet.' };
+  tipo: 'Use uma imagem JPG, PNG ou WebP.', 'story-limite': 'Você já postou 10 fotos hoje.', 'story-imagem': 'Não deu para enviar a foto.', tamanho: 'Imagem grande demais.', interno: 'Deu um erro aqui. Tente de novo.', rede: 'Sem conexão. Confira a internet.' };
 
 async function api(p, corpo, bruto) {
   const tk = localStorage.getItem('hy.token');
@@ -257,7 +288,7 @@ async function telaTreino() {
   let j; try { j = await api('/api/treino?data=' + S.data); } catch (e) { return erroTela(e); }
   S.treino = j;
   const t = j.treino, eHoje = S.data === hoje(), meu = j.resultados.find((r) => r.eu);
-  app.innerHTML = topo() + `<div class="navdata"><button id="ant" aria-label="Dia anterior">‹</button><span class="data">${eHoje ? 'Hoje · ' : ''}${esc(dataLonga(S.data))}</span><button id="prox" aria-label="Próximo dia">›</button></div>
+  app.innerHTML = topo() + `<div class="rodas" id="rodas" aria-label="Stories do box"></div><div class="navdata"><button id="ant" aria-label="Dia anterior">‹</button><span class="data">${eHoje ? 'Hoje · ' : ''}${esc(dataLonga(S.data))}</span><button id="prox" aria-label="Próximo dia">›</button></div>
     ${t ? `<h1 class="grande">${esc(t.titulo || 'Treino do dia')}</h1>${t.tipo !== 'livre' ? `<span class="selo a">${nomeTipo[t.tipo]}</span><div style="height:14px"></div>` : ''}<p class="wod">${esc(t.texto)}</p>
       ${t.tipo !== 'livre' ? `<button class="btn" id="lancar">${meu ? `Seu resultado: ${esc(meu.texto)} · trocar` : t.tipo === 'tempo' ? 'Lançar meu tempo' : 'Lançar minha carga'}</button>` : ''}
       ${j.resultados.length ? `<h2>No box hoje</h2><ol class="rk">${j.resultados.map((r) => `<li class="${r.eu ? 'eu' : ''}"><span class="p">${r.pos}</span><span class="n">${esc(r.eu ? 'Você' : r.nome)}</span><span class="v">${esc(r.texto)}</span></li>`).join('')}</ol>` : ''}`
@@ -266,8 +297,9 @@ async function telaTreino() {
   $('#ant').onclick = () => { S.data = somaDia(S.data, -1); telaTreino(); };
   $('#prox').onclick = () => { S.data = somaDia(S.data, 1); telaTreino(); };
   $('#prox').disabled = S.data >= somaDia(hoje(), 7);
-  $('#lancar') && ($('#lancar').onclick = () => folhaResultado(t.tipo, meu?.texto, async (valor) => { await api('/api/treino/resultado', { treino: t.id, valor }); telaTreino(); }));
+  $('#lancar') && ($('#lancar').onclick = () => folhaResultado(t.tipo, meu?.texto, async (valor) => { await api('/api/treino/resultado', { treino: t.id, valor }); await telaTreino(); setTimeout(convitePostar, 300); }));
   $('#editar') && ($('#editar').onclick = folhaTreino);
+  carregaStories();
 }
 function campoValor(tipo, atual) {
   if (tipo === 'tempo') { const [m, s] = (atual || '').split(':').slice(-2); return `<div class="tempo"><label class="campo" style="flex:1;margin:0"><span>Minutos</span><input id="v-m" inputmode="numeric" maxlength="3" value="${esc(m || '')}" autofocus></label><b>:</b><label class="campo" style="flex:1;margin:0"><span>Segundos</span><input id="v-s" inputmode="numeric" maxlength="2" value="${esc(s || '')}"></label></div>`; }
@@ -307,6 +339,89 @@ async function telaExtra() {
     ${c ? `<p class="wod">${esc(c)}</p>` : `<div class="vazio"><b>Nada extra hoje</b>${j.pode_editar ? 'Coloque academia, corrida ou mobilidade junto com o treino.' : 'Quando o coach mandar, aparece aqui.'}</div>`}
     ${j.pode_editar ? `<button class="btn sec" id="editar">${c ? 'Editar' : 'Escrever complementar'}</button>` : ''}`;
   $('#editar') && ($('#editar').onclick = folhaTreino);
+}
+
+/* ---------- stories ---------- */
+const vistos = () => new Set(JSON.parse(localStorage.getItem('hy.vistos') || '[]'));
+function marcaVisto(id) { const v = vistos(); v.add(id); localStorage.setItem('hy.vistos', JSON.stringify([...v].slice(-300))); }
+const ha = (t) => { const m = Math.round((Date.now() - t) / 6e4); return m < 60 ? `há ${Math.max(1, m)} min` : `há ${Math.round(m / 60)} h`; };
+async function carregaStories() {
+  const el = $('#rodas'); if (!el) return;
+  try { S.stories = (await api('/api/stories')).stories; } catch { el.remove(); return; }
+  const v = vistos();
+  el.innerHTML = `<button class="roda add" id="postar"><span class="anel"><b>+</b></span><span>Postar</span></button>` + S.stories.map((g, i) => {
+    const ult = g.itens.at(-1), todosVistos = g.itens.every((x) => v.has(x.id));
+    return `<button class="roda ${todosVistos ? 'visto' : ''}" data-g="${i}"><span class="anel"><img src="${API}/i/${esc(ult.imagem)}" alt="" width="56" height="56" loading="lazy"></span><span>${esc(g.eu ? 'Você' : g.nome.split(' ')[0])}</span></button>`;
+  }).join('');
+  if (!el.isConnected) return; // a tela foi refeita enquanto carregava
+  $('#postar', el).onclick = escolheFoto;
+  el.onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) abreStory(Number(b.dataset.g)); };
+}
+function convitePostar() {
+  abrir(`<h2>Mandou bem!</h2><p style="color:var(--tx2);margin:-6px 0 4px">Poste uma foto do treino. O box vê por 24 h, com o seu tempo junto.</p>
+    <button class="btn" id="foto-ja">Postar foto do treino</button><button class="btn sec" data-fecha>Agora não</button>`, (r) => { $('#foto-ja', r).onclick = () => { fechar(); escolheFoto(); }; });
+}
+function escolheFoto() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const a = inp.files[0]; if (!a) return;
+    toast('Enviando a foto…');
+    try {
+      const { chave } = await api('/api/imagem?ttl=story', await reduz(a, 1440), 'image/jpeg');
+      await api('/api/stories', { imagem: chave });
+      await carregaStories();
+      const i = S.stories.findIndex((g) => g.eu); if (i >= 0) abreStory(i, S.stories[i].itens.length - 1);
+    } catch (er) { toast(textoErro(er)); }
+  };
+  inp.click();
+}
+function abreStory(g, k = null) {
+  const grupo = S.stories[g]; if (!grupo) return;
+  if (k == null) { const v = vistos(); k = grupo.itens.findIndex((x) => !v.has(x.id)); if (k < 0) k = 0; }
+  const it = grupo.itens[k], dur = 5000;
+  marcaVisto(it.id);
+  let d = $('#story'); if (!d) { d = document.createElement('div'); d.id = 'story'; d.className = 'story'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Story'); document.body.append(d); }
+  clearTimeout(S.storyT); cancelAnimationFrame(S.storyR);
+  d.innerHTML = `<div class="quadro"><img class="foto" src="${API}/i/${esc(it.imagem)}" alt="Foto do treino de ${esc(grupo.nome)}"><div class="sombra"></div>
+    <div class="barras">${grupo.itens.map((_, i) => `<i class="${i < k ? 'ok' : ''}"><b></b></i>`).join('')}</div>
+    <div class="cab"><span>${esc(grupo.eu ? 'Você' : grupo.nome)}</span><small>${ha(it.criado)}</small><button id="st-x" aria-label="Fechar">✕</button></div>
+    <div class="tocar"><button aria-label="Anterior" id="st-ant"></button><button aria-label="Próximo" id="st-prox"></button></div>
+    ${it.resultado || it.treino ? `<div class="res">${it.resultado ? `<b>${esc(it.resultado)}</b>` : ''}<span class="selo a">${esc(it.treino)}${it.pos ? ` · ${it.pos}º do box` : ''}</span></div>` : ''}
+    ${it.credito ? `<div class="credito">${esc(it.credito)}</div>` : ''}
+    <div class="pe"><button data-em="fogo" aria-pressed="${it.minhas.includes('fogo')}">🔥 ${it.fogo || ''}</button><button data-em="forca" aria-pressed="${it.minhas.includes('forca')}">💪 ${it.forca || ''}</button>
+    ${it.pode_apagar ? '<button class="lixo" id="st-apaga" aria-label="Apagar foto">🗑</button>' : ''}</div></div>`;
+  document.body.style.overflow = 'hidden';
+  const fecha = () => { clearTimeout(S.storyT); cancelAnimationFrame(S.storyR); d.remove(); document.body.style.overflow = ''; carregaStories(); };
+  const vai = (dir) => {
+    const nk = k + dir;
+    if (nk >= 0 && nk < grupo.itens.length) return abreStory(g, nk);
+    if (dir > 0 && g + 1 < S.stories.length) return abreStory(g + 1);
+    if (dir < 0 && g > 0) return abreStory(g - 1, S.stories[g - 1].itens.length - 1);
+    if (dir > 0) fecha(); else abreStory(g, 0);
+  };
+  // barra anda sozinha; segurar o dedo pausa
+  const barra = d.querySelectorAll('.barras b')[k], reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let inicio = performance.now(), pausado = 0, parouEm = 0;
+  const anda = (t) => { const f = Math.min(1, (t - inicio - pausado) / dur); barra.style.transform = `scaleX(${f})`; if (f < 1) S.storyR = requestAnimationFrame(anda); else vai(1); };
+  if (!reduz) S.storyR = requestAnimationFrame(anda); else barra.style.transform = 'scaleX(1)';
+  const tocar = d.querySelector('.tocar');
+  tocar.onpointerdown = () => { if (!reduz) { parouEm = performance.now(); cancelAnimationFrame(S.storyR); } };
+  tocar.onpointerup = tocar.onpointercancel = () => { if (!reduz && parouEm) { pausado += performance.now() - parouEm; parouEm = 0; S.storyR = requestAnimationFrame(anda); } };
+  $('#st-x', d).onclick = fecha;
+  $('#st-ant', d).onclick = () => vai(-1);
+  $('#st-prox', d).onclick = () => vai(1);
+  d.onkeydown = (e) => { if (e.key === 'Escape') fecha(); if (e.key === 'ArrowRight') vai(1); if (e.key === 'ArrowLeft') vai(-1); };
+  $('#st-x', d).focus();
+  d.querySelectorAll('[data-em]').forEach((b) => b.onclick = async () => {
+    const em = b.dataset.em, liga = !it.minhas.includes(em);
+    it.minhas = liga ? [...it.minhas, em] : it.minhas.filter((x) => x !== em); it[em] += liga ? 1 : -1;
+    b.setAttribute('aria-pressed', liga); b.textContent = (em === 'fogo' ? '🔥 ' : '💪 ') + (it[em] || '');
+    try { await api('/api/stories/reagir', { story: it.id, emoji: em }); } catch (er) { toast(textoErro(er)); }
+  });
+  $('#st-apaga', d) && ($('#st-apaga', d).onclick = async () => {
+    if (!confirm('Apagar esta foto?')) return;
+    try { await api('/api/stories/apagar', { story: it.id }); grupo.itens.splice(k, 1); if (!grupo.itens.length) S.stories.splice(g, 1); toast('Foto apagada'); fecha(); } catch (er) { toast(textoErro(er)); }
+  });
 }
 
 /* ---------- ranking ---------- */
@@ -360,8 +475,8 @@ async function telaEventos() {
       <button class="btn" id="anunciar">Anunciar evento</button></div>`;
   $('#anunciar').onclick = folhaEvento;
 }
-async function reduz(arq) {
-  const img = await createImageBitmap(arq), k = Math.min(1, 1280 / img.width), c = document.createElement('canvas');
+async function reduz(arq, max = 1280) {
+  const img = await createImageBitmap(arq), k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.85));
 }

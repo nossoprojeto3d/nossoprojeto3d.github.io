@@ -43,6 +43,8 @@ export async function recriaDemo(env, admins) {
   await db.batch([
     q('delete from res_teste where usuario in (select u.id from usuarios u join boxes b on b.id = u.box where b.demo = 1) or teste in (select id from testes where demo = 1)'),
     q('delete from res_treino where treino in (select t.id from treinos t join boxes b on b.id = t.box where b.demo = 1)'),
+    q('delete from story_reacoes where story in (select s.id from stories s join boxes b on b.id = s.box where b.demo = 1)'),
+    q('delete from stories where box in (select id from boxes where demo = 1)'),
     q('delete from treinos where box in (select id from boxes where demo = 1)'),
     q('delete from eventos where demo = 1'), q('delete from testes where demo = 1'),
     q(`delete from sessoes where usuario in (select id from usuarios where email like '%@hy.demo')`),
@@ -121,4 +123,27 @@ export async function renovaEventosDemo(env, forca = false) {
     return db.prepare(`insert into eventos (autor, titulo, data, cidade, estado, valor, link, descricao, contato, imagem, semanas, status, inicio, fim, demo, criado) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)`)
       .bind(autor.id, titulo, data, cidade, uf, valor, 'https://nossoprojeto3d.com.br/hy/', desc, '(62) 90000-0000', 'demo-' + (i + 1), 2, noAr ? 'no_ar' : 'pendente', noAr ? hoje : null, noAr ? data : null, Date.now() - i * 3600e3);
   }));
+}
+
+/* Stories da demo: fotos livres da Wikimedia (no KV como story-demo-1 a 7), com crédito na tela. */
+const FOTOS_STORY = ['Ser Amantio di Nicolao (CC BY-SA 4.0', 'Nenad Stojkovic (CC BY 2.0', 'Knuckles (CC BY-SA 3.0', 'Petar Milošević (CC BY-SA 4.0',
+  'Larry D. Moore (CC BY 4.0', 'ValeryGL (CC BY-SA 4.0', 'Ka23 13 (CC BY-SA 4.0'].map((a) => `Foto: ${a}, Wikimedia Commons)`);
+export async function garanteStoriesDemo(env, box) {
+  const db = env.DB, agora = Date.now();
+  const n = await db.prepare(`select count(*) as n from stories s join usuarios u on u.id = s.usuario where s.box = ? and s.criado > ? and u.email like '%@hy.demo'`).bind(box, agora - 20 * 3600e3).first();
+  if (n.n >= 4) return;
+  const hoje = hojeBR();
+  await garanteTreinoDemo(env, box, hoje);
+  const t = await db.prepare('select id, titulo, tipo from treinos where box = ? and data = ?').bind(box, hoje).first();
+  const res = t && t.tipo !== 'livre' ? (await db.prepare(`select r.usuario, r.valor from res_treino r join usuarios u on u.id = r.usuario where r.treino = ? and u.email like '%@hy.demo' order by ${t.tipo === 'tempo' ? 'r.valor' : '-r.valor'}`).bind(t.id).all()).results : [];
+  const atletas = res.length ? res.map((r, i) => ({ id: r.usuario, resultado: t.tipo === 'tempo' ? `${Math.floor(r.valor / 60)}:${String(r.valor % 60).padStart(2, '0')}` : `${r.valor} kg`, pos: i + 1 }))
+    : (await db.prepare(`select id from usuarios where box = ? and email like '%@hy.demo'`).bind(box).all()).results.map((u) => ({ id: u.id, resultado: '', pos: null }));
+  const escolhidos = [0, 1, 3, 5, 6, 8, 10].map((i) => atletas[i]).filter(Boolean).slice(0, 6);
+  const rnd = sorteio(box * 7 + hashData(hoje));
+  await db.batch(escolhidos.map((a, i) => db.prepare('insert into stories (usuario, box, imagem, treino, resultado, pos, credito, criado) values (?,?,?,?,?,?,?,?)')
+    .bind(a.id, box, 'story-demo-' + ((i + box) % 7 + 1), t ? t.titulo : 'Treino do dia', a.resultado, a.pos, FOTOS_STORY[(i + box) % 7], agora - (i * 95 + 10) * 60e3)));
+  const novos = (await db.prepare('select id from stories where box = ? and criado > ? order by id desc limit ?').bind(box, agora - 20 * 3600e3, escolhidos.length).all()).results;
+  const reac = [];
+  for (const s of novos) for (const a of atletas) if (rnd() < 0.35) reac.push(db.prepare('insert or ignore into story_reacoes (story, usuario, emoji) values (?,?,?)').bind(s.id, a.id, rnd() < 0.6 ? 'fogo' : 'forca'));
+  if (reac.length) await db.batch(reac);
 }

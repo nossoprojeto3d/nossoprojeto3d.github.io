@@ -11,6 +11,8 @@
    Ranking (testes fixos do mês, iguais para todos):
    GET  /api/ranking?teste=&escopo=box|regiao|estado&sexo=M|F&categoria=open|pro
    POST /api/ranking/resultado {teste, valor, video?}
+   Stories (24 h, só do box; a foto vai em POST /api/imagem?ttl=story):
+   GET  /api/stories · POST /api/stories {imagem} · POST /api/stories/reagir {story, emoji: fogo|forca} · POST /api/stories/apagar {story}
    Eventos (banners pagos por semana, aprovados pelo admin):
    GET  /api/eventos                   no ar hoje
    POST /api/eventos {...}             pedido (fica pendente)
@@ -20,7 +22,7 @@
    Admin (e-mails em ADMINS): GET /api/admin · POST /api/admin/box · POST /api/admin/teste · POST /api/admin/evento {id, status}
    POST /api/admin/demo                apaga e recria o mundo de demonstração (só o admin e o "-aluno" dele veem) */
 import { emailValido, normalizaEmail, aleatorio, codigoEntrada, sha256, esperaCodigo } from '../../../malha/worker/src/loja.mjs';
-import { recriaDemo, garanteTreinoDemo, renovaEventosDemo, alunoDe } from './demo.mjs';
+import { recriaDemo, garanteTreinoDemo, renovaEventosDemo, garanteStoriesDemo, alunoDe } from './demo.mjs';
 import { lerValor, mostraValor, ordena, mesDe, hojeBR, UFS, regiaoDe, REGIOES, janelaEvento, linkSeguro } from './regras.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321'];
@@ -201,6 +203,58 @@ async function resultadoTeste(req, env, u) {
   return json(req, { ok: true });
 }
 
+/* ---------- stories (24 h, só do box) ---------- */
+const DIA_STORY = 24 * 3600e3, EMOJIS = ['fogo', 'forca'];
+// treino de hoje, resultado e posição no box de quem posta
+async function resultadoDeHoje(env, usuario, box) {
+  const t = await um(env, 'select id, titulo, tipo from treinos where box = ? and data = ?', box, hojeBR());
+  if (!t) return { treino: '', resultado: '', pos: null };
+  const r = t.tipo === 'livre' ? null : await um(env, 'select valor from res_treino where treino = ? and usuario = ?', t.id, usuario);
+  const pos = r ? (await um(env, `select count(*) as n from res_treino where treino = ? and ${t.tipo === 'tempo' ? 'valor < ?' : 'valor > ?'}`, t.id, r.valor)).n + 1 : null;
+  return { treino: t.titulo || 'Treino do dia', resultado: r ? mostraValor(t.tipo, r.valor) : '', pos };
+}
+async function stories(req, env, u) {
+  if (await ehDemo(env, u)) await garanteStoriesDemo(env, u.box);
+  const l = await todos(env, `select s.id, s.usuario, s.imagem, s.treino, s.resultado, s.pos, s.credito, s.criado, us.nome,
+    (select count(*) from story_reacoes r where r.story = s.id and r.emoji = 'fogo') as fogo, (select count(*) from story_reacoes r where r.story = s.id and r.emoji = 'forca') as forca,
+    (select group_concat(emoji) from story_reacoes r where r.story = s.id and r.usuario = ?) as minhas
+    from stories s join usuarios us on us.id = s.usuario where s.box = ? and s.criado > ? order by s.criado`, u.id, u.box, Date.now() - DIA_STORY);
+  const grupos = new Map(), apaga = podeTreino(u);
+  for (const s of l) {
+    if (!grupos.has(s.usuario)) grupos.set(s.usuario, { usuario: s.usuario, nome: s.nome || 'Atleta', eu: s.usuario === u.id, itens: [] });
+    grupos.get(s.usuario).itens.push({ id: s.id, imagem: s.imagem, treino: s.treino, resultado: s.resultado, pos: s.pos, credito: s.credito, criado: s.criado,
+      fogo: s.fogo, forca: s.forca, minhas: (s.minhas || '').split(',').filter(Boolean), pode_apagar: apaga || s.usuario === u.id });
+  }
+  // os meus primeiro, depois quem postou por último
+  const lista = [...grupos.values()].sort((a, b) => b.eu - a.eu || b.itens.at(-1).criado - a.itens.at(-1).criado);
+  return json(req, { stories: lista });
+}
+async function postaStory(req, env, u) {
+  const b = await corpo(req);
+  if (!/^[a-z0-9]{20}$/.test(b.imagem || '')) return erro(req, 'story-imagem');
+  const n = await um(env, 'select count(*) as n from stories where usuario = ? and criado > ?', u.id, Date.now() - DIA_STORY);
+  if (n.n >= 10) return erro(req, 'story-limite');
+  const r = await resultadoDeHoje(env, u.id, u.box);
+  await roda(env, 'insert into stories (usuario, box, imagem, treino, resultado, pos, criado) values (?,?,?,?,?,?,?)', u.id, u.box, b.imagem, r.treino, r.resultado, r.pos, Date.now());
+  return json(req, { ok: true });
+}
+async function reageStory(req, env, u) {
+  const b = await corpo(req);
+  if (!EMOJIS.includes(b.emoji)) return erro(req, 'emoji');
+  const s = await um(env, 'select id from stories where id = ? and box = ?', Number(b.story), u.box);
+  if (!s) return erro(req, 'story');
+  const tem = await um(env, 'select 1 from story_reacoes where story = ? and usuario = ? and emoji = ?', s.id, u.id, b.emoji);
+  await roda(env, tem ? 'delete from story_reacoes where story = ? and usuario = ? and emoji = ?' : 'insert into story_reacoes (story, usuario, emoji) values (?,?,?)', s.id, u.id, b.emoji);
+  return json(req, { ok: true });
+}
+async function apagaStory(req, env, u) {
+  const b = await corpo(req);
+  const s = await um(env, 'select id, usuario from stories where id = ? and box = ?', Number(b.story), u.box);
+  if (!s || (s.usuario !== u.id && !podeTreino(u))) return erro(req, 'sem-permissao', 403);
+  await env.DB.batch([env.DB.prepare('delete from story_reacoes where story = ?').bind(s.id), env.DB.prepare('delete from stories where id = ?').bind(s.id)]);
+  return json(req, { ok: true });
+}
+
 /* ---------- eventos ---------- */
 const EVENTO = 'id, titulo, data, cidade, estado, valor, link, descricao, imagem';
 async function eventos(req, env) {
@@ -219,13 +273,14 @@ async function pedeEvento(req, env, u) {
     u.id, e.titulo, e.data, e.cidade, e.estado, e.valor, e.link, e.descricao, e.contato, e.imagem, e.semanas, (await ehDemo(env, u)) ? 1 : 0, Date.now());
   return json(req, { ok: true, total: e.semanas * Number(env.PRECO_SEMANA || 4900) });
 }
-async function imagem(req, env) {
+async function imagem(req, env, url) {
   const tipo = req.headers.get('content-type') || '';
   if (!/^image\/(webp|jpeg|png)$/.test(tipo)) return erro(req, 'tipo');
   const buf = await req.arrayBuffer();
   if (!buf.byteLength || buf.byteLength > 1.5 * 1024 * 1024) return erro(req, 'tamanho');
   const chave = aleatorio(20, 'abcdefghijklmnopqrstuvwxyz0123456789');
-  await env.IMGS.put(chave, buf, { metadata: { tipo } });
+  // foto de story some sozinha do KV em 48 h (o story some da tela em 24 h)
+  await env.IMGS.put(chave, buf, { metadata: { tipo }, ...(url.searchParams.get('ttl') === 'story' ? { expirationTtl: 2 * 86400 } : {}) });
   return json(req, { chave });
 }
 
@@ -299,7 +354,7 @@ export default {
       if (p === '/api/sair' && m === 'POST') { await roda(env, 'delete from sessoes where usuario = ?', u.id); return json(req, { ok: true }); }
       if (p === '/api/perfil' && m === 'POST') return perfil(req, env, u);
       if (p === '/api/eventos' && m === 'POST') return pedeEvento(req, env, u);
-      if (p === '/api/imagem' && m === 'POST') return imagem(req, env);
+      if (p === '/api/imagem' && m === 'POST') return imagem(req, env, url);
       if (p.startsWith('/api/admin')) {
         if (!admins(env).includes(u.email)) return erro(req, 'sem-permissao', 403);
         if (p === '/api/admin') return admin(req, env);
@@ -315,6 +370,10 @@ export default {
       if (p === '/api/ranking' && m === 'GET') return ranking(req, env, u, url);
       if (p === '/api/ranking/resultado' && m === 'POST') return resultadoTeste(req, env, u);
       if (p === '/api/box/membros') return membros(req, env, u);
+      if (p === '/api/stories' && m === 'GET') return stories(req, env, u);
+      if (p === '/api/stories' && m === 'POST') return postaStory(req, env, u);
+      if (p === '/api/stories/reagir' && m === 'POST') return reageStory(req, env, u);
+      if (p === '/api/stories/apagar' && m === 'POST') return apagaStory(req, env, u);
       if (p === '/api/box/papel' && m === 'POST') return papel(req, env, u);
       return erro(req, 'nao-achei', 404);
     } catch (e) {

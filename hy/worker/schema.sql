@@ -27,3 +27,9 @@ create table if not exists eventos (
   imagem text, semanas integer not null default 1, status text not null default 'pendente', inicio text, fim text, demo integer not null default 0, criado integer not null);
 create table if not exists emails (dia text primary key, qtd integer not null);
 -- 14/12/2026: coluna demo (mundo de demonstração); bancos criados antes rodam migra-demo.sql
+-- stories de 24 h do box (resultado do treino do dia vai junto); a imagem some do KV em 48 h
+create table if not exists stories (
+  id integer primary key, usuario integer not null, box integer not null, imagem text not null,
+  treino text not null default '', resultado text not null default '', pos integer, credito text, criado integer not null);
+create index if not exists stories_box on stories(box, criado);
+create table if not exists story_reacoes (story integer not null, usuario integer not null, emoji text not null, primary key (story, usuario, emoji));
