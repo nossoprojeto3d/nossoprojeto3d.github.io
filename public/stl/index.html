@@ -103,6 +103,7 @@ img{display:block;max-width:100%}
 @media (min-width:901px){.compartilha{width:auto;padding:0 14px}.compartilha span{display:inline}}
 .regra{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin:14px 0 30px;font-size:13px;line-height:1.45;color:var(--m);border-color:color-mix(in srgb,var(--alerta) 45%,var(--h));background:color-mix(in srgb,var(--alerta) 8%,var(--s1))}
 .regra svg{flex:none;color:var(--alerta);margin-top:1px}.regra b{color:var(--ink);font-weight:600}.regra .link{display:inline;min-height:0;font-size:13px}
+.aceite{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;color:var(--ink);cursor:pointer}.aceite input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--a)}
 .meus{display:flex;flex-direction:column;min-height:calc(100dvh / var(--z) - 58px - var(--abas) - env(safe-area-inset-top))}.meus .sair{margin-top:auto;padding-top:24px;text-align:center;margin-bottom:30px}
 .manut{max-width:440px;margin:0 auto;padding:72px 0 40px;text-align:center}.manut .link{display:inline;min-height:0}
 .vazio{padding:40px 0;text-align:center;color:var(--sub)}
@@ -364,7 +365,8 @@ async function telaModelo(id) {
       <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco ? (COMERCIAL ? 'Uso pessoal' : 'Preço') : 'Grátis'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
         <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar grátis'}</button></div></div>
       <div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
-        <p><b>Reembolso só antes do download.</b> Em até 7 dias, se o arquivo ainda não foi baixado. Depois que o download fica registrado, só devolvemos se você mostrar que a impressão não deu certo. <a class="link" href="#/termos">Termos</a></p></div>
+        <div><p><b>Reembolso em até 7 dias, se você ainda não baixou.</b> Arquivo com defeito, a gente corrige ou devolve. <a class="link" href="#/termos">Termos</a></p>
+        ${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que o arquivo fica disponível na hora e que, depois de baixar, não cabe desistência.</span></label>' : ''}</div></div>
     </div>
   </div>`;
   $('#compartilha').onclick = async () => {
@@ -379,6 +381,8 @@ async function telaModelo(id) {
     $('#lic-preco').textContent = reais(lic === 'comercial' ? m.preco_comercial : m.preco);
   });
   $('#comprar').onclick = async (ev) => {
+    const ac = $('#aceite');
+    if (ac && !ac.checked) { aviso('Marque a confirmação antes de comprar.'); ac.closest('.regra').scrollIntoView({ block: 'center', behavior: 'smooth' }); ac.focus({ preventScroll: true }); return; }
     if (!S.token) { sessionStorage.setItem('malha.depois', JSON.stringify({ modelo: m.id, licenca: lic })); location.hash = '#/entrar'; return; }
     ev.target.disabled = true;
     await compra(m.id, lic).finally(() => { ev.target.disabled = false; });
@@ -565,7 +569,7 @@ function telaTermos() {
   <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Você pode baixar até 5 vezes por compra; os grátis, à vontade.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
-  <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Assim que o sistema registra o download, não há mais reembolso, a não ser que você mostre (com fotos ou vídeo) que a impressão não deu certo com o arquivo; aí a gente corrige ou devolve.</p>
+  <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Antes de pagar, você confirma que sabe que o arquivo fica disponível na hora e que, depois do download, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>
   <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
   <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos e identificar a licença. Não vendemos nem repassamos.</p>
   <p style="margin-top:24px"><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Tenho uma dúvida sobre a Malha: ')}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></p></article>`;
