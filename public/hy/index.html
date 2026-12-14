@@ -405,19 +405,21 @@ async function telaAdmin() {
 }
 function desenhaAdmin(j) {
   const ev = (e) => `<div><span><b>${esc(e.titulo)}</b><small>${esc(dataCurta(e.data))} · ${esc(e.cidade)}/${esc(e.estado)} · ${e.semanas} sem · ${esc(e.contato)} · ${esc(e.email)}</small>
-    <small>${e.status === 'no_ar' ? `No ar até ${esc(dataCurta(e.fim))}` : 'Esperando pagamento'} · <a href="${API}/i/${esc(e.imagem)}" target="_blank" rel="noopener">banner</a></small></span>
+    <small>${e.demo ? 'Demonstração · ' : ''}${e.status === 'no_ar' ? `No ar até ${esc(dataCurta(e.fim))}` : 'Esperando pagamento'} · <a href="${API}/i/${esc(e.imagem)}" target="_blank" rel="noopener">banner</a></small></span>
     ${e.status === 'pendente' ? `<button class="btn peq" data-ev="${e.id}" data-s="no_ar">Pago, pôr no ar</button><button class="btn peq sec" data-ev="${e.id}" data-s="recusado">Recusar</button>` : `<button class="btn peq sec" data-ev="${e.id}" data-s="tirar">Tirar</button>`}</div>`;
   app.innerHTML = `<header class="topo"><span class="marca">HY</span><span class="box">Administração</span><a class="btn peq sec" href="#/treino">Voltar</a></header>
     <h2>Eventos</h2><div class="lista-adm">${j.eventos.map(ev).join('') || '<p style="color:var(--tx2)">Nenhum pedido.</p>'}</div>
-    <h2>Testes de ${esc(j.mes)}</h2><div class="lista-adm">${j.testes.filter((t) => t.mes >= j.mes).map((t) => `<div><span><b>${esc(t.nome)}</b><small>${esc(t.mes)} · ${nomeTipo[t.tipo]}</small></span><button class="btn peq sec" data-apaga="${t.id}">Apagar</button></div>`).join('') || '<p style="color:var(--tx2)">Nenhum teste neste mês: o ranking fica vazio.</p>'}</div>
+    <h2>Testes de ${esc(j.mes)}</h2><div class="lista-adm">${j.testes.filter((t) => t.mes >= j.mes).map((t) => `<div><span><b>${esc(t.nome)}</b><small>${t.demo ? 'Demonstração' : esc(t.mes)} · ${nomeTipo[t.tipo]}</small></span><button class="btn peq sec" data-apaga="${t.id}">Apagar</button></div>`).join('') || '<p style="color:var(--tx2)">Nenhum teste neste mês: o ranking fica vazio.</p>'}</div>
     <form id="f-teste" class="cartao" style="margin-top:12px"><div class="dupla"><label class="campo"><span>Mês</span><input name="mes" type="month" value="${esc(j.mes)}" required></label>
       <label class="campo"><span>Tipo</span><select name="tipo"><option value="tempo">Tempo</option><option value="carga">Carga</option><option value="reps">Repetições</option></select></label></div>
       <label class="campo"><span>Nome</span><input name="nome" maxlength="60" required placeholder="1 km + 100 wall balls"></label>
       <label class="campo"><span>Como fazer (cargas por categoria)</span><input name="descricao" maxlength="400"></label><button class="btn peq">Criar teste</button></form>
-    <h2>Boxes</h2><div class="lista-adm">${j.boxes.map((b) => `<div><span><b>${esc(b.nome)}</b><small>${esc(b.cidade)}/${esc(b.estado)} · código ${esc(b.codigo)} · ${b.atletas} atleta(s)${b.dono_email ? ' · dono ' + esc(b.dono_email) : ''}${b.ativo ? '' : ' · desligado'}</small></span></div>`).join('')}</div>
+    <h2>Boxes</h2><div class="lista-adm">${j.boxes.map((b) => `<div><span><b>${esc(b.nome)}</b><small>${esc(b.cidade)}/${esc(b.estado)} · código ${esc(b.codigo)} · ${b.atletas} atleta(s)${b.dono_email ? ' · dono ' + esc(b.dono_email) : ''}${b.ativo ? '' : ' · desligado'}${b.demo ? ' · demonstração' : ''}</small></span></div>`).join('')}</div>
     <form id="f-box" class="cartao" style="margin-top:12px"><label class="campo"><span>Nome do box</span><input name="nome" maxlength="60" required></label>
       <div class="dupla"><label class="campo"><span>Cidade</span><input name="cidade" maxlength="50" required></label><label class="campo"><span>Estado</span><select name="estado">${UFS.map((u) => `<option ${u === 'GO' ? 'selected' : ''}>${u}</option>`).join('')}</select></label></div>
       <label class="campo"><span>E-mail do dono (opcional; ele entra como dono)</span><input name="dono_email" type="email"></label><button class="btn peq">Cadastrar box</button></form>
+    <h2>Demonstração</h2><p style="color:var(--tx2);margin:0">Boxes, atletas, resultados, treinos e eventos de exemplo. Só você (admin) e o seu e-mail com "-aluno" veem. Recriar apaga o que foi mexido na demo e começa de novo.</p>
+    <button class="btn sec" id="demo">Recriar dados de demonstração</button>
     <button class="btn sec" id="sair3" style="margin-top:32px">Sair</button>`;
   const manda = async (p, d, b) => { if (b) b.disabled = true; try { desenhaAdmin(await api(p, d)); toast('Feito'); } catch (er) { toast(textoErro(er)); if (b) b.disabled = false; } };
   app.onclick = (e) => {
@@ -427,6 +429,7 @@ function desenhaAdmin(j) {
   $('#f-teste').onsubmit = (e) => { e.preventDefault(); const f = e.target; manda('/api/admin/teste', { mes: f.mes.value, tipo: f.tipo.value, nome: f.nome.value, descricao: f.descricao.value }, e.submitter); };
   $('#f-box').onsubmit = (e) => { e.preventDefault(); const f = e.target; manda('/api/admin/box', { nome: f.nome.value, cidade: f.cidade.value, estado: f.estado.value, dono_email: f.dono_email.value.trim() }, e.submitter); };
   $('#sair3').onclick = sair;
+  $('#demo').onclick = (e) => { if (confirm('Apagar e recriar todos os dados de demonstração?')) manda('/api/admin/demo', {}, e.target); };
 }
 
 rota();

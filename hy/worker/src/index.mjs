@@ -17,8 +17,10 @@
    POST /api/imagem                    corpo = imagem até 1,5 MB → {chave}
    GET  /i/CHAVE                       imagem
    Box (dono): GET /api/box/membros · POST /api/box/papel {usuario, papel}
-   Admin (e-mails em ADMINS): GET /api/admin · POST /api/admin/box · POST /api/admin/teste · POST /api/admin/evento {id, status} */
+   Admin (e-mails em ADMINS): GET /api/admin · POST /api/admin/box · POST /api/admin/teste · POST /api/admin/evento {id, status}
+   POST /api/admin/demo                apaga e recria o mundo de demonstração (só o admin e o "-aluno" dele veem) */
 import { emailValido, normalizaEmail, aleatorio, codigoEntrada, sha256, esperaCodigo } from '../../../malha/worker/src/loja.mjs';
+import { recriaDemo, garanteTreinoDemo, renovaEventosDemo, alunoDe } from './demo.mjs';
 import { lerValor, mostraValor, ordena, mesDe, hojeBR, UFS, regiaoDe, REGIOES, janelaEvento, linkSeguro } from './regras.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321'];
@@ -70,7 +72,8 @@ async function entrar(req, env) {
     email, await sha256(email + ':' + codigo + ':' + env.SEGREDO), t + 10 * 60e3, JSON.stringify([...envios.filter((x) => t - x < 3600e3), t]));
   if (env.CODIGO_NA_TELA === '1') return json(req, { ok: true, codigo }); // só no teste local (.dev.vars)
   try {
-    await mandaEmail(env, email, `Seu código do HY: ${codigo}`,
+    const adm = admins(env), para = adm.find((a) => alunoDe(a) === email) || email; // aluno da demo recebe na caixa do admin
+    await mandaEmail(env, para, `Seu código do HY: ${codigo}` + (para !== email ? ' (aluno demo)' : ''),
       `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;padding:24px"><p>Seu código para entrar no HY é</p><p style="font-size:32px;font-weight:700;letter-spacing:6px">${codigo}</p><p>Vale por 10 minutos. Se não foi você, ignore este e-mail.</p></div>`,
       `Seu código para entrar no HY é ${codigo}. Vale por 10 minutos.`);
   } catch { return erro(req, 'email-falhou', 503); }
@@ -91,6 +94,15 @@ async function confirmar(req, env) {
   // dono cadastrado pelo admin entra já no box dele
   const dono = await um(env, 'select id from boxes where dono_email = ? and ativo = 1', email);
   if (dono) await roda(env, `update usuarios set box = ?, papel = 'dono' where email = ? and box is null`, dono.id, email);
+  // admin (e o "-aluno" dele) sem box cai no box principal da demonstração
+  const adm = admins(env);
+  if (adm.includes(email) || adm.map(alunoDe).includes(email)) {
+    const semBox = await um(env, 'select 1 from usuarios where email = ? and box is null', email);
+    const demo = await um(env, 'select id from boxes where demo = 1 order by id limit 1');
+    if (semBox && !demo) await recriaDemo(env, adm);
+    else if (semBox) await roda(env, `update usuarios set box = ?, papel = ?, nome = coalesce(nome, ?), sexo = coalesce(sexo, 'M') where email = ?`,
+      demo.id, adm.includes(email) ? 'dono' : 'aluno', adm.includes(email) ? 'Nosso Projeto 3D' : 'Aluno Demo', email);
+  }
   const u = await um(env, 'select id from usuarios where email = ?', email);
   const token = aleatorio(40, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
   await roda(env, 'insert into sessoes (hash, usuario, ate) values (?,?,?)', await sha256(token), u.id, Date.now() + 90 * DIA);
@@ -117,10 +129,13 @@ async function perfil(req, env, u) {
   return eu(req, env, await um(env, 'select * from usuarios where id = ?', u.id));
 }
 
+const ehDemo = async (env, u) => !!(u && u.box && (await um(env, 'select demo from boxes where id = ?', u.box))?.demo);
+
 /* ---------- treino do dia ---------- */
 const podeTreino = (u) => u.papel === 'coach' || u.papel === 'dono';
 async function treino(req, env, u, url) {
   const data = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('data') || '') ? url.searchParams.get('data') : hojeBR();
+  if (await ehDemo(env, u)) await garanteTreinoDemo(env, u.box, data);
   const t = await um(env, 'select * from treinos where box = ? and data = ?', u.box, data);
   const res = t ? await todos(env, `select r.valor, r.criado, u.nome, u.id = ? as eu from res_treino r join usuarios u on u.id = r.usuario
     where r.treino = ? order by case when ? = 'tempo' then r.valor else -r.valor end, r.criado limit 100`, u.id, t.id, t.tipo) : [];
@@ -152,13 +167,15 @@ async function resultadoTreino(req, env, u) {
 /* ---------- ranking ---------- */
 async function ranking(req, env, u, url) {
   const box = await um(env, 'select * from boxes where id = ?', u.box);
-  const testes = await todos(env, 'select id, nome, descricao, tipo, mes from testes where mes = ? order by id', mesDe());
+  // a demo tem testes próprios, que valem sempre como "deste mês"
+  const testes = box.demo ? (await todos(env, 'select id, nome, descricao, tipo from testes where demo = 1 order by id')).map((t) => ({ ...t, mes: mesDe() }))
+    : await todos(env, 'select id, nome, descricao, tipo, mes from testes where mes = ? and demo = 0 order by id', mesDe());
   const teste = testes.find((t) => t.id === Number(url.searchParams.get('teste'))) || testes[0];
   if (!teste) return json(req, { testes: [], teste: null, lista: [] });
   const escopo = ['box', 'regiao', 'estado'].includes(url.searchParams.get('escopo')) ? url.searchParams.get('escopo') : 'box';
   const sexo = ['M', 'F'].includes(url.searchParams.get('sexo')) ? url.searchParams.get('sexo') : (u.sexo || 'M');
   const categoria = url.searchParams.get('categoria') === 'pro' ? 'pro' : (url.searchParams.get('categoria') === 'open' ? 'open' : u.categoria);
-  const filtro = escopo === 'box' ? ['b.id = ?', box.id] : escopo === 'estado' ? ['b.estado = ?', box.estado] : ['b.regiao = ?', box.regiao];
+  const filtro = escopo === 'box' ? ['b.id = ?', box.id] : escopo === 'estado' ? [`b.estado = ? and b.demo = ${box.demo ? 1 : 0}`, box.estado] : [`b.regiao = ? and b.demo = ${box.demo ? 1 : 0}`, box.regiao];
   const linhas = await todos(env, `select r.valor, r.video, r.criado, u.id = ? as eu, u.nome, b.nome as box from res_teste r
     join usuarios u on u.id = r.usuario join boxes b on b.id = u.box where r.teste = ? and u.sexo = ? and u.categoria = ? and ${filtro[0]}`,
     u.id, teste.id, sexo, categoria, filtro[1]);
@@ -170,7 +187,7 @@ async function ranking(req, env, u, url) {
 }
 async function resultadoTeste(req, env, u) {
   const b = await corpo(req);
-  const t = await um(env, 'select * from testes where id = ? and mes = ?', Number(b.teste), mesDe());
+  const t = await um(env, 'select * from testes where id = ? and ((demo = 0 and mes = ?) or (demo = 1 and ?))', Number(b.teste), mesDe(), (await ehDemo(env, u)) ? 1 : 0);
   if (!t) return erro(req, 'teste');
   const v = lerValor(t.tipo, b.valor);
   if (v == null) return erro(req, 'valor');
@@ -187,8 +204,9 @@ async function resultadoTeste(req, env, u) {
 /* ---------- eventos ---------- */
 const EVENTO = 'id, titulo, data, cidade, estado, valor, link, descricao, imagem';
 async function eventos(req, env) {
-  const hoje = hojeBR();
-  const l = await todos(env, `select ${EVENTO} from eventos where status = 'no_ar' and inicio <= ? and fim >= ? order by data`, hoje, hoje);
+  const hoje = hojeBR(), demo = await ehDemo(env, await usuario(req, env));
+  if (demo) await renovaEventosDemo(env);
+  const l = await todos(env, `select ${EVENTO} from eventos where status = 'no_ar' and inicio <= ? and fim >= ? and demo = ? order by data`, hoje, hoje, demo ? 1 : 0);
   return json(req, { eventos: l, preco_semana: Number(env.PRECO_SEMANA || 4900) });
 }
 async function pedeEvento(req, env, u) {
@@ -197,8 +215,8 @@ async function pedeEvento(req, env, u) {
     link: linkSeguro(b.link), descricao: txt(b.descricao, 600), contato: txt(b.contato, 60), imagem: /^[a-z0-9]{20}$/.test(b.imagem || '') ? b.imagem : null, semanas: Math.min(8, Math.max(1, Number(b.semanas) || 1)) };
   if (e.titulo.length < 4 || !/^\d{4}-\d{2}-\d{2}$/.test(e.data) || e.data < hojeBR() || !e.cidade || !UFS.includes(e.estado) || e.contato.length < 8) return erro(req, 'evento-incompleto');
   if (!e.imagem) return erro(req, 'evento-imagem');
-  await roda(env, 'insert into eventos (autor, titulo, data, cidade, estado, valor, link, descricao, contato, imagem, semanas, criado) values (?,?,?,?,?,?,?,?,?,?,?,?)',
-    u.id, e.titulo, e.data, e.cidade, e.estado, e.valor, e.link, e.descricao, e.contato, e.imagem, e.semanas, Date.now());
+  await roda(env, 'insert into eventos (autor, titulo, data, cidade, estado, valor, link, descricao, contato, imagem, semanas, demo, criado) values (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    u.id, e.titulo, e.data, e.cidade, e.estado, e.valor, e.link, e.descricao, e.contato, e.imagem, e.semanas, (await ehDemo(env, u)) ? 1 : 0, Date.now());
   return json(req, { ok: true, total: e.semanas * Number(env.PRECO_SEMANA || 4900) });
 }
 async function imagem(req, env) {
@@ -227,7 +245,7 @@ async function papel(req, env, u) {
 /* ---------- admin ---------- */
 async function admin(req, env) {
   const [boxes, testes, pend] = await Promise.all([
-    todos(env, 'select b.*, (select count(*) from usuarios u where u.box = b.id) as atletas from boxes b order by estado, nome'),
+    todos(env, 'select b.*, (select count(*) from usuarios u where u.box = b.id) as atletas from boxes b order by demo, estado, nome'),
     todos(env, 'select * from testes order by mes desc, id'),
     todos(env, `select e.*, u.email from eventos e join usuarios u on u.id = e.autor where status = 'pendente' or (status = 'no_ar' and fim >= ?) order by criado desc`, hojeBR())]);
   return json(req, { boxes, testes, eventos: pend, regioes: Object.keys(REGIOES), mes: mesDe() });
@@ -288,6 +306,7 @@ export default {
         if (m === 'POST' && p === '/api/admin/box') return adminBox(req, env);
         if (m === 'POST' && p === '/api/admin/teste') return adminTeste(req, env);
         if (m === 'POST' && p === '/api/admin/evento') return adminEvento(req, env);
+        if (m === 'POST' && p === '/api/admin/demo') { await recriaDemo(env, admins(env)); return admin(req, env); }
       }
       if (!u.box) return erro(req, 'sem-box', 403);
       if (p === '/api/treino' && m === 'GET') return treino(req, env, u, url);
