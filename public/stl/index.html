@@ -294,7 +294,7 @@ async function telaLoja(soGratis) {
   <section class="hero">
     <div><span class="pill"><i class="bola" style="width:6px;height:6px;background:var(--a2)"></i>${novo ? 'Novo: ' + esc(novo.nome) : 'Loja de arquivos 3D'}</span>
       <h1 class="D g">Arquivos 3D prontos para imprimir</h1>
-      <p class="sub">Arquivos 3MF com as cores pintadas e o perfil que usamos.</p></div>
+      <p class="sub">Cada arquivo já foi impresso por nós antes de chegar até você.</p></div>
     ${novo ? `<a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}');--capa:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
       <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a>` : ''}
   </section>`}
