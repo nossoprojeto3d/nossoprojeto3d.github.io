@@ -168,8 +168,20 @@ img{display:block;max-width:100%}
   body.logado #entrar-topo{display:none}
   .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   .pagina-modelo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-top:24px}
-  .pagina-modelo{padding-bottom:40px}
-  .fotos{position:sticky;top:76px;align-self:start}.fotos .foto{aspect-ratio:auto;height:min(620px,calc(100dvh - 176px))}
+  /* página do modelo cabe numa tela só: foto na altura da tela, informações compactas ao lado */
+  .voltar{min-height:40px}
+  .pagina-modelo{height:max(520px,calc(100dvh - 57px - 40px));padding:4px 0 24px;align-items:stretch}
+  .fotos{height:100%;min-height:0}
+  .info-m{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  .info-m .titulo-m{margin-top:0}.info-m h1{font-size:26px!important}
+  .info-m .ficha{margin-top:10px}.info-m .ficha>div{padding:7px 12px}
+  .info-m .desc{font-size:14px;line-height:1.5;margin-top:10px}
+  .info-m .secao{margin:12px 0 2px!important}
+  .info-m .cor{padding:6px 0}
+  .info-m .arquivos div{padding:7px 12px}
+  .info-m .barra{margin-top:auto;padding-top:14px}
+  .info-m .regra{margin:10px 0 0;padding:9px 12px;font-size:12.5px}
+  .fotos .foto{aspect-ratio:auto;height:100%}
   .barra{position:static;background:none;border:0;padding:0;margin-top:20px}
   .barra .in{max-width:none}
   .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:900px;margin:0 auto;padding-top:30px}
@@ -287,7 +299,7 @@ async function telaModelo(id) {
   tela.innerHTML = `<a class="voltar" href="#/">‹ Loja</a>
   <div class="pagina-modelo">
     <div class="fotos">${(m.fotos.length ? m.fotos : ['']).map((u) => `<div class="foto" style="background-image:url('${esc(u)}')" role="img" aria-label="${esc(m.nome)}"></div>`).join('')}</div>
-    <div>
+    <div class="info-m">
       <div class="titulo-m"><h1 class="D" style="font-size:30px">${esc(m.nome)}</h1><button class="bt2 compartilha" id="compartilha" type="button" aria-label="Compartilhar ${esc(m.nome)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Compartilhar</span></button></div>
       <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${so1(m) || 'ZIP'}</b></div></div>
       ${m.descricao ? `<p class="desc">${esc(m.descricao)}</p>` : ''}
