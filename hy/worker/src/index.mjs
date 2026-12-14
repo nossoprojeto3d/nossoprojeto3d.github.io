@@ -383,7 +383,7 @@ export default {
     try {
       if (p.startsWith('/i/') && m === 'GET') {
         const r = await env.IMGS.getWithMetadata(p.slice(3), 'arrayBuffer');
-        return r.value ? new Response(r.value, { headers: { 'content-type': r.metadata?.tipo || 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable' } }) : new Response('', { status: 404 });
+        return r.value ? new Response(r.value, { headers: { 'content-type': r.metadata?.tipo || 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } }) : new Response('', { status: 404 });
       }
       if (p === '/api/entrar' && m === 'POST') return entrar(req, env);
       if (p === '/api/confirmar' && m === 'POST') return confirmar(req, env);

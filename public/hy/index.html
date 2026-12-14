@@ -346,6 +346,7 @@ async function telaTreino() {
   app.innerHTML = topo() + `<div class="rodas" id="rodas" aria-label="Stories do box"></div><div class="navdata"><button id="ant" aria-label="Dia anterior">‹</button><span class="data">${eHoje ? 'Hoje · ' : ''}${esc(dataLonga(S.data))}</span><button id="prox" aria-label="Próximo dia">›</button></div>
     ${t ? `<h1 class="grande">${esc(t.titulo || 'Treino do dia')}</h1>${t.tipo !== 'livre' ? `<span class="selo a">${nomeTipo[t.tipo]}</span><div style="height:14px"></div>` : ''}<p class="wod">${esc(t.texto)}</p>
       ${t.tipo !== 'livre' ? `<button class="btn" id="lancar">${meu ? `Seu resultado: ${esc(meu.texto)} · trocar` : t.tipo === 'tempo' ? 'Lançar meu tempo' : 'Lançar minha carga'}</button>` : ''}
+      ${meu ? '<button class="btn sec" id="card">Card para o Instagram</button>' : ''}
       ${j.resultados.length ? `<h2>No box hoje</h2><ol class="rk">${j.resultados.map((r) => `<li class="${r.eu ? 'eu' : ''}"><span class="p">${r.pos}</span><span class="n">${esc(r.eu ? 'Você' : r.nome)}</span><span class="v">${esc(r.texto)}</span></li>`).join('')}</ol>` : ''}`
     : `<div class="vazio" style="margin-top:24px"><b>Sem treino ${eHoje ? 'ainda' : 'nesse dia'}</b>${j.pode_editar ? 'Escreva o treino para o box ver.' : 'O coach ainda não postou.'}</div>`}
     ${j.pode_editar ? `<button class="btn ${t ? 'sec' : ''}" id="editar">${t ? 'Editar treino' : 'Escrever treino'}</button>` : ''}`;
@@ -354,6 +355,7 @@ async function telaTreino() {
   $('#prox').disabled = S.data >= somaDia(hoje(), 7);
   $('#lancar') && ($('#lancar').onclick = () => folhaResultado(t.tipo, meu?.texto, async (valor) => { await api('/api/treino/resultado', { treino: t.id, valor }); await telaTreino(); setTimeout(convitePostar, 300); }));
   $('#editar') && ($('#editar').onclick = folhaTreino);
+  $('#card') && ($('#card').onclick = cardResultado);
   carregaStories();
 }
 function campoValor(tipo, atual) {
@@ -414,7 +416,51 @@ async function carregaStories() {
 }
 function convitePostar() {
   abrir(`<h2>Mandou bem!</h2><p style="color:var(--tx2);margin:-6px 0 4px">Poste uma foto do treino. O box vê por 24 h, com o seu tempo junto.</p>
-    <button class="btn" id="foto-ja">Postar foto do treino</button><button class="btn sec" data-fecha>Agora não</button>`, (r) => { $('#foto-ja', r).onclick = () => { fechar(); escolheFoto(); }; });
+    <button class="btn" id="foto-ja">Postar foto do treino</button><button class="btn sec" id="card-ja">Card para o Instagram</button><button class="btn sec" data-fecha>Agora não</button>`, (r) => {
+    $('#foto-ja', r).onclick = () => { fechar(); escolheFoto(); }; $('#card-ja', r).onclick = cardResultado; });
+}
+
+/* ---------- card do resultado para o Instagram (opção B: foto + placar; sem foto, placar no preto) ---------- */
+function carregaImg(src) { return new Promise((ok, falha) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = falha; i.src = src; }); }
+async function desenhaCard() {
+  const j = S.treino, t = j.treino, meu = j.resultados.find((r) => r.eu), W = 1080, H = 1920;
+  // a foto mais recente que a pessoa postou hoje nos stories, se houver
+  const meus = (S.stories || []).find((g) => g.eu), ult = meus && meus.itens.at(-1);
+  const foto = ult && S.data === hoje() ? await carregaImg(`${API}/i/${ult.imagem}?card=1`).catch(() => null) : null;
+  await Promise.all(['800 100px "Barlow Condensed"', '600 40px Inter', '700 40px Inter'].map((f) => document.fonts.load(f)));
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), N = '"Barlow Condensed", sans-serif', T = 'Inter, sans-serif';
+  const cor = getComputedStyle(document.documentElement), A = cor.getPropertyValue('--a').trim() || '#ffd400', F = cor.getPropertyValue('--bg').trim() || '#0a0a0a';
+  x.fillStyle = F; x.fillRect(0, 0, W, H);
+  if (foto) {
+    const e = Math.max(W / foto.width, H / foto.height); x.drawImage(foto, (W - foto.width * e) / 2, (H - foto.height * e) / 2, foto.width * e, foto.height * e);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.2, 'rgba(0,0,0,0)'); g.addColorStop(.45, 'rgba(0,0,0,0)'); g.addColorStop(.82, 'rgba(0,0,0,.88)'); g.addColorStop(1, 'rgba(0,0,0,.95)');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  } else { // marca d'água do placar
+    x.save(); x.globalAlpha = .06; x.fillStyle = A; x.font = `800 900px ${N}`; x.textAlign = 'center'; x.fillText('HY', W / 2, 1150); x.restore();
+  }
+  const cabe = (txt, fonte, max) => { let n = parseInt(fonte.match(/(\d+)px/)[1]); do { x.font = fonte.replace(/\d+px/, n + 'px'); n -= 4; } while (x.measureText(txt).width > max && n > 20); };
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = A; x.font = `800 96px ${N}`; x.fillText('HY', 72, 190);
+  x.textAlign = 'right'; x.fillStyle = '#fff'; cabe(S.eu.box?.nome || '', `600 40px ${T}`, 700); x.fillText(S.eu.box?.nome || '', W - 72, 172);
+  // bloco do placar: embaixo com foto, no meio sem foto (deixa livre a faixa de baixo, onde o Instagram põe os botões)
+  let y = foto ? 1330 : 880; x.textAlign = 'left';
+  x.fillStyle = '#fff'; const tit = (t.titulo || 'Treino do dia').toUpperCase(); cabe(tit, `800 72px ${N}`, W - 144); x.fillText(tit, 72, y);
+  y += 250; x.fillStyle = A; cabe(meu.texto, `800 300px ${N}`, W - 144);
+  if (foto) { x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 30; } x.fillText(meu.texto, 64, y); x.shadowBlur = 0;
+  y += 50; const selo = j.resultados.length > 1 ? `${meu.pos}º DE ${j.resultados.length} NO BOX` : `${meu.pos}º NO BOX`; x.font = `800 52px ${N}`; const w = x.measureText(selo).width + 56;
+  x.fillStyle = A; x.beginPath(); x.roundRect(72, y, w, 84, 12); x.fill(); x.fillStyle = F; x.fillText(selo, 100, y + 62);
+  y += 150; x.fillStyle = 'rgba(255,255,255,.8)'; x.font = `600 38px ${T}`;
+  x.fillText([dataLonga(S.data), S.eu.insta && S.eu.insta_publico ? '@' + S.eu.insta : ''].filter(Boolean).join('   '), 72, y);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+async function cardResultado() {
+  abrir('<h2>Card para o Instagram</h2><div class="carrega">Montando…</div>');
+  let blob; try { blob = await desenhaCard(); } catch (e) { console.error(e); $('#folha-in').innerHTML += '<p class="msg">Não deu para montar o card.</p>'; return; }
+  const url = URL.createObjectURL(blob), arq = new File([blob], 'hy-resultado.png', { type: 'image/png' }), share = navigator.canShare && navigator.canShare({ files: [arq] });
+  abrir(`<h2>Card para o Instagram</h2><img src="${url}" alt="Card com o seu resultado" width="1080" height="1920" style="height:min(48dvh,460px);width:auto;max-width:100%;object-fit:contain;display:block;margin:0 auto 16px;border-radius:var(--r)">
+    ${share ? '<button class="btn" id="card-share">Compartilhar</button>' : ''}<a class="btn ${share ? 'sec' : ''}" href="${url}" download="hy-resultado.png">Baixar imagem</a>
+    <p style="color:var(--tx2);font-size:14px;margin:8px 0 0">${share ? 'Em Compartilhar, escolha Instagram › Story.' : 'Baixe e poste no story do Instagram.'}${S.data === hoje() && !((S.stories || []).find((g) => g.eu)) ? ' Postou foto do treino nos stories do HY? Ela entra no fundo do card.' : ''}</p>`, (r) => {
+    $('#card-share', r) && ($('#card-share', r).onclick = () => navigator.share({ files: [arq] }).catch(() => {}));
+  });
 }
 function escolheFoto() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
