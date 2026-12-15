@@ -485,10 +485,11 @@ function editar(m) {
       <div class="fotos" id="fotos" style="margin-top:6px"></div>
       <div class="ajuda-ia"><span><b>Foto com fundo bagunçado?</b><span class="lab">Copie o pedido, cole no ChatGPT ou no Gemini junto com a foto e use a imagem que ele devolver: fundo liso, quadrada e com a peça no centro, do jeito que a loja usa.</span></span>
         <button type="button" class="bt2" id="copia-prompt">Copiar pedido para a IA</button></div></div>
-    <div class="${COMERCIAL ? 'duas' : ''}"><label>${COMERCIAL ? 'Preço (uso pessoal, 0 = grátis)' : 'Preço (0 = grátis)'}<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
+    <div class="${COMERCIAL ? 'duas' : ''}"><label>${COMERCIAL ? 'Preço (uso pessoal, 0 = modelo da comunidade, sem custo)' : 'Preço (0 = modelo da comunidade, sem custo)'}<input class="campo" name="preco" inputmode="decimal" placeholder="19,90" value="${esc(num(m.preco))}"></label>
       <label ${COMERCIAL ? '' : 'hidden'}>Licença comercial (calculada: 3×)<output class="auto" id="comercial"></output></label></div>
     <label>Link do 3MF ou ZIP no Drive (dentro da pasta "Malha (arquivos da loja)")<input class="campo" name="drive" placeholder="https://drive.google.com/file/d/…" value="${esc(m.drive ? 'https://drive.google.com/file/d/' + m.drive + '/view' : '')}"></label>
     ${m.arquivo ? `<p class="lab">Arquivo conferido: ${esc(m.arquivo)}, ${m.conteudo.length} arquivo(s)</p>` : ''}
+    <label>Autor do modelo (só nos da comunidade; aparece como "Modelo de …")<input class="campo" name="autor" placeholder="Ex.: shredderrich" value="${esc(f.autor)}"></label>
     <div class="duas"><label>Tempo de impressão<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento total<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label></div>
     <label>Descrição<textarea class="campo" name="descricao" placeholder="Para que serve, como imprimir, dicas">${esc(m.descricao)}</textarea></label>
     <div><span class="lab">Cores que usamos</span><div class="card" style="padding:12px;margin-top:6px" id="cores">${m.cores.map(linhaCor).join('')}</div><button type="button" class="bt2" id="mais-cor" style="margin-top:8px">+ Cor</button></div>
@@ -552,7 +553,7 @@ function editar(m) {
     bt.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = F.get('drive') ? 'Conferindo o arquivo no Drive…' : 'Salvando…';
     try {
       await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', drive: F.get('drive'),
-        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento') }, publicado: !!m.publicado }); // novo nasce fora do ar; liga na lista de Modelos
+        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento'), autor: F.get('autor').trim() }, publicado: !!m.publicado }); // novo nasce fora do ar; liga na lista de Modelos
       D = null; ir('modelos');
     } catch (er) {
       $('#msg').className = 'msg erro';

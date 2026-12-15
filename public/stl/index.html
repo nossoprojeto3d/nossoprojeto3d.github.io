@@ -97,6 +97,7 @@ img{display:block;max-width:100%}
 .item .nome{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .pe{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:13px;color:var(--m)}
 .gratis{color:var(--ok)}
+.autor{font-size:14px;color:var(--sub);margin-top:12px}.autor b{color:var(--ink);font-weight:500}
 .secao{font-weight:600;font-size:17px;margin:20px 0 0}
 .titulo-m{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-top:14px}.titulo-m h1{min-width:0}
 .compartilha{flex:none;padding:0;width:44px;min-height:44px}.compartilha span{display:none}
@@ -208,7 +209,6 @@ img{display:block;max-width:100%}
   .destaque .foto:before,.destaque .foto:after{content:'';position:absolute;background:var(--capa) center 52%/auto 150% no-repeat}
   .destaque .foto:before{inset:-40px;background-size:cover;filter:blur(28px)}.destaque .foto:after{inset:0}
   .hero h1{font-size:56px}
-  body.logado #entrar-topo{display:none}
   .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   .pagina-modelo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-top:24px}
   /* página do modelo cabe numa tela só: foto na altura da tela, informações compactas ao lado */
@@ -277,7 +277,7 @@ if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
 }, 800);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const COMERCIAL = false; // licença comercial escondida por enquanto (pedido de 13/12/2026); o Worker continua aceitando
-const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Grátis';
+const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Sem custo';
 const mb = (b) => b >= 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
 const S = { filtro: '', ordem: 'novos', modelos: null, eu: null, token: localStorage.getItem('malha.token') || '', email: localStorage.getItem('malha.email') || '', timer: null };
 const tela = $('#tela');
@@ -297,7 +297,9 @@ function sair(silencio) { S.token = ''; S.eu = null; localStorage.removeItem('ma
 function topo() {
   const b = $('#entrar-topo');
   document.body.classList.toggle('logado', !!S.token);
-  if (S.token) { b.textContent = 'Meus arquivos'; b.href = '#/meus'; } else { b.textContent = 'Entrar'; b.href = '#/entrar'; }
+  /* topo: só Entrar ou Sair; Meus arquivos fica na barra de baixo (celular) e no menu (computador) */
+  if (S.token) { b.textContent = 'Sair'; b.href = '#/'; b.onclick = async (e) => { e.preventDefault(); await api('/api/sair', {}).catch(() => {}); sair(); location.hash = '#/'; }; }
+  else { b.textContent = 'Entrar'; b.href = '#/entrar'; b.onclick = null; }
 }
 async function carregaModelos() { if (!S.modelos) { const j = await api('/api/modelos'); S.modelos = j.modelos; S.manut = j.manutencao; } return S.modelos; }
 const telaManut = () => { tela.innerHTML = `<div class="manut"><div class="check" style="background:var(--s2);border-color:var(--h2);color:var(--a2)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
@@ -343,15 +345,15 @@ async function telaLoja() {
   ${encomenda()}`;
   vitrine();
 }
-/* vitrine da home: Todos | Grátis | Pagos e ordem (mais novos ou mais baixados); só ela é refeita ao trocar o filtro */
+/* vitrine da home: Todos | Da comunidade | Pagos e ordem (mais novos ou mais baixados); só ela é refeita ao trocar o filtro */
 function vitrine() {
   const l = S.modelos, el = $('#vitrine'); if (!el) return;
   const conta = { '': l.length, gratis: l.filter((m) => !m.preco).length, pagos: l.filter((m) => m.preco).length };
   let lista = l.filter((m) => !S.filtro || (S.filtro === 'gratis' ? !m.preco : m.preco));
   if (S.ordem === 'baixados') lista = [...lista].sort((a, b) => (b.baixados || 0) - (a.baixados || 0));
   const padrao = !S.filtro && S.ordem === 'novos', grade = padrao ? lista.slice(1) : lista; // no padrão o 1º já está no destaque
-  const vazio = { gratis: 'Nenhum modelo grátis por enquanto.', pagos: 'Nenhum modelo pago por enquanto.' }[S.filtro] || 'Em breve, os primeiros modelos. 👀';
-  el.innerHTML = `${l.length ? `<div class="filtros vit-f" role="group" aria-label="Filtrar modelos">${[['', 'Todos'], ['gratis', 'Grátis'], ['pagos', 'Pagos']].map(([f, t]) => `<button data-vf="${f}" aria-pressed="${S.filtro === f}">${t}<small>${conta[f]}</small></button>`).join('')}
+  const vazio = { gratis: 'Nenhum modelo da comunidade por enquanto.', pagos: 'Nenhum modelo pago por enquanto.' }[S.filtro] || 'Em breve, os primeiros modelos. 👀';
+  el.innerHTML = `${l.length ? `<div class="filtros vit-f" role="group" aria-label="Filtrar modelos">${[['', 'Todos'], ['gratis', 'Da comunidade'], ['pagos', 'Pagos']].map(([f, t]) => `<button data-vf="${f}" aria-pressed="${S.filtro === f}">${t}<small>${conta[f]}</small></button>`).join('')}
       <label class="ordem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span>${S.ordem === 'baixados' ? 'Mais baixados' : 'Mais novos'}</span>
         <select id="ordem" aria-label="Ordenar"><option value="novos"${S.ordem === 'novos' ? ' selected' : ''}>Mais novos</option><option value="baixados"${S.ordem === 'baixados' ? ' selected' : ''}>Mais baixados</option></select></label></div>` : ''}
     ${lista.length ? `<div class="grade">${grade.map(cartao).join('')}${padrao ? breve(grade.length) : ''}</div>` : `<p class="vazio">${vazio}</p>`}`;
@@ -375,6 +377,7 @@ async function telaModelo(id) {
     <div class="info-m">
       <div class="titulo-m"><h1 class="D" style="font-size:30px">${esc(m.nome)}</h1><button class="bt2 compartilha" id="compartilha" type="button" aria-label="Compartilhar ${esc(m.nome)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Compartilhar</span></button></div>
       <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${so1(m) || 'ZIP'}</b></div></div>
+      ${!m.preco && f.autor ? `<p class="autor">Modelo de <b>${esc(f.autor)}</b>. Uso conforme a licença do autor.</p>` : ''}
       ${m.descricao ? `<p class="desc">${linkifica(m.descricao)}</p>` : ''}
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
@@ -504,7 +507,7 @@ async function telaPix(id) {
   }
   tela.innerHTML = `<div class="duas"><div>
     <a class="voltar" href="#/m/${esc(p.modelo.id)}">‹ Pagar com Pix</a>
-    <div class="card resumo"><div class="foto" style="background-image:url('${esc(p.modelo.fotos[0] || '')}')"></div><div style="min-width:0"><b style="font-weight:500">${esc(p.modelo.nome)}</b><div class="lab">${p.valor ? 'Licença ' + (p.licenca === 'comercial' ? 'comercial' : 'de uso pessoal') : 'Grátis'}</div></div><b style="margin-left:auto;font-family:var(--mono);font-weight:500">${reais(p.valor)}</b></div>
+    <div class="card resumo"><div class="foto" style="background-image:url('${esc(p.modelo.fotos[0] || '')}')"></div><div style="min-width:0"><b style="font-weight:500">${esc(p.modelo.nome)}</b><div class="lab">${p.valor ? 'Licença ' + (p.licenca === 'comercial' ? 'comercial' : 'de uso pessoal') : 'Da comunidade'}</div></div><b style="margin-left:auto;font-family:var(--mono);font-weight:500">${reais(p.valor)}</b></div>
     ${ajudaPix(p)}</div>
     <div class="centro" style="padding-top:8px">
     <div class="qr"><img alt="QR Code do Pix" src="data:image/png;base64,${esc(p.qr64)}"></div>
@@ -586,7 +589,7 @@ function ligaBaixar() {
 async function telaMeus(filtro) {
   marcaAba('meus');
   if (!S.token) {
-    tela.innerHTML = `<div class="centro"><h1 class="D">Meus arquivos</h1><p class="sub">Entre com seu e-mail para ver o que você comprou ou pegou grátis.</p><a class="bt cheio" style="margin-top:20px" href="#/entrar">Entrar</a></div>`;
+    tela.innerHTML = `<div class="centro"><h1 class="D">Meus arquivos</h1><p class="sub">Entre com seu e-mail para ver o que você comprou ou baixou.</p><a class="bt cheio" style="margin-top:20px" href="#/entrar">Entrar</a></div>`;
     return;
   }
   tela.innerHTML = '<div class="carregando" style="margin-top:24px"></div>';
@@ -597,10 +600,10 @@ async function telaMeus(filtro) {
   const lista = filtro === 'comprados' ? comprados : filtro === 'gratis' ? gratis : pagos;
   const quando = (t) => { const d = new Date(t), h = new Date(); return d.toDateString() === h.toDateString() ? 'hoje' : 'em ' + d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
   tela.innerHTML = `<div class="meus"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:20px"><h1 class="D" style="font-size:28px">Meus arquivos</h1><span class="pill" title="${esc(eu.email)}">${esc(eu.email.replace(/^(.{2})[^@]*/, '$1•••'))}</span></div>
-    <div class="filtros" role="group" aria-label="Filtrar"><button data-f="" aria-pressed="${!filtro}">Todos ${pagos.length}</button><button data-f="comprados" aria-pressed="${filtro === 'comprados'}">Comprados ${comprados.length}</button><button data-f="gratis" aria-pressed="${filtro === 'gratis'}">Grátis ${gratis.length}</button></div>
+    <div class="filtros" role="group" aria-label="Filtrar"><button data-f="" aria-pressed="${!filtro}">Todos ${pagos.length}</button><button data-f="comprados" aria-pressed="${filtro === 'comprados'}">Comprados ${comprados.length}</button><button data-f="gratis" aria-pressed="${filtro === 'gratis'}">Da comunidade ${gratis.length}</button></div>
     ${pend.map((a) => `<a class="card meu" href="#/pix/${esc(a.id)}"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b><span class="lab" style="color:var(--alerta)">Pix esperando pagamento</span></div><span class="bt2">Pagar</span></a>`).join('')}
     ${lista.length ? lista.map((a) => `<div class="card meu"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b>
-      <div class="lab">${a.valor ? 'Comprado ' + quando(a.pago) + (a.licenca === 'comercial' ? ' · comercial' : '') : 'Grátis'}</div></div>
+      <div class="lab">${a.valor ? 'Comprado ' + quando(a.pago) + (a.licenca === 'comercial' ? ' · comercial' : '') : 'Da comunidade'}</div></div>
       <button class="bt2" data-baixar="${esc(a.id)}" aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
       : `<p class="vazio">Nada aqui ainda. <a class="link" href="#/">Ver os modelos</a></p>`}
     ${encomenda()}
@@ -613,7 +616,7 @@ async function telaMeus(filtro) {
 function telaTermos() {
   marcaAba('');
   tela.innerHTML = `<article class="termos"><h1 class="D">Termos da Malha</h1>
-  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo comprado leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Os modelos grátis vão como o autor publicou, sem licença da Malha: vale a licença do autor original, citado na descrição. Você pode baixar quantas vezes quiser, enquanto o arquivo estiver disponível na loja.</p>
+  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo comprado leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Os modelos da comunidade vão como o autor publicou, sem licença da Malha: vale a licença do autor original, citado na descrição. Você pode baixar quantas vezes quiser, enquanto o arquivo estiver disponível na loja.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Antes de pagar, você confirma que sabe que o arquivo fica disponível na hora e que, depois do download, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>
