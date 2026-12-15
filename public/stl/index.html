@@ -351,7 +351,7 @@ function vitrine() {
   const conta = { '': l.length, gratis: l.filter((m) => !m.preco).length, pagos: l.filter((m) => m.preco).length };
   let lista = l.filter((m) => !S.filtro || (S.filtro === 'gratis' ? !m.preco : m.preco));
   if (S.ordem === 'baixados') lista = [...lista].sort((a, b) => (b.baixados || 0) - (a.baixados || 0));
-  const padrao = !S.filtro && S.ordem === 'novos', grade = padrao ? lista.slice(1) : lista; // no padrão o 1º já está no destaque
+  const padrao = !S.filtro && S.ordem === 'novos', grade = lista; // todos na grade, inclusive o do destaque (15/12: sem ele, Todos parecia esconder um modelo)
   const vazio = { gratis: 'Nenhum modelo da comunidade por enquanto.', pagos: 'Nenhum modelo pago por enquanto.' }[S.filtro] || 'Em breve, os primeiros modelos. 👀';
   el.innerHTML = `${l.length ? `<div class="filtros vit-f" role="group" aria-label="Filtrar modelos">${[['', 'Todos'], ['gratis', 'Comunidade'], ['pagos', 'Pagos']].map(([f, t]) => `<button data-vf="${f}" aria-pressed="${S.filtro === f}">${t}<small>${conta[f]}</small></button>`).join('')}
       <label class="ordem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span>${S.ordem === 'baixados' ? 'Mais baixados' : 'Mais novos'}</span>
