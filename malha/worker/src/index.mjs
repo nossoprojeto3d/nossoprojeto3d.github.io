@@ -128,7 +128,7 @@ async function poeManutencao(req, env) {
   return json(req, { manutencao: await manutencao(env) });
 }
 async function modelos(req, env) {
-  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO}, (select count(*) from pedidos p where p.modelo = modelos.id and p.status = 'pago') as baixados from modelos where publicado = 1 order by ordem, criado desc`), manutencao(env)]);
+  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO}, (select count(*) from pedidos p where p.modelo = modelos.id and p.status = 'pago' and ${SEM_TESTE}) as baixados from modelos where publicado = 1 order by ordem, criado desc`), manutencao(env)]);
   return new Response(JSON.stringify({ modelos: l.map(abreModelo), manutencao: manut }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
 }
 
@@ -145,6 +145,13 @@ async function mp(env, metodo, caminho, dados, idem) {
 
 const pedidoPublico = (p, m) => ({ id: p.id, status: p.status, valor: p.valor, licenca: p.licenca, modelo: m ? { id: m.id, nome: m.nome, fotos: JSON.parse(m.fotos) } : p.modelo,
   qr: p.status === 'pendente' ? p.qr : undefined, qr64: p.status === 'pendente' ? p.qr64 : undefined, expira: p.expira, criado: p.criado, pago: p.pago });
+
+/* contas de teste (segredo CONTAS_TESTE, e-mails separados por vírgula): compram sem Pix de verdade, o pedido se paga sozinho em 15 s
+   e segue o fluxo normal (e-mail, aviso, download); ficam fora da soma de vendas do painel */
+const QR_TESTE = 'iVBORw0KGgoAAAANSUhEUgAAANwAAADcAQAAAAAzIfIsAAACqElEQVR42u2ZP2jUUBzHvy95mgyRpjp4g21ScXAp3GbR1osFQUF3N290EFykOBz0nRTs2LGL0MHdDlKEUvuUDh0qHK4iXkuhHSyXcKHmNJfncD1smvcytPiX/MZ88vu+3z/eyx8ioLRAQ44dH8LPQb9ozZPAilAYx18YbQELWMACFrCAcigIoXVC8dYLCHEIsXuQ9u+iAIRnAHC3MrIxgAQxgKZ8zRiJPCAKIIIA4B6BJDEiImI4bMCvcEP4slSqnkyWHDxQuMzMQgFogA0gAsxstAngc4f1uETWXj/klpIVxEQHiIAOcSXRmrDV0VKEClkAOpKf0WSKwIRClogIT8BMwBBNiSwMliOLKpfLakAHNsxs+QSQAOsMXpQtX89cgCuLAO57ypahuaBoWZdo9iYDgICYqbklB4UH66hqS0GURdA0nO73LhNtQvhY73rf3Vc/FPrFVlPA3wUv50Cxm+fJcyApq2Hbs9fEraB7N1zLwuRTdB3jjRrHmywki1+uYWlguU6Xs1DTFwFvFJVYdnSI6iRmtikgWTNOHiWo7fiDuiyVwfo70JLV6k5LZFuNb3i1B+6vSGTh3caH8NTTSzclsmdLk1gbmfGsSRw+3wAAlrUN8ZoNnyur+xk2Um+9h3aTRAjfUe4mDFZV5VnsQyeHDXjH9CxnPIP2xPOr4axwZ+vv514E6ZbxxxdKQ/t6bOhswyDN6VTLBlYWP770p8jnqRoeXmnxlOyoBoDcE/Po2owemb5t6tKLpPx9rrUfnIfNUp478abfvD+m78ehwA2ehiU41ojNsTWza9PVchruJQtY4A+6CBtBDMHSqZSHImeYxIaOO+1aP5UDuLk0HldWzyTOM2x8nfBFCor2seeW5sE4D1rFxBewgAX8v+C/9VWd/IH/Dj8AU/x+Lrwqw0IAAAAASUVORK5CYII=';
+const contaTeste = (env, email) => String(env.CONTAS_TESTE || '').split(',').map((e) => normalizaEmail(e)).filter(Boolean).includes(normalizaEmail(email));
+const ehTeste = (p) => String(p.mp || '').startsWith('teste:');
+const SEM_TESTE = `coalesce(p.mp, '') not like 'teste:%'`;
 
 async function comprar(req, env, cl) {
   if (await manutencao(env)) return erro(req, 'manutencao', 503);
@@ -165,6 +172,11 @@ async function comprar(req, env, cl) {
   /* Pix pendente igual e ainda válido: devolve o mesmo QR */
   const aberto = await um(env, `select * from pedidos where cliente = ? and modelo = ? and licenca = ? and status = 'pendente' and expira > ?`, cl.id, m.id, licenca, t + 3 * 60e3);
   if (aberto) return json(req, { pedido: pedidoPublico(aberto, m) });
+  if (contaTeste(env, cl.email)) {
+    await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, mp, status, qr, qr64, expira, criado) values (?,?,?,?,?,?,'pendente',?,?,?,?)`,
+      id, cl.id, m.id, licenca, valor, 'teste:' + id, 'TESTE-MALHA-NAO-PAGUE', QR_TESTE, t + 30 * 60e3, t);
+    return json(req, { pedido: pedidoPublico(await um(env, 'select * from pedidos where id = ?', id), m) });
+  }
   let o;
   try {
     o = await mp(env, 'POST', '/v1/orders', {
@@ -183,12 +195,13 @@ async function comprar(req, env, cl) {
 async function atualiza(env, p) {
   if (p.status !== 'pendente' || !p.mp) return p;
   let o;
-  try { o = await mp(env, 'GET', '/v1/orders/' + p.mp); } catch (e) {
+  if (ehTeste(p)) o = { teste: true };
+  else try { o = await mp(env, 'GET', '/v1/orders/' + p.mp); } catch (e) {
     /* o Mercado Pago não conhece mais esse Pix (ex.: criado com o token de teste): para de perguntar a cada 2 min */
     if (e.message === 'mp 404') { await roda(env, `update pedidos set status = 'cancelado' where id = ? and status = 'pendente'`, p.id); return { ...p, status: 'cancelado' }; }
     return p;
   }
-  const st = statusDaOrder(o);
+  const st = o.teste ? (agora() - p.criado > 15e3 ? 'pago' : 'pendente') : statusDaOrder(o);
   if (st === 'pendente') {
     if (p.expira < agora() - 10 * 60e3) { await roda(env, `update pedidos set status = 'expirado' where id = ?`, p.id); return { ...p, status: 'expirado' }; }
     return p;
@@ -197,8 +210,8 @@ async function atualiza(env, p) {
   if (st === 'pago' && r.meta.changes) {
     const m = await um(env, 'select nome from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
     await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
-      `💸 *Venda na Malha*\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? c.nome + ' · ' : ''}${c.email}`);
-    await mandaEmail(env, c.email, `Pagamento recebido: ${m.nome}`,
+      `${ehTeste(p) ? '🧪 *TESTE (não é venda)*' : '💸 *Venda na Malha*'}\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? c.nome + ' · ' : ''}${c.email}`);
+    await mandaEmail(env, c.email, `${ehTeste(p) ? '[Teste] ' : ''}Pagamento recebido: ${m.nome}`,
       casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="color:#666">Pedido ${p.id}. Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</p>`),
       `Recebemos o seu Pix de ${reais(p.valor)}. ${m.nome} já está em Meus arquivos: ${env.LOJA}#meus\nPedido ${p.id}.`).catch(() => {});
   }
@@ -316,17 +329,17 @@ async function painel(req, env) {
     falhas24h: (await um(env, 'select count(*) as n from saude where tipo = ? and ok = 0 and quando > ?', tipo, t - DIA)).n,
     ultimaFalha: await um(env, 'select quando, detalhe from saude where tipo = ? and ok = 0 order by quando desc limit 1', tipo),
   });
-  const v = await um(env, `select count(*) as n, coalesce(sum(valor),0) as total, sum(valor = 0) as gratis from pedidos where status = 'pago' and pago >= ? and pago < ?`, ini, fim);
+  const v = await um(env, `select count(*) as n, coalesce(sum(valor),0) as total, sum(valor = 0) as gratis from pedidos p where status = 'pago' and pago >= ? and pago < ? and ${SEM_TESTE}`, ini, fim);
   const dl = await um(env, `select sum(ok = 1) as ok, sum(ok = 0) as falhas from saude where tipo = 'drive' and quando >= ? and quando < ?`, ini, fim);
   return json(req, { manutencao: await manutencao(env),
     periodo: { de, ate, total: v.total, vendas: v.n - (v.gratis || 0), gratis: v.gratis || 0,
       clientesNovos: (await um(env, 'select count(*) as n from clientes where criado >= ? and criado < ?', ini, fim)).n },
     ultimos: await todos(env, `select p.id, p.valor, p.licenca, p.pago, m.nome as modelo, c.email from pedidos p join modelos m on m.id = p.modelo join clientes c on c.id = p.cliente
-      where p.status = 'pago' and p.pago >= ? and p.pago < ? order by p.pago desc limit 10`, ini, fim),
+      where p.status = 'pago' and p.pago >= ? and p.pago < ? and ${SEM_TESTE} order by p.pago desc limit 10`, ini, fim),
     downloads: { ok: dl.ok || 0, falhas: dl.falhas || 0 },
     emails: { hoje: (await emailDoDia(env)).qtd, limite: LIMITE_EMAILS_DIA },
     ogs: await ogs(env),
-    modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago') as vendas from modelos m where excluido = 0 order by ordem, criado desc`)).map(abreModelo),
+    modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago' and ${SEM_TESTE}) as vendas from modelos m where excluido = 0 order by ordem, criado desc`)).map(abreModelo),
     saude: { drive: await falhas('drive'), brevo: await falhas('brevo'), mp: await falhas('mp') },
     erros24h: (await um(env, 'select count(*) as n from saude where ok = 0 and quando > ?', Math.max(agora() - DIA, await errosLidos(env)))).n,
   });
