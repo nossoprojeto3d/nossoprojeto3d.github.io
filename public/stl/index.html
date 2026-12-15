@@ -205,13 +205,14 @@ img{display:block;max-width:100%}
   .pagina-modelo{height:max(520px,calc(100dvh / var(--z) - 57px - 40px));padding:4px 0 24px;align-items:stretch}
   .fotos{height:100%;min-height:0}
   .info-m{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  .info-m>*{flex-shrink:0} /* sem isso os cards (overflow:hidden) eram espremidos até sumir quando a descrição é longa */
   .info-m .titulo-m{margin-top:0}.info-m h1{font-size:26px!important}
   .info-m .ficha{margin-top:10px}.info-m .ficha>div{padding:7px 12px}
   .info-m .desc{font-size:14px;line-height:1.5;margin-top:10px}
   .info-m .secao{margin:12px 0 2px!important}
   .info-m .cor{padding:6px 0}
   .info-m .arquivos div{padding:7px 12px}
-  .info-m .barra{margin-top:auto;padding-top:14px}
+  .info-m .barra{margin-top:auto;padding-top:14px;position:sticky;bottom:0;z-index:1;background:var(--c);padding-bottom:4px} /* botão sempre à vista, mesmo rolando a coluna */
   .info-m .regra{margin:10px 0 0;padding:9px 12px;font-size:12.5px}
   .fotos .foto{aspect-ratio:auto;height:100%}
   .barra{position:static;background:none;border:0;padding:0;margin-top:20px}
@@ -362,11 +363,11 @@ async function telaModelo(id) {
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
       ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
-      <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco ? (COMERCIAL ? 'Uso pessoal' : 'Preço') : 'Grátis'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
-        <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar grátis'}</button></div></div>
-      <div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+      <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco && COMERCIAL ? 'Uso pessoal' : 'Preço'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
+        <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar'}</button></div></div>
+      ${m.preco ? `<div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
         <div><p><b>Reembolso em até 7 dias, se você ainda não baixou.</b> Arquivo com defeito, a gente corrige ou devolve. <a class="link" href="#/termos">Termos</a></p>
-        ${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que o arquivo fica disponível na hora e que, depois de baixar, não cabe desistência.</span></label>' : ''}</div></div>
+        ${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que o arquivo fica disponível na hora e que, depois de baixar, não cabe desistência.</span></label>' : ''}</div></div>` : ''}
     </div>
   </div>`;
   $('#compartilha').onclick = async () => {
