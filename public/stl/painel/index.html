@@ -105,6 +105,23 @@ textarea.campo{min-height:96px;resize:vertical}
   .wrap{padding:8px 40px 0;margin:0;max-width:1240px}.per{margin:16px 0 14px;padding:0}
   .lado{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
 }
+/* editor de foto: corta quadrada 1080 com prévias da loja */
+.aj{position:fixed;inset:0;z-index:20;background:var(--c);overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.aj .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--h);background:var(--s1);position:sticky;top:0;z-index:1}
+.aj .bar b{font-weight:600}
+.aj .corpo{display:grid;gap:14px;padding:14px;width:100%;max-width:1100px;margin:0 auto}
+.aj .palco{position:relative;width:min(100%,58dvh);aspect-ratio:1;margin:0 auto;touch-action:none;cursor:grab;border-radius:10px;overflow:hidden;background:var(--s2)}
+.aj .palco:active{cursor:grabbing}.aj .palco canvas{width:100%;height:100%;display:block}
+.aj .palco:after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:10px;box-shadow:inset 0 0 0 1px #0002;background:linear-gradient(#fff7,#fff7) 33.33% 0/1px 100% no-repeat,linear-gradient(#fff7,#fff7) 66.66% 0/1px 100% no-repeat,linear-gradient(#fff7,#fff7) 0 33.33%/100% 1px no-repeat,linear-gradient(#fff7,#fff7) 0 66.66%/100% 1px no-repeat}
+.aj .zoom{display:flex;align-items:center;gap:8px;width:min(100%,58dvh);margin:0 auto}.aj .zoom input{flex:1;accent-color:var(--a);min-height:44px}
+.aj .zoom button{width:44px;height:44px;border-radius:8px;font-size:20px;color:var(--m)}
+.aj .prev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.aj .prev figure{margin:0;background:var(--s1);border:1px solid var(--h);border-radius:10px;overflow:hidden}.aj .prev canvas{width:100%;display:block;background:var(--s2)}
+.aj .prev figcaption{padding:6px 8px;font-size:12px;color:var(--sub)}
+.aj .acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (min-width:901px){.aj .corpo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:28px;padding:24px 40px}
+  .aj .esq{display:grid;gap:12px}.aj .palco{width:min(100%,calc(100dvh - 190px))}.aj .zoom{width:min(100%,calc(100dvh - 190px))}
+  .aj .prev{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.aj .prev .p43{grid-column:1/-1;width:70%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -346,12 +363,71 @@ async function telaModelos() {
   });
 }
 
-/* reduz a foto no aparelho: até 1080 px, WebP */
-async function reduz(arq) {
-  const img = await createImageBitmap(arq), k = Math.min(1, 1080 / Math.max(img.width, img.height));
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((r) => c.toBlob(r, 'image/webp', 0.85));
+/* editor de foto: arrasta, dá zoom (barra, pinça ou rodinha) e gira; devolve WebP quadrado de 1080 px, ou null se cancelar.
+   prévias iguais à loja: card 4:3 (centro), página 1:1 e destaque do computador (foto com 150% da altura, laterais desfocadas) */
+const LADO = 1080;
+async function ajustaFoto(origem) {
+  let src;
+  if (origem instanceof Blob) src = await createImageBitmap(origem);
+  else { src = new Image(); src.crossOrigin = 'anonymous'; src.src = origem; await src.decode(); }
+  const fundoDe = (im) => { const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), x = c.getContext('2d'); x.drawImage(im, 0, 0, 3, 3, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
+  let iw, ih, s, cx, cy, sMin, sMax, fundo;
+  const prepara = () => { iw = src.width; ih = src.height; sMin = Math.min(LADO / iw, LADO / ih); sMax = Math.max(LADO / iw, LADO / ih) * 4; s = Math.max(LADO / iw, LADO / ih); cx = iw / 2; cy = ih / 2; fundo = fundoDe(src); };
+  prepara();
+  const ov = document.createElement('div'); ov.className = 'aj'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Ajustar foto');
+  ov.innerHTML = `<div class="bar"><button type="button" class="bt2" data-a="cancela">Cancelar</button><b>Ajustar foto</b><button type="button" class="bt" data-a="usa">Usar foto</button></div>
+    <div class="corpo"><div class="esq"><div class="palco"><canvas width="${LADO}" height="${LADO}"></canvas></div>
+      <div class="zoom"><button type="button" data-a="menos" aria-label="Diminuir zoom">−</button><input type="range" min="0" max="1000" aria-label="Zoom"><button type="button" data-a="mais" aria-label="Aumentar zoom">+</button></div>
+      <p class="lab" style="text-align:center">Arraste para mover. Zoom pela barra, com dois dedos ou pela rodinha do mouse.</p></div>
+    <div style="display:grid;gap:10px;align-content:start"><span class="lab">Como fica na loja</span>
+      <div class="prev"><figure class="p43"><canvas width="400" height="300"></canvas><figcaption>Vitrine</figcaption></figure>
+        <figure><canvas width="300" height="300"></canvas><figcaption>Página</figcaption></figure>
+        <figure><canvas width="480" height="270"></canvas><figcaption>Destaque</figcaption></figure></div>
+      <div class="acoes"><button type="button" class="bt2" data-a="gira">Girar ⟳</button><button type="button" class="bt2" data-a="centra">Centralizar</button><button type="button" class="bt2" data-a="original">Original</button></div></div></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = 'hidden';
+  const tela = ov.querySelector('.palco canvas'), x = tela.getContext('2d'), zoom = ov.querySelector('input'), [p43, p11, pD] = ov.querySelectorAll('.prev canvas');
+  const prende = () => { s = Math.min(sMax, Math.max(sMin, s));
+    const lx = LADO / 2 / s, ly = LADO / 2 / s;
+    cx = iw * s >= LADO ? Math.min(iw - lx, Math.max(lx, cx)) : iw / 2; cy = ih * s >= LADO ? Math.min(ih - ly, Math.max(ly, cy)) : ih / 2; };
+  let pedido = 0;
+  const desenha = () => { prende(); zoom.value = Math.round(Math.log(s / sMin) / Math.log(sMax / sMin) * 1000) || 0;
+    if (pedido) return; pedido = requestAnimationFrame(() => { pedido = 0;
+      x.fillStyle = fundo; x.fillRect(0, 0, LADO, LADO); x.imageSmoothingQuality = 'high';
+      x.drawImage(src, LADO / 2 - cx * s, LADO / 2 - cy * s, iw * s, ih * s);
+      const a = p43.getContext('2d'); a.drawImage(tela, 0, (LADO - LADO * 3 / 4) / 2, LADO, LADO * 3 / 4, 0, 0, 400, 300);
+      p11.getContext('2d').drawImage(tela, 0, 0, 300, 300);
+      const d = pD.getContext('2d'), h = 270, t = h * 1.5;
+      d.filter = 'blur(14px)'; d.drawImage(tela, -20, (h - 520) / 2, 520, 520); d.filter = 'none';
+      d.drawImage(tela, (480 - t) / 2, (h - t) * 0.52, t, t); }); };
+  desenha();
+  // arrastar e pinça (Pointer Events: mouse, dedo e caneta)
+  const toques = new Map(); let dist0 = 0, s0 = 0;
+  const escala = () => LADO / tela.getBoundingClientRect().width;
+  const palco = ov.querySelector('.palco');
+  palco.onpointerdown = (e) => { palco.setPointerCapture(e.pointerId); toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (toques.size === 2) { const [p, q] = [...toques.values()]; dist0 = Math.hypot(p.x - q.x, p.y - q.y); s0 = s; } };
+  palco.onpointermove = (e) => { const ant = toques.get(e.pointerId); if (!ant) return;
+    const novo = { x: e.clientX, y: e.clientY }; toques.set(e.pointerId, novo);
+    if (toques.size === 1) { cx -= (novo.x - ant.x) * escala() / s; cy -= (novo.y - ant.y) * escala() / s; }
+    else if (toques.size === 2 && dist0) { const [p, q] = [...toques.values()]; s = s0 * Math.hypot(p.x - q.x, p.y - q.y) / dist0; }
+    desenha(); };
+  palco.onpointerup = palco.onpointercancel = (e) => { toques.delete(e.pointerId); dist0 = 0; };
+  palco.onwheel = (e) => { e.preventDefault(); s *= Math.exp(-e.deltaY * 0.0015); desenha(); };
+  zoom.oninput = () => { s = sMin * Math.pow(sMax / sMin, zoom.value / 1000); desenha(); };
+  return new Promise((fim) => {
+    const fecha = (v) => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', tecla); fim(v); };
+    const tecla = (e) => { if (e.key === 'Escape') fecha(null); };
+    document.addEventListener('keydown', tecla);
+    ov.onclick = (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'cancela') return fecha(null);
+      if (a === 'usa') return tela.toBlob((b) => fecha(b), 'image/webp', 0.85);
+      if (a === 'mais' || a === 'menos') s *= a === 'mais' ? 1.15 : 1 / 1.15;
+      if (a === 'centra') { cx = iw / 2; cy = ih / 2; }
+      if (a === 'original') prepara();
+      if (a === 'gira') { const c = Object.assign(document.createElement('canvas'), { width: ih, height: iw }), g = c.getContext('2d');
+        g.translate(ih, 0); g.rotate(Math.PI / 2); g.drawImage(src, 0, 0); const k = s; src = c; prepara(); s = k; }
+      desenha(); };
+  });
 }
 
 /* cor da bolinha a partir do nome do filamento ("PLA Silk Verde Escuro" → verde escuro); null se não reconhecer */
@@ -420,13 +496,30 @@ function editar(m) {
     <div class="fixo"><button class="bt" style="flex:1" id="salvar">Salvar</button></div>
   </form>`;
   const desenhaFotos = () => {
-    $('#fotos').innerHTML = fotos.map((u, i) => `<div class="f" style="background-image:url('${esc(u)}')"><button type="button" data-i="${i}" aria-label="Tirar foto">✕</button></div>`).join('') +
+    $('#fotos').innerHTML = fotos.map((u, i) => `<div class="f" style="background-image:url('${esc(u)}')"><button type="button" class="aj-abre" data-e="${i}" aria-label="Ajustar foto ${i + 1}" style="position:absolute;inset:0;width:auto;height:auto;background:none;border:0;border-radius:8px"></button><button type="button" data-i="${i}" aria-label="Tirar foto">✕</button></div>`).join('') +
       `<label class="f add" aria-label="Adicionar fotos">+<input type="file" accept="image/*" multiple hidden></label>`;
     $('#fotos').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { fotos.splice(+b.dataset.i, 1); desenhaFotos(); });
+    const envia = async (blob) => (await api('/api/painel/foto', blob, 'image/webp')).url;
+    // tocar numa foto já enviada reabre o editor e troca pela versão ajustada
+    $('#fotos').querySelectorAll('[data-e]').forEach((b) => b.onclick = async () => {
+      const i = +b.dataset.e; let blob;
+      try { blob = await ajustaFoto(fotos[i]); } catch (er) { $('#msg').className = 'msg erro'; $('#msg').textContent = 'Não abri essa foto para ajustar.'; return; }
+      if (!blob) return;
+      $('#msg').className = 'msg'; $('#msg').textContent = 'Enviando foto…';
+      try { fotos[i] = await envia(blob); $('#msg').textContent = ''; } catch (er) { $('#msg').className = 'msg erro'; $('#msg').textContent = 'A foto não subiu. Tente de novo.'; }
+      desenhaFotos();
+    });
     $('#fotos input').onchange = async (e) => {
-      $('#msg').className = 'msg'; $('#msg').textContent = 'Enviando fotos…';
-      try { for (const a of e.target.files) fotos.push((await api('/api/painel/foto', await reduz(a), 'image/webp')).url); $('#msg').textContent = ''; }
-      catch (er) { $('#msg').className = 'msg erro'; $('#msg').textContent = 'Uma foto não subiu. Tente de novo.'; }
+      const arqs = [...e.target.files];
+      for (const a of arqs) {
+        let blob;
+        try { blob = await ajustaFoto(a); } catch (er) { $('#msg').className = 'msg erro'; $('#msg').textContent = `Não abri "${a.name}". Use JPG, PNG ou WebP.`; continue; }
+        if (!blob) continue; // cancelou esta foto
+        $('#msg').className = 'msg'; $('#msg').textContent = 'Enviando foto…';
+        try { fotos.push(await envia(blob)); $('#msg').textContent = ''; }
+        catch (er) { $('#msg').className = 'msg erro'; $('#msg').textContent = 'Uma foto não subiu. Tente de novo.'; }
+        desenhaFotos();
+      }
       desenhaFotos();
     };
   };
