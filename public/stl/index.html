@@ -435,6 +435,7 @@ function telaEntrar() {
       <input class="campo" id="email" type="email" inputmode="email" autocomplete="email" required placeholder="voce@gmail.com" value="${esc(S.email)}">
       <button class="bt cheio" type="submit">Receber código</button>
       <p class="msg" id="msg"></p>
+      <p class="lab" style="text-align:left;line-height:1.5">Ao entrar, você também recebe por e-mail o aviso quando um arquivo novo é lançado na Malha. Só isso: nada de propaganda de outras coisas, e você pode pedir para parar quando quiser. <a href="#/termos" style="color:var(--a2)">Termos</a></p>
     </form></div>`;
   $('#f-email').onsubmit = async (ev) => {
     ev.preventDefault();
@@ -619,7 +620,7 @@ function telaTermos() {
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Antes de pagar, você confirma que sabe que o arquivo fica disponível na hora e que, depois do download, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>
   <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
-  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos e identificar a licença. Não vendemos nem repassamos.</p>
+  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos, identificar a licença e avisar quando um arquivo novo for lançado na Malha (só esses avisos; é só pedir para parar). Não vendemos nem repassamos.</p>
   <p style="margin-top:24px"><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Tenho uma dúvida sobre a Malha: ')}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></p></article>`;
 }
 
