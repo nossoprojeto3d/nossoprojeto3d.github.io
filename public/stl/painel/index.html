@@ -82,6 +82,8 @@ textarea.campo{min-height:96px;resize:vertical}
 @media (max-width:600px){.ajuda-ia{flex-direction:column;align-items:stretch}}
 .fotos .f{width:84px;height:84px;border-radius:8px;background:var(--s2) center/cover;position:relative;border:1px solid var(--h)}
 .fotos .f button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;background:var(--s3);border:1px solid var(--h2);font-size:14px}
+.fotos .f .aj-abre{inset:0;top:0;right:0;width:auto;height:auto;border-radius:8px;background:none;border:0;display:flex;align-items:flex-end;justify-content:center;padding:0}
+.fotos .f .aj-abre span{margin-bottom:5px;font-size:11px;font-weight:500;color:#fff;background:#000a;border-radius:99px;padding:2px 8px}
 .fotos .add{display:grid;place-items:center;color:var(--sub);font-size:28px;cursor:pointer}
 .cor{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}
 .cor .bola{width:44px;height:44px;border-radius:50%;border:1px dashed var(--h2);grid-row:1}.cor .bola[data-hex]:not([data-hex=""]){border:1px solid #ffffff33}
@@ -369,7 +371,7 @@ const LADO = 1080;
 async function ajustaFoto(origem) {
   let src;
   if (origem instanceof Blob) src = await createImageBitmap(origem);
-  else { src = new Image(); src.crossOrigin = 'anonymous'; src.src = origem; await src.decode(); }
+  else src = await createImageBitmap(await (await fetch(origem, { cache: 'no-store' })).blob()); // fetch em vez de <img>: o Safari recusa reaproveitar a foto já mostrada na tela
   const fundoDe = (im) => { const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), x = c.getContext('2d'); x.drawImage(im, 0, 0, 3, 3, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
   let iw, ih, s, cx, cy, sMin, sMax, fundo;
   const prepara = () => { iw = src.width; ih = src.height; sMin = Math.min(LADO / iw, LADO / ih); sMax = Math.max(LADO / iw, LADO / ih) * 4; s = Math.max(LADO / iw, LADO / ih); cx = iw / 2; cy = ih / 2; fundo = fundoDe(src); };
@@ -496,7 +498,7 @@ function editar(m) {
     <div class="fixo"><button class="bt" style="flex:1" id="salvar">Salvar</button></div>
   </form>`;
   const desenhaFotos = () => {
-    $('#fotos').innerHTML = fotos.map((u, i) => `<div class="f" style="background-image:url('${esc(u)}')"><button type="button" class="aj-abre" data-e="${i}" aria-label="Ajustar foto ${i + 1}" style="position:absolute;inset:0;width:auto;height:auto;background:none;border:0;border-radius:8px"></button><button type="button" data-i="${i}" aria-label="Tirar foto">✕</button></div>`).join('') +
+    $('#fotos').innerHTML = fotos.map((u, i) => `<div class="f" style="background-image:url('${esc(u)}')"><button type="button" class="aj-abre" data-e="${i}" aria-label="Ajustar foto ${i + 1}"><span>Ajustar</span></button><button type="button" data-i="${i}" aria-label="Tirar foto">✕</button></div>`).join('') +
       `<label class="f add" aria-label="Adicionar fotos">+<input type="file" accept="image/*" multiple hidden></label>`;
     $('#fotos').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { fotos.splice(+b.dataset.i, 1); desenhaFotos(); });
     const envia = async (blob) => (await api('/api/painel/foto', blob, 'image/webp')).url;
