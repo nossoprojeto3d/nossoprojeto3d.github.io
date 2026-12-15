@@ -187,6 +187,12 @@ img{display:block;max-width:100%}
 .aviso.on{opacity:1}
 .carregando{height:120px;border-radius:var(--r);background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:brilho 1.2s infinite}
 @keyframes brilho{to{background-position:-200% 0}}
+.roda{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:roda .7s linear infinite;vertical-align:-3px}
+@keyframes roda{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.roda{animation-duration:2s}}
+.folha{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.folha .in{width:100%;max-width:440px;padding:20px;display:grid;gap:12px;text-align:center}.folha .link{justify-self:center;min-height:44px}
+
 @media (min-width:901px){
   body{padding-bottom:0;--abas:0px}
   .abas{display:none}.nav{display:flex}
@@ -535,7 +541,7 @@ async function telaOk(id) {
   const m = a.modelo, total = m.conteudo.reduce((s, x) => s + x.tamanho, 0);
   tela.innerHTML = `<div class="duas"><div class="centro">
     <div class="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5L20 7"/></svg></div>
-    <h1 class="D">${a.valor ? 'Pagamento recebido' : 'É seu!'}</h1><p class="sub">${esc(m.nome)} é seu. Bom proveito!</p>
+    <h1 class="D">${a.valor ? 'Pagamento recebido' : 'Liberado!'}</h1><p class="sub">${esc(m.nome)} está liberado e fica guardado em Meus arquivos.</p>
     ${m.conteudo.length ? `<div class="card arquivos">${m.conteudo.map((x) => `<div><span>${esc(x.nome.split('/').pop())}</span><span class="sub">${mb(x.tamanho)}</span></div>`).join('')}</div>` : ''}
     <button class="bt cheio" style="margin-top:16px" data-baixar="${esc(a.id)}">${so1(m) ? 'Baixar' : 'Baixar tudo'}${total ? ` (${so1(m) || 'ZIP'}, ${mb(total)})` : ''}</button>
     <p class="lab" style="margin-top:10px">Baixe quantas vezes quiser. Fica guardado em Meus arquivos.</p>
@@ -545,12 +551,35 @@ async function telaOk(id) {
   ligaBaixar();
 }
 
+/* navegador de dentro do Instagram, Facebook e Threads não baixa arquivo: fica carregando para sempre */
+const NO_APP = /Instagram|FBAN|FBAV|FB_IAB|Barcelona/i.test(navigator.userAgent), IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+function abreFora(url) {
+  const fora = IOS ? 'x-safari-' + url : 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+  const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Abrir o download fora do Instagram');
+  f.innerHTML = `<div class="card in"><b class="D" style="font-size:19px">Abra no ${IOS ? 'Safari' : 'Chrome'} para baixar</b>
+    <p class="sub">O navegador do Instagram não baixa arquivos. O link abaixo já está liberado e vale por 10 minutos.</p>
+    <a class="bt cheio" href="${esc(fora)}">Abrir no ${IOS ? 'Safari' : 'Chrome'}</a>
+    <button class="bt2 cheio" type="button" data-copia>Copiar link do download</button>
+    <p class="lab">Se não abrir: toque em ⋯ no canto da tela, escolha "Abrir no navegador" e baixe em Meus arquivos.</p>
+    <button class="link" type="button" data-fecha>Fechar</button></div>`;
+  document.body.appendChild(f);
+  f.onclick = async (e) => {
+    if (e.target === f || e.target.closest('[data-fecha]')) f.remove();
+    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(url); aviso('Link copiado. Cole no ' + (IOS ? 'Safari.' : 'Chrome.')); } catch (er) { prompt('Copie o link:', url); } }
+  };
+}
 function ligaBaixar() {
   tela.querySelectorAll('[data-baixar]').forEach((b) => b.onclick = async () => {
-    b.disabled = true;
-    try { const { url } = await api('/api/baixar', { pedido: b.dataset.baixar }); location.href = url; S.eu = null; aviso('Baixando…'); }
-    catch (e) { aviso('O download não abriu agora. Tente de novo.'); }
-    finally { setTimeout(() => { b.disabled = false; }, 3000); }
+    if (b.disabled) return;
+    const antes = b.innerHTML, grande = b.classList.contains('cheio');
+    b.disabled = true; b.setAttribute('aria-busy', 'true');
+    b.innerHTML = `<span class="roda" aria-hidden="true"></span>${grande ? ' Preparando o arquivo…' : ''}`;
+    try {
+      const { url } = await api('/api/baixar', { pedido: b.dataset.baixar }); S.eu = null;
+      if (NO_APP) abreFora(url);
+      else { location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.'); }
+    } catch (e) { aviso('O download não abriu agora. Tente de novo.'); }
+    setTimeout(() => { b.innerHTML = antes; b.disabled = false; b.removeAttribute('aria-busy'); }, NO_APP ? 0 : 4000);
   });
 }
 
