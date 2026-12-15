@@ -388,7 +388,7 @@ async function telaModelo(id) {
     fs.scrollTo({ left: n * fs.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
   if (pts.length) fs.onscroll = () => pts.forEach((p, i) => p.classList.toggle('on', i === atual()));
   $('#compartilha').onclick = async () => {
-    const url = API + '/m/' + encodeURIComponent(m.id), dados = { title: m.nome + ' · Malha', text: m.nome + ', arquivo 3D pronto para imprimir', url };
+    const url = 'https://malha.nossoprojeto3d.com.br/m/' + encodeURIComponent(m.id), dados = { title: m.nome + ' · Malha', text: m.nome + ', arquivo 3D pronto para imprimir', url };
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(dados); } catch (e) {} return; } // cancelar o menu não é erro
     try { await navigator.clipboard.writeText(url); aviso('Link copiado'); } catch (e) { prompt('Copie o link:', url); }
   };

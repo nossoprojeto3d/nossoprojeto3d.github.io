@@ -6,6 +6,8 @@ main = "src/index.mjs"
 compatibility_date = "2026-11-01"
 account_id = "2f0d4ffc032753fd4c4c951f4516020c"
 workers_dev = true
+# links de compartilhar (/m/...) no domínio próprio; o workers.dev continua valendo para a API e links antigos
+routes = [{ pattern = "malha.nossoprojeto3d.com.br", custom_domain = true }]
 
 [vars]
 # mesmo Supabase do Achadinhos: o painel só abre para as contas de achadinhos_membros
