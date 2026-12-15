@@ -28,6 +28,7 @@ a{color:var(--a)}
 .app{max-width:var(--max);margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 24px}
 .topo{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}
 .marca{font:800 26px/1 var(--f-num);letter-spacing:.5px;color:var(--a)}
+.marca svg{display:block;height:1em;width:auto;fill:currentColor}
 .topo .box{flex:1;min-width:0;color:var(--tx2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ico{width:44px;height:44px;border:1px solid var(--linha);border-radius:50%;background:none;display:grid;place-items:center;cursor:pointer;flex:none}
 .ico svg{width:20px;height:20px}
@@ -163,6 +164,7 @@ const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://loc
 const ZAP = 'https://wa.me/5562993152843?text=';
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 const S = { eu: null, data: null, rk: {} };
+const LOGO = '<svg viewBox="24 40 208 176" role="img" aria-label="HY"><path d="M24 40H68V216H24Z M66 106H140V150H66Z M79.8 40H130.6L156 84L181.4 40H232.2L178 133.9V216H134V133.9Z"/></svg>';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -195,7 +197,7 @@ const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Grát
 const nomeTipo = { tempo: 'Por tempo', carga: 'Por carga', reps: 'Repetições', livre: 'Sem resultado' };
 
 function topo() {
-  return `<header class="topo"><span class="marca">HY</span><span class="box">${esc(S.eu.box ? S.eu.box.nome : '')}</span>
+  return `<header class="topo"><span class="marca">${LOGO}</span><span class="box">${esc(S.eu.box ? S.eu.box.nome : '')}</span>
     <button class="ico" id="perfil" aria-label="Perfil e box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></button></header>`;
 }
 function abrir(html, depois) { $('#folha-in').innerHTML = `<button class="ico fecha" data-fecha aria-label="Fechar">✕</button>` + html; $('#folha').showModal(); depois && depois($('#folha-in')); }
@@ -224,7 +226,7 @@ function erroTela(e) {
 
 /* ---------- entrar ---------- */
 function telaEntrar() {
-  app.innerHTML = `<div style="padding-top:12dvh"><span class="marca" style="font-size:64px">HY</span>
+  app.innerHTML = `<div style="padding-top:12dvh"><span class="marca" style="font-size:64px">${LOGO}</span>
     <h1 class="grande" style="margin-top:20px">Seu treino. Seu tempo.<br>Seu box no topo.</h1>
     <p style="color:var(--tx2);margin:0 0 24px">Entre com seu e-mail. A gente manda um código, sem senha.</p>
     <form id="f-email"><label class="campo"><span>E-mail</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
@@ -236,7 +238,7 @@ function telaEntrar() {
   };
 }
 function telaCodigo(email, dica) {
-  app.innerHTML = `<div style="padding-top:12dvh"><span class="marca" style="font-size:64px">HY</span>
+  app.innerHTML = `<div style="padding-top:12dvh"><span class="marca" style="font-size:64px">${LOGO}</span>
     <h2>Digite o código</h2><p style="color:var(--tx2);margin:0 0 20px">Mandamos 6 números para <b style="color:var(--tx)">${esc(email)}</b>. Confira também o spam.</p>
     <form id="f-cod"><label class="campo"><span>Código</span><input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required style="font:800 32px var(--f-num);letter-spacing:8px;text-align:center" value="${esc(dica || '')}"></label>
     <button class="btn">Entrar</button><p class="msg" id="msg"></p></form>
@@ -284,7 +286,7 @@ function ligaPerfil(raiz, depois) {
   };
 }
 function telaPerfil() {
-  app.innerHTML = `<div style="padding-top:6dvh"><span class="marca" style="font-size:44px">HY</span><h2>Seu perfil</h2>${formPerfil(true)}
+  app.innerHTML = `<div style="padding-top:6dvh"><span class="marca" style="font-size:44px">${LOGO}</span><h2>Seu perfil</h2>${formPerfil(true)}
     <button class="btn sec" id="sair">Sair</button>${S.eu.admin ? '<a class="btn sec" href="#/admin">Administração</a>' : ''}
     <p class="rodape-conta"><a href="privacidade.html">Privacidade</a><button type="button" id="excluir-conta">Excluir minha conta</button></p></div>`;
   ligaPerfil(app, () => { location.hash = '#/treino'; rota(); });
@@ -655,7 +657,7 @@ function desenhaAdmin(j) {
   const ev = (e) => `<div><span><b>${esc(e.titulo)}</b><small>${esc(dataCurta(e.data))} · ${esc(e.cidade)}/${esc(e.estado)} · ${e.semanas} sem · ${esc(e.contato)} · ${esc(e.email)}</small>
     <small>${e.demo ? 'Demonstração · ' : ''}${e.status === 'no_ar' ? `No ar até ${esc(dataCurta(e.fim))}` : 'Esperando pagamento'} · <a href="${API}/i/${esc(e.imagem)}" target="_blank" rel="noopener">banner</a></small></span>
     ${e.status === 'pendente' ? `<button class="btn peq" data-ev="${e.id}" data-s="no_ar">Pago, pôr no ar</button><button class="btn peq sec" data-ev="${e.id}" data-s="recusado">Recusar</button>` : `<button class="btn peq sec" data-ev="${e.id}" data-s="tirar">Tirar</button>`}</div>`;
-  app.innerHTML = `<header class="topo"><span class="marca">HY</span><span class="box">Administração</span><a class="btn peq sec" href="#/treino">Voltar</a></header>
+  app.innerHTML = `<header class="topo"><span class="marca">${LOGO}</span><span class="box">Administração</span><a class="btn peq sec" href="#/treino">Voltar</a></header>
     <h2>Eventos</h2><div class="lista-adm">${j.eventos.map(ev).join('') || '<p style="color:var(--tx2)">Nenhum pedido.</p>'}</div>
     <h2>Testes de ${esc(j.mes)}</h2><div class="lista-adm">${j.testes.filter((t) => t.mes >= j.mes).map((t) => `<div><span><b>${esc(t.nome)}</b><small>${t.demo ? 'Demonstração' : esc(t.mes)} · ${nomeTipo[t.tipo]}</small></span><button class="btn peq sec" data-apaga="${t.id}">Apagar</button></div>`).join('') || '<p style="color:var(--tx2)">Nenhum teste neste mês: o ranking fica vazio.</p>'}</div>
     <form id="f-teste" class="cartao" style="margin-top:12px"><div class="dupla"><label class="campo"><span>Mês</span><input name="mes" type="month" value="${esc(j.mes)}" required></label>
