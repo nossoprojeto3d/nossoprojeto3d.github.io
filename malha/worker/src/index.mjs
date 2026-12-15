@@ -254,10 +254,14 @@ async function entregaZip(req, env, ctx, id) {
   const t0 = agora();
   try {
     const conta = JSON.parse(env.DRIVE_CONTA), tipo = tipoArquivo(m.arquivo) || 'zip';
-    const codigo = await codigoLicenca(p.id, c.email, p.licenca, env.SEGREDO);
-    const texto = textoLicenca({ modelo: m.nome, nome: c.nome, email: c.email, pedido: p.id, licenca: p.licenca, data: dataBR(p.pago || p.criado), codigo });
-    /* zip: LICENCA.txt à vista; 3mf: a mesma licença escondida em Metadata/ (o fatiador ignora) */
-    const { ate, extra } = await zipDoDrive(env, conta, m.drive, tipo === '3mf' ? 'Metadata/malha-licenca.txt' : 'LICENCA.txt', texto);
+    let ate, extra;
+    if (!p.valor) { ({ tamanho: ate } = await infoArquivo(conta, m.drive)); extra = new Uint8Array(0); } // grátis: o arquivo não é nosso, vai sem licença da Malha
+    else {
+      const codigo = await codigoLicenca(p.id, c.email, p.licenca, env.SEGREDO);
+      const texto = textoLicenca({ modelo: m.nome, nome: c.nome, email: c.email, pedido: p.id, licenca: p.licenca, data: dataBR(p.pago || p.criado), codigo });
+      /* zip: LICENCA.txt à vista; 3mf: a mesma licença escondida em Metadata/ (o fatiador ignora) */
+      ({ ate, extra } = await zipDoDrive(env, conta, m.drive, tipo === '3mf' ? 'Metadata/malha-licenca.txt' : 'LICENCA.txt', texto));
+    }
     const partes = [await pedaco(conta, m.drive, 0, ate - 1), extra], total = ate + extra.length;
     const { readable, writable } = new FixedLengthStream(total);
     ctx.waitUntil((async () => {

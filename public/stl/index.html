@@ -130,6 +130,11 @@ img{display:block;max-width:100%}
 .cor a{color:var(--a2);font-size:13px;min-height:44px;display:inline-flex;align-items:center}
 .fotos{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .fotos .foto{flex:0 0 100%;scroll-snap-align:center;border-radius:var(--r);aspect-ratio:1/1}
+.galeria{position:relative;min-width:0}
+.seta{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--s1) 85%,transparent);border:1px solid var(--h);font-size:26px;line-height:1;color:var(--ink);display:grid;place-items:center;padding-bottom:3px;transition:background-color .15s}
+.seta:hover{background:var(--s1)}.seta.ant{left:10px}.seta.prox{right:10px}
+.pontos{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.pontos i{width:7px;height:7px;border-radius:50%;background:#fff9;box-shadow:0 0 3px #0008;transition:background-color .15s}.pontos i.on{background:#fff}
 .barra{position:fixed;left:0;right:0;bottom:var(--abas);z-index:6;background:var(--barra-bg);border-top:1px solid var(--h);padding:12px 18px}
 .barra .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center}
 .barra .bt{flex:1}
@@ -203,7 +208,7 @@ img{display:block;max-width:100%}
   /* página do modelo cabe numa tela só: foto na altura da tela, informações compactas ao lado */
   .voltar{min-height:40px}
   .pagina-modelo{height:max(520px,calc(100dvh / var(--z) - 57px - 40px));padding:4px 0 24px;align-items:stretch}
-  .fotos{height:100%;min-height:0}
+  .galeria,.fotos{height:100%;min-height:0}
   .info-m{display:flex;flex-direction:column;min-height:0;overflow-y:auto;scrollbar-width:thin}
   .info-m>*{flex-shrink:0} /* sem isso os cards (overflow:hidden) eram espremidos até sumir quando a descrição é longa */
   .info-m .titulo-m{margin-top:0}.info-m h1{font-size:26px!important}
@@ -358,14 +363,16 @@ async function telaModelo(id) {
   const f = m.ficha || {};
   tela.innerHTML = `<a class="voltar" href="#/">‹ Loja</a>
   <div class="pagina-modelo">
-    <div class="fotos">${(m.fotos.length ? m.fotos : ['']).map((u) => `<div class="foto" style="background-image:url('${esc(u)}')" role="img" aria-label="${esc(m.nome)}"></div>`).join('')}</div>
+    <div class="galeria"><div class="fotos">${(m.fotos.length ? m.fotos : ['']).map((u, i) => `<div class="foto" style="background-image:url('${esc(u)}')" role="img" aria-label="${esc(m.nome)}${m.fotos.length > 1 ? `, foto ${i + 1} de ${m.fotos.length}` : ''}"></div>`).join('')}</div>
+      ${m.fotos.length > 1 ? `<button type="button" class="seta ant" data-seta="-1" aria-label="Foto anterior">‹</button><button type="button" class="seta prox" data-seta="1" aria-label="Próxima foto">›</button>
+      <div class="pontos" aria-hidden="true">${m.fotos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>
     <div class="info-m">
       <div class="titulo-m"><h1 class="D" style="font-size:30px">${esc(m.nome)}</h1><button class="bt2 compartilha" id="compartilha" type="button" aria-label="Compartilhar ${esc(m.nome)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Compartilhar</span></button></div>
       <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${so1(m) || 'ZIP'}</b></div></div>
       ${m.descricao ? `<p class="desc">${linkifica(m.descricao)}</p>` : ''}
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
-      ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
+      ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}${m.preco ? '<div><span>LICENCA.txt (com o seu nome)</span><span></span></div>' : ''}</div>` : ''}
       <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco && COMERCIAL ? 'Uso pessoal' : 'Preço'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
         <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar'}</button></div></div>
       ${m.preco ? `<div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
@@ -373,6 +380,13 @@ async function telaModelo(id) {
         ${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que o arquivo fica disponível na hora e que, depois de baixar, não cabe desistência.</span></label>' : ''}</div></div>` : ''}
     </div>
   </div>`;
+  /* galeria: setas e pontinhos (no celular também dá para arrastar) */
+  const fs = $('.galeria .fotos'), pts = tela.querySelectorAll('.pontos i');
+  const atual = () => Math.round(fs.scrollLeft / fs.clientWidth);
+  tela.querySelectorAll('[data-seta]').forEach((b) => b.onclick = () => {
+    const n = (atual() + +b.dataset.seta + pts.length) % pts.length;
+    fs.scrollTo({ left: n * fs.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
+  if (pts.length) fs.onscroll = () => pts.forEach((p, i) => p.classList.toggle('on', i === atual()));
   $('#compartilha').onclick = async () => {
     const url = API + '/m/' + encodeURIComponent(m.id), dados = { title: m.nome + ' · Malha', text: m.nome + ', arquivo 3D pronto para imprimir', url };
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(dados); } catch (e) {} return; } // cancelar o menu não é erro
@@ -484,7 +498,7 @@ async function telaPix(id) {
   }
   tela.innerHTML = `<div class="duas"><div>
     <a class="voltar" href="#/m/${esc(p.modelo.id)}">‹ Pagar com Pix</a>
-    <div class="card resumo"><div class="foto" style="background-image:url('${esc(p.modelo.fotos[0] || '')}')"></div><div style="min-width:0"><b style="font-weight:500">${esc(p.modelo.nome)}</b><div class="lab">Licença ${p.licenca === 'comercial' ? 'comercial' : 'de uso pessoal'}</div></div><b style="margin-left:auto;font-family:var(--mono);font-weight:500">${reais(p.valor)}</b></div>
+    <div class="card resumo"><div class="foto" style="background-image:url('${esc(p.modelo.fotos[0] || '')}')"></div><div style="min-width:0"><b style="font-weight:500">${esc(p.modelo.nome)}</b><div class="lab">${p.valor ? 'Licença ' + (p.licenca === 'comercial' ? 'comercial' : 'de uso pessoal') : 'Grátis'}</div></div><b style="margin-left:auto;font-family:var(--mono);font-weight:500">${reais(p.valor)}</b></div>
     ${ajudaPix(p)}</div>
     <div class="centro" style="padding-top:8px">
     <div class="qr"><img alt="QR Code do Pix" src="data:image/png;base64,${esc(p.qr64)}"></div>
@@ -570,7 +584,7 @@ async function telaMeus(filtro) {
 function telaTermos() {
   marcaAba('');
   tela.innerHTML = `<article class="termos"><h1 class="D">Termos da Malha</h1>
-  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Você pode baixar quantas vezes quiser, enquanto o arquivo estiver disponível na loja.</p>
+  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo comprado leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Os modelos grátis vão como o autor publicou, sem licença da Malha: vale a licença do autor original, citado na descrição. Você pode baixar quantas vezes quiser, enquanto o arquivo estiver disponível na loja.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Antes de pagar, você confirma que sabe que o arquivo fica disponível na hora e que, depois do download, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>
