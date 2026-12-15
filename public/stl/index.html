@@ -139,7 +139,7 @@ img{display:block;max-width:100%}
 .licencas button[aria-pressed=true]{background:var(--s3);box-shadow:inset 0 0 0 1px var(--a)}
 .licencas b{display:block;font-family:var(--mono);font-weight:500;font-size:14px;margin-top:2px}
 .pagina-modelo{padding-bottom:84px}
-.desc{color:var(--m);font-size:15px;line-height:1.55;margin-top:14px;white-space:pre-line}
+.desc{color:var(--m);font-size:15px;line-height:1.55;margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}.desc a{color:var(--a2)}
 /* entrar */
 .centro{max-width:400px;margin:0 auto;text-align:center;padding-top:40px}
 .centro h1{font-size:30px;margin:18px 0 8px}
@@ -291,6 +291,9 @@ function topo() {
 async function carregaModelos() { if (!S.modelos) { const j = await api('/api/modelos'); S.modelos = j.modelos; S.manut = j.manutencao; } return S.modelos; }
 const telaManut = () => { tela.innerHTML = `<div class="manut"><div class="check" style="background:var(--s2);border-color:var(--h2);color:var(--a2)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
   <h1 class="D g" style="font-size:30px;margin-top:18px">Voltamos já</h1><p class="sub" style="margin-top:8px">A loja está em manutenção por alguns minutos. Já comprou? Seus arquivos continuam em <a class="link" href="#/meus">Meus arquivos</a>.</p></div>`; };
+/* descrição com links clicáveis: escapa tudo e só então transforma http(s)://… em <a>; pontuação final fica fora do link */
+const linkifica = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => { const fim = u.match(/[.,;:!?)\]]+$/)?.[0] || ''; u = u.slice(0, u.length - fim.length);
+  return `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>${fim}`; });
 const capa = (m) => (m.fotos && m.fotos[0]) || '';
 /* modelo que é um 3MF sozinho (sem ZIP) */
 const so1 = (m) => m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome) ? '3MF' : '';
@@ -359,7 +362,7 @@ async function telaModelo(id) {
     <div class="info-m">
       <div class="titulo-m"><h1 class="D" style="font-size:30px">${esc(m.nome)}</h1><button class="bt2 compartilha" id="compartilha" type="button" aria-label="Compartilhar ${esc(m.nome)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Compartilhar</span></button></div>
       <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${so1(m) || 'ZIP'}</b></div></div>
-      ${m.descricao ? `<p class="desc">${esc(m.descricao)}</p>` : ''}
+      ${m.descricao ? `<p class="desc">${linkifica(m.descricao)}</p>` : ''}
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
       ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}<div><span>LICENCA.txt (com o seu nome)</span><span></span></div></div>` : ''}
