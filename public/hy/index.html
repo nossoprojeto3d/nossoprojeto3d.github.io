@@ -88,6 +88,10 @@ h2{font:800 28px/1 var(--f-num);text-transform:uppercase;margin:28px 0 12px}
 .tempo{display:flex;align-items:center;gap:8px}
 .tempo input{text-align:center;font:800 34px var(--f-num)!important;min-height:64px!important}
 .tempo b{font:800 34px var(--f-num)}
+.linha-bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.lista-adm .linha-bt{margin:0;flex:none}
+.rodape-conta{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:24px 0 0;font-size:14px;color:var(--tx2)}
+.rodape-conta a,.rodape-conta button{color:var(--tx2);font:inherit;background:none;border:0;padding:12px 0;text-decoration:underline;cursor:pointer}
+.rodape-conta button{color:var(--erro)}
 .msg{min-height:20px;color:var(--erro);font-size:14px;margin:8px 0 0}
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .nav div{max-width:var(--max);margin:0 auto;display:flex}
@@ -163,7 +167,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
 const ERROS = { 'email-invalido': 'Confira o e-mail.', espere: 'Espere um pouco para pedir outro código.', 'email-falhou': 'Não conseguimos mandar o e-mail agora. Tente de novo.',
-  'codigo-vencido': 'Esse código venceu. Peça outro.', 'codigo-errado': 'Código errado.', tentativas: 'Muitas tentativas. Peça outro código.', 'perfil-incompleto': 'Preencha nome e sexo.', insta: 'Esse @ do Instagram não parece certo.', aviso: 'Não deu para ligar os avisos. Tente de novo.',
+  'codigo-vencido': 'Esse código venceu. Peça outro.', 'codigo-errado': 'Código errado.', tentativas: 'Muitas tentativas. Peça outro código.', 'perfil-incompleto': 'Preencha nome e sexo.', insta: 'Esse @ do Instagram não parece certo.', membro: 'Essa pessoa já não está no box.', confirma: 'Digite EXCLUIR para confirmar.', aviso: 'Não deu para ligar os avisos. Tente de novo.',
   'codigo-box': 'Esse código de box não existe. Peça ao seu coach.', 'treino-vazio': 'Escreva o treino.', valor: 'Confira o valor.', video: 'O link do vídeo precisa começar com https://',
   'evento-incompleto': 'Preencha nome, data futura, cidade, estado e contato.', 'evento-imagem': 'Envie a imagem do banner.', 'sem-permissao': 'Você não tem permissão para isso.',
   tipo: 'Use uma imagem JPG, PNG ou WebP.', 'story-limite': 'Você já postou 10 fotos hoje.', 'story-imagem': 'Não deu para enviar a foto.', tamanho: 'Imagem grande demais.', interno: 'Deu um erro aqui. Tente de novo.', rede: 'Sem conexão. Confira a internet.' };
@@ -224,7 +228,8 @@ function telaEntrar() {
     <h1 class="grande" style="margin-top:20px">Seu treino. Seu tempo.<br>Seu box no topo.</h1>
     <p style="color:var(--tx2);margin:0 0 24px">Entre com seu e-mail. A gente manda um código, sem senha.</p>
     <form id="f-email"><label class="campo"><span>E-mail</span><input name="email" type="email" autocomplete="email" inputmode="email" required></label>
-    <button class="btn">Receber código</button><p class="msg" id="msg"></p></form></div>`;
+    <button class="btn">Receber código</button><p class="msg" id="msg"></p></form>
+    <p class="rodape-conta">Ao entrar você aceita a <a href="privacidade.html">política de privacidade</a>.</p></div>`;
   $('#f-email').onsubmit = async (e) => {
     e.preventDefault(); const b = e.submitter, email = e.target.email.value.trim(); b.disabled = true; $('#msg').textContent = '';
     try { const r = await api('/api/entrar', { email }); telaCodigo(email, r.codigo); } catch (er) { $('#msg').textContent = textoErro(er); b.disabled = false; }
@@ -280,9 +285,18 @@ function ligaPerfil(raiz, depois) {
 }
 function telaPerfil() {
   app.innerHTML = `<div style="padding-top:6dvh"><span class="marca" style="font-size:44px">HY</span><h2>Seu perfil</h2>${formPerfil(true)}
-    <button class="btn sec" id="sair">Sair</button>${S.eu.admin ? '<a class="btn sec" href="#/admin">Administração</a>' : ''}</div>`;
+    <button class="btn sec" id="sair">Sair</button>${S.eu.admin ? '<a class="btn sec" href="#/admin">Administração</a>' : ''}
+    <p class="rodape-conta"><a href="privacidade.html">Privacidade</a><button type="button" id="excluir-conta">Excluir minha conta</button></p></div>`;
   ligaPerfil(app, () => { location.hash = '#/treino'; rota(); });
   $('#sair').onclick = sair;
+  $('#excluir-conta').onclick = excluirConta;
+}
+async function excluirConta() {
+  const t = prompt('Isso apaga sua conta, seus resultados, stories e eventos. Não dá para desfazer.\n\nDigite EXCLUIR para confirmar:');
+  if (t === null) return;
+  try { await api('/api/conta/excluir', { confirma: t.trim().toUpperCase() }); } catch (er) { toast(textoErro(er)); return; }
+  try { const sub = await inscricao(); if (sub) await sub.unsubscribe(); } catch {}
+  localStorage.removeItem('hy.token'); S.eu = null; fechar(); location.hash = '#/entrar'; rota(); toast('Conta excluída');
 }
 async function sair() { try { await api('/api/sair', {}); } catch {} localStorage.removeItem('hy.token'); S.eu = null; fechar(); location.hash = '#/entrar'; rota(); }
 /* ---------- avisos no celular (Web Push) ---------- */
@@ -318,20 +332,35 @@ async function folhaPerfil() {
   const u = S.eu, dono = u.papel === 'dono';
   abrir(`<h2>${esc(u.nome)}</h2><p style="color:var(--tx2);margin:-8px 0 16px">${esc(u.email)} · ${u.papel === 'aluno' ? 'Atleta' : u.papel === 'coach' ? 'Coach' : 'Dono do box'}</p>
     ${dono ? `<div class="cartao" style="margin-bottom:20px"><span style="color:var(--tx2);font-size:14px">Código de convite do ${esc(u.box.nome)}</span><div class="cod">${esc(u.box.codigo)}</div>
-      <button class="btn peq" id="convite" style="margin-top:10px">Mandar convite</button></div><h2 style="font-size:22px">Atletas do box</h2><div class="lista-adm" id="membros">Carregando…</div>` : ''}
+      <div class="linha-bt"><button class="btn peq" id="convite">Mandar convite</button><button class="btn peq sec" id="novo-cod">Trocar código</button></div></div><h2 style="font-size:22px">Atletas do box</h2><div class="lista-adm" id="membros">Carregando…</div>` : ''}
     <h2 style="font-size:22px">Avisos no celular</h2><div class="cartao" style="margin-bottom:20px" id="avisos"></div>
     <h2 style="font-size:22px">Dados</h2>${formPerfil(false)}
-    <button class="btn sec" id="sair2">Sair</button>${u.admin ? '<a class="btn sec" href="#/admin" data-fecha>Administração</a>' : ''}`, (r) => {
+    <button class="btn sec" id="sair2">Sair</button>${u.admin ? '<a class="btn sec" href="#/admin" data-fecha>Administração</a>' : ''}
+    <p class="rodape-conta"><a href="privacidade.html">Privacidade</a><button type="button" id="excluir-conta">Excluir minha conta</button></p>`, (r) => {
     ligaPerfil(r, () => { fechar(); toast('Salvo'); rota(); });
     $('#sair2', r).onclick = sair;
+    $('#excluir-conta', r).onclick = excluirConta;
     blocoAvisos($('#avisos', r));
     if (dono) {
       const txt = `Entra no HY do ${u.box.nome}: ${location.origin}${location.pathname} e use o código ${u.box.codigo}`;
       $('#convite', r).onclick = () => navigator.share ? navigator.share({ text: txt }).catch(() => {}) : navigator.clipboard.writeText(txt).then(() => toast('Convite copiado'));
       const desenha = (l) => { $('#membros', r).innerHTML = l.filter((m) => m.papel !== 'dono').map((m) => `<div><span>${esc(m.nome || 'Sem nome')}<small>${esc(m.email)}</small></span>
-        <button class="btn peq ${m.papel === 'coach' ? '' : 'sec'}" data-m="${m.id}" data-p="${m.papel === 'coach' ? 'aluno' : 'coach'}">${m.papel === 'coach' ? 'Coach ✓' : 'Tornar coach'}</button></div>`).join('') || '<p style="color:var(--tx2)">Ninguém entrou no box ainda. Mande o convite.</p>'; };
+        <span class="linha-bt"><button class="btn peq ${m.papel === 'coach' ? '' : 'sec'}" data-m="${m.id}" data-p="${m.papel === 'coach' ? 'aluno' : 'coach'}">${m.papel === 'coach' ? 'Coach ✓' : 'Tornar coach'}</button>
+        <button class="btn peq sec tira" data-tira="${m.id}" data-nome="${esc(m.nome || m.email)}" aria-label="Remover ${esc(m.nome || m.email)} do box">Remover</button></span></div>`).join('') || '<p style="color:var(--tx2)">Ninguém entrou no box ainda. Mande o convite.</p>'; };
       api('/api/box/membros').then((j) => desenha(j.membros)).catch((e) => $('#membros', r).textContent = textoErro(e));
-      $('#membros', r).onclick = async (e) => { const b = e.target.closest('[data-m]'); if (!b) return; b.disabled = true; try { desenha((await api('/api/box/papel', { usuario: b.dataset.m, papel: b.dataset.p })).membros); } catch (er) { toast(textoErro(er)); b.disabled = false; } };
+      $('#membros', r).onclick = async (e) => {
+        const t = e.target.closest('[data-tira]');
+        if (t) {
+          if (!confirm(`Remover ${t.dataset.nome} do box? A pessoa sai do ranking do box e os stories dela somem. Troque o código de convite depois, se não quiser que ela volte.`)) return;
+          t.disabled = true; try { desenha((await api('/api/box/remover', { usuario: t.dataset.tira })).membros); toast('Removido do box'); } catch (er) { toast(textoErro(er)); t.disabled = false; }
+          return;
+        }
+        const b = e.target.closest('[data-m]'); if (!b) return; b.disabled = true; try { desenha((await api('/api/box/papel', { usuario: b.dataset.m, papel: b.dataset.p })).membros); } catch (er) { toast(textoErro(er)); b.disabled = false; } };
+      $('#novo-cod', r).onclick = async (e) => {
+        if (!confirm('Trocar o código de convite? O código atual para de funcionar. Quem já está no box continua.')) return;
+        e.target.disabled = true;
+        try { S.eu = await api('/api/box/codigo', {}); toast('Código novo: ' + S.eu.box.codigo); folhaPerfil(); } catch (er) { toast(textoErro(er)); e.target.disabled = false; }
+      };
     }
   });
 }

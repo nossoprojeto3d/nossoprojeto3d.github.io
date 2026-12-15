@@ -18,7 +18,8 @@
    POST /api/eventos {...}             pedido (fica pendente)
    POST /api/imagem                    corpo = imagem até 1,5 MB → {chave}
    GET  /i/CHAVE                       imagem
-   Box (dono): GET /api/box/membros · POST /api/box/papel {usuario, papel}
+   Box (dono): GET /api/box/membros · POST /api/box/papel {usuario, papel} · POST /api/box/remover {usuario} · POST /api/box/codigo (código novo)
+   POST /api/conta/excluir {confirma: 'EXCLUIR'}   apaga a conta e tudo dela (LGPD)
    Admin (e-mails em ADMINS): GET /api/admin · POST /api/admin/box · POST /api/admin/teste · POST /api/admin/evento {id, status}
    Avisos no celular: POST /api/avisos {endpoint, p256dh, auth} · POST /api/avisos/sair {endpoint}
    POST /api/admin/demo                apaga e recria o mundo de demonstração (só o admin e o "-aluno" dele veem) */
@@ -341,6 +342,47 @@ async function papel(req, env, u) {
   return membros(req, env, u);
 }
 
+// tira o atleta do box (volta a escolher box no perfil); stories dele no box somem. Resultados ficam no histórico.
+async function remove(req, env, u) {
+  if (u.papel !== 'dono') return erro(req, 'sem-permissao', 403);
+  const alvo = await um(env, `select id from usuarios where id = ? and box = ? and papel != 'dono'`, Number((await corpo(req)).usuario), u.box);
+  if (!alvo) return erro(req, 'membro', 404);
+  const st = await todos(env, 'select id, imagem from stories where usuario = ? and box = ?', alvo.id, u.box);
+  await env.DB.batch([
+    env.DB.prepare(`update usuarios set box = null, papel = 'aluno' where id = ?`).bind(alvo.id),
+    env.DB.prepare('delete from story_reacoes where story in (select id from stories where usuario = ? and box = ?)').bind(alvo.id, u.box),
+    env.DB.prepare('delete from stories where usuario = ? and box = ?').bind(alvo.id, u.box)]);
+  await Promise.all(st.map((x) => env.IMGS.delete(x.imagem)));
+  return membros(req, env, u);
+}
+async function novoCodigo(req, env, u) {
+  if (u.papel !== 'dono') return erro(req, 'sem-permissao', 403);
+  await roda(env, 'update boxes set codigo = ? where id = ?', aleatorio(6), u.box);
+  return eu(req, env, u);
+}
+
+/* ---------- conta ---------- */
+// LGPD: apaga tudo da pessoa. O box que ela é dona continua (os atletas não perdem o box).
+async function excluiConta(req, env, u) {
+  if ((await corpo(req)).confirma !== 'EXCLUIR') return erro(req, 'confirma');
+  const imgs = [...await todos(env, 'select imagem from stories where usuario = ?', u.id), ...await todos(env, 'select imagem from eventos where autor = ? and imagem is not null', u.id)];
+  const q = (sql, ...p) => env.DB.prepare(sql).bind(...p);
+  await env.DB.batch([
+    q('delete from story_reacoes where usuario = ? or story in (select id from stories where usuario = ?)', u.id, u.id),
+    q('delete from stories where usuario = ?', u.id),
+    q('delete from res_treino where usuario = ?', u.id),
+    q('delete from res_teste where usuario = ?', u.id),
+    q('delete from eventos where autor = ?', u.id),
+    q('update treinos set autor = null where autor = ?', u.id),
+    q('delete from avisos_push where usuario = ?', u.id),
+    q('delete from sessoes where usuario = ?', u.id),
+    q('delete from codigos where email = ?', u.email),
+    q('update boxes set dono_email = null where dono_email = ?', u.email),
+    q('delete from usuarios where id = ?', u.id)]);
+  await Promise.all(imgs.map((x) => env.IMGS.delete(x.imagem)));
+  return json(req, { ok: true });
+}
+
 /* ---------- admin ---------- */
 async function admin(req, env) {
   const [boxes, testes, pend] = await Promise.all([
@@ -400,6 +442,7 @@ export default {
       if (p === '/api/perfil' && m === 'POST') return perfil(req, env, u);
       if (p === '/api/eventos' && m === 'POST') return pedeEvento(req, env, u);
       if (p === '/api/imagem' && m === 'POST') return imagem(req, env, url);
+      if (p === '/api/conta/excluir' && m === 'POST') return excluiConta(req, env, u);
       if (p === '/api/avisos' && m === 'POST') return inscreve(req, env, u);
       if (p === '/api/avisos/sair' && m === 'POST') { await roda(env, 'delete from avisos_push where endpoint = ? and usuario = ?', String((await corpo(req)).endpoint || ''), u.id); return json(req, { ok: true }); }
       if (p.startsWith('/api/admin')) {
@@ -422,6 +465,8 @@ export default {
       if (p === '/api/stories/reagir' && m === 'POST') return reageStory(req, env, u);
       if (p === '/api/stories/apagar' && m === 'POST') return apagaStory(req, env, u);
       if (p === '/api/box/papel' && m === 'POST') return papel(req, env, u);
+      if (p === '/api/box/remover' && m === 'POST') return remove(req, env, u);
+      if (p === '/api/box/codigo' && m === 'POST') return novoCodigo(req, env, u);
       return erro(req, 'nao-achei', 404);
     } catch (e) {
       console.error(e);
