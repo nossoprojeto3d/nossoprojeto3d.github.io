@@ -50,6 +50,15 @@ a{color:var(--a2)}
 .sem.atencao{background:color-mix(in srgb,var(--alerta) 9%,transparent);border-color:color-mix(in srgb,var(--alerta) 40%,transparent)}.sem.atencao .ponto{background:var(--alerta);box-shadow:0 0 0 5px color-mix(in srgb,var(--alerta) 18%,transparent)}
 .sem.grave{background:color-mix(in srgb,var(--erro) 9%,transparent);border-color:color-mix(in srgb,var(--erro) 40%,transparent)}.sem.grave .ponto{background:var(--erro);box-shadow:0 0 0 5px color-mix(in srgb,var(--erro) 18%,transparent)}
 .sem~.lado .bloco{padding:16px;margin-bottom:12px}.bloco .row{display:flex;align-items:center}
+.meds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px;margin-top:12px}@media (min-width:600px){.meds{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.med{text-align:center;min-width:0}.med .arco{height:64px;width:100%;max-width:128px;margin:0 auto;display:flex;align-items:flex-end}.med .arco .tr{flex:1;height:10px;background:var(--s2);border-radius:99px;overflow:hidden}.med .arco .tr i{display:block;height:100%;border-radius:99px}
+.med .vl{font:700 18px var(--mono);margin-top:-16px;position:relative}.med .nm{font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.med .lab{font-size:12px}
+.g-erros{height:150px;margin-top:6px}.g-erros[hidden],.colunas[hidden]{display:none}
+.recolhe>summary,.erro-l>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:28px}.recolhe>summary::-webkit-details-marker,.erro-l>summary::-webkit-details-marker{display:none}
+.seta{width:18px;height:18px;margin-left:auto;fill:none;stroke:var(--sub);stroke-width:2;stroke-linecap:round;transition:transform .15s;flex:none}details[open]>summary>.seta{transform:rotate(180deg)}
+.erro-l>summary{font-size:14px}.erro-l code{display:block;margin-top:6px}
+/* Vendas numa coluna só (15/12/2026): total em cima, lista embaixo */
+.uma{display:grid;gap:20px;max-width:820px}
 .barra{margin-top:12px}.barra .l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.barra .l b{font:500 13px var(--mono);white-space:nowrap}
 .barra .tr{height:10px;background:var(--s2);border-radius:99px;margin-top:5px;overflow:hidden}.barra .tr i{display:block;height:100%;border-radius:99px}
 .colunas{display:flex;gap:6px;height:110px;margin-top:12px}.colunas span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
@@ -256,6 +265,45 @@ const ONDE = { drive: 'Download (Google Drive)', brevo: 'E-mail (Brevo)', mp: 'P
 const CURTO = { brevo: 'E-mails (Brevo, Malha + HY)', workers: 'Acessos aos Workers', kvLeitura: 'Leituras no KV', kvEscrita: 'Gravações no KV', kvLista: 'Listagens no KV', kvApaga: 'Exclusões no KV',
   d1Leitura: 'Linhas lidas no D1', d1Escrita: 'Linhas gravadas no D1', supabase: 'Banco do Supabase' };
 const qtd = (n, id) => id === 'supabase' ? Math.round(n / 1048576) + ' MB' : n >= 1e6 ? (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : n >= 1e3 ? (n / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : String(n);
+const pctTxt = (p) => (p * 100).toLocaleString('pt-BR', { maximumFractionDigits: p < 0.1 ? 1 : 0 }) + '%';
+/* G2 (AntV, MIT): baixada só quando a aba Saúde abre, para o resto do painel não pesar ~1 MB */
+let g2 = null, graficos = [];
+const carregaG2 = () => g2 || (g2 = new Promise((ok, falha) => { if (window.G2) return ok(window.G2);
+  const sc = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/@antv/g2@5.4.9/dist/g2.min.js', onload: () => ok(window.G2), onerror: (e) => { g2 = null; falha(e); } });
+  document.head.appendChild(sc); }));
+async function graficosSaude(limites, dias, porDia) {
+  const G2 = await carregaG2();
+  if (aba !== 'saude') return;
+  graficos.forEach((c) => c.destroy()); graficos = [];
+  const css = getComputedStyle(document.documentElement), v = (n) => css.getPropertyValue(n).trim();
+  const OK = v('--ok'), AL = v('--alerta'), ER = v('--erro'), TRILHO = v('--h'), escuro = document.documentElement.dataset.tema !== 'claro';
+  const novo = (el) => { const c = new G2.Chart({ container: el, autoFit: true, theme: escuro ? 'classicDark' : 'classic' }); graficos.push(c); return c; };
+  /* medidor: faixa fina de fora com as zonas (80% e 95%) e o arco do uso por dentro */
+  limites.forEach((x, i) => {
+    const el = document.getElementById('arco-' + i); if (!el) return;
+    const p = x.usado == null ? 0 : Math.min(100, x.usado / x.limite * 100), q = x.usado == null ? 0 : Math.max(p, 1.5), meio = { type: 'theta', startAngle: -Math.PI, endAngle: 0 };
+    el.innerHTML = '';
+    const c = novo(el), base = { axis: false, legend: false, tooltip: false, animate: false, paddingBottom: -Math.round(el.clientHeight * 0.95) };
+    c.options({ type: 'spaceLayer', children: [
+      { type: 'interval', data: [{ t: 'a', v: 80, f: OK }, { t: 'b', v: 15, f: AL }, { t: 'c', v: 5, f: ER }], encode: { y: 'v', color: 't' }, transform: [{ type: 'stackY' }],
+        coordinate: { ...meio, innerRadius: 0.9, outerRadius: 1 }, style: { fill: (d) => d.f, fillOpacity: 0.55 }, ...base },
+      { type: 'interval', data: [{ t: 'u', v: q, f: p >= 95 ? ER : p >= 80 ? AL : OK }, { t: 'r', v: 100 - q, f: TRILHO }], encode: { y: 'v', color: 't' }, transform: [{ type: 'stackY' }],
+        coordinate: { ...meio, innerRadius: 0.62, outerRadius: 0.84 }, style: { fill: (d) => d.f, radius: 4 }, ...base, animate: { enter: { type: 'waveIn', duration: 700 } } }] });
+    c.render();
+  });
+  /* erros por dia: área suave */
+  const ge = $('#g-erros'); if (!ge) return;
+  ge.hidden = false; ge.nextElementSibling.hidden = true;
+  const dados = porDia.map((n, i) => ({ dia: i === 6 ? 'hoje' : dataBR(dias[i]), n }));
+  const c = novo(ge);
+  c.options({ type: 'view', data: dados, padding: 'auto', axis: { x: { title: false, labelAutoRotate: false }, y: { title: false, tickCount: 3, labelFormatter: (n) => Number.isInteger(n) ? n : '' } },
+    scale: { y: { domainMin: 0, nice: true } },
+    children: [
+      { type: 'area', encode: { x: 'dia', y: 'n', shape: 'smooth' }, style: { fill: `linear-gradient(180deg, ${ER} 0%, transparent 100%)`, fillOpacity: 0.45 }, tooltip: false },
+      { type: 'line', encode: { x: 'dia', y: 'n', shape: 'smooth' }, style: { stroke: ER, lineWidth: 2 }, tooltip: { title: 'dia', items: [{ channel: 'y', name: 'Erros' }] } },
+      { type: 'point', encode: { x: 'dia', y: 'n' }, style: { fill: ER, r: 3 }, tooltip: false }] });
+  c.render();
+}
 const corDe = (p) => p >= 0.95 ? 'var(--erro)' : p >= 0.8 ? 'var(--alerta)' : 'var(--ok)';
 async function telaSaude() {
   tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>';
@@ -273,25 +321,29 @@ async function telaSaude() {
   /* erros por dia, de 6 dias atrás até hoje */
   const dias = Array.from({ length: 7 }, (_, i) => menosDias(hojeBR(), 6 - i));
   const porDia = dias.map((d) => l.filter((e) => new Date(e.quando).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) === d).length), topo = Math.max(1, ...porDia);
-  const dl = L.downloads7, tdl = dl.ok + dl.falhas;
+  const dl = L.downloads7, tdl = dl.ok + dl.falhas, nNovos = l.filter((e) => e.quando > lidos).length;
   tela.innerHTML = `<div id="loja-est" style="margin-bottom:12px"></div>
   <div class="sem ${pontos.length ? (grave ? 'grave' : 'atencao') : ''}"><i class="ponto"></i><div><b>${pontos.length ? `${pontos.length} ponto${pontos.length > 1 ? 's' : ''} de atenção` : 'Tudo certo'}</b>
     <div class="lab">${pontos.length ? pontos.map(esc).join(' · ') : 'Nenhum limite perto do fim e nenhum erro novo.'} · conferido ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div></div></div>
   <div class="lado"><div class="card bloco"><b>Limites grátis de hoje</b>
-    ${L.limites.map((x) => { const p = x.usado == null ? 0 : x.usado / x.limite;
-      return `<div class="barra"><div class="l"><span>${CURTO[x.id] || esc(x.nome)}</span><b>${x.usado == null ? '<span class="lab">não medido</span>' : `${qtd(x.usado, x.id)} de ${qtd(x.limite, x.id)}`}</b></div>
-        <div class="tr" role="img" aria-label="${Math.floor(p * 100)}%"><i style="width:${x.usado == null ? 0 : Math.max(1.5, p * 100).toFixed(1)}%;background:${corDe(p)}"></i></div></div>`; }).join('')}
+    <div class="meds">${L.limites.map((x, i) => { const p = x.usado == null ? 0 : x.usado / x.limite;
+      return `<div class="med" role="img" aria-label="${CURTO[x.id] || esc(x.nome)}: ${x.usado == null ? 'não medido' : Math.floor(p * 100) + '%'}"><div class="arco" id="arco-${i}"><div class="tr"><i style="width:${x.usado == null ? 0 : Math.max(1.5, p * 100).toFixed(1)}%;background:${corDe(p)}"></i></div></div>
+        <div class="vl" style="color:${x.usado == null ? 'var(--sub)' : corDe(p)}">${x.usado == null ? '–' : pctTxt(p)}</div><div class="nm">${CURTO[x.id] || esc(x.nome)}</div>
+        <div class="lab">${x.usado == null ? 'não medido' : `${qtd(x.usado, x.id)} de ${qtd(x.limite, x.id)}`}</div></div>`; }).join('')}</div>
     <p class="lab" style="margin-top:10px">A Cloudflare zera à meia-noite UTC (21 h de Brasília). Passou de 80%, vocês recebem aviso no WhatsApp.</p></div>
   <div>
     <div class="card bloco"><b>Erros · 7 dias</b>
-      <div class="colunas" role="img" aria-label="Erros por dia: ${porDia.join(', ')}">${porDia.map((n, i) => `<span><i style="height:${n ? Math.max(8, n / topo * 100) : 0}%" class="${n ? 'tem' : ''}"></i><em>${n || ''}</em><small>${i === 6 ? 'hoje' : dataBR(dias[i])}</small></span>`).join('')}</div></div>
-    <div class="card bloco"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Últimos erros</b>${l.length ? '<span class="acoes-erros">' + (l.some((e) => e.quando > lidos) ? '<button class="bt2" id="lidos">Marcar lidos</button>' : '') + '<button class="bt" id="copiar-erros">Copiar para o Claude</button></span>' : ''}</div>
-      ${l.length ? `<div class="lista" style="margin-top:8px">${l.slice(0, 30).map((e) => `<div class="erro-l"><div>${e.quando > lidos ? '<span class="novo-e">novo</span> ' : ''}<b>${ONDE[e.tipo] || esc(e.tipo)}</b> <span class="lab">${quando(e.quando)}</span></div><code>${esc(e.detalhe || '(sem detalhe)')}</code></div>`).join('')}</div>
-        <p class="lab" style="margin-top:8px">Toque em Copiar e cole na conversa com o Claude: vai tudo junto, com os detalhes técnicos.</p>` : '<p class="sub" style="margin-top:8px">Nenhum erro nos últimos 7 dias.</p>'}</div>
+      <div id="g-erros" class="g-erros" hidden></div><div class="colunas" role="img" aria-label="Erros por dia: ${porDia.join(', ')}">${porDia.map((n, i) => `<span><i style="height:${n ? Math.max(8, n / topo * 100) : 0}%" class="${n ? 'tem' : ''}"></i><em>${n || ''}</em><small>${i === 6 ? 'hoje' : dataBR(dias[i])}</small></span>`).join('')}</div></div>
+    ${l.length ? `<details class="card bloco recolhe"${nNovos ? ' open' : ''}><summary><b>Últimos erros</b> <span class="lab">${l.length} em 7 dias</span>${nNovos ? ` <span class="novo-e">${nNovos} novo${nNovos > 1 ? 's' : ''}</span>` : ''}<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="acoes-erros" style="justify-content:flex-start;margin-top:10px">${nNovos ? '<button class="bt2" id="lidos">Marcar lidos</button>' : ''}<button class="bt" id="copiar-erros">Copiar para o Claude</button></div>
+      <div class="lista" style="margin-top:8px">${l.slice(0, 30).map((e) => `<details class="erro-l"><summary>${e.quando > lidos ? '<span class="novo-e">novo</span> ' : ''}<b>${ONDE[e.tipo] || esc(e.tipo)}</b> <span class="lab">${quando(e.quando)}</span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><code>${esc(e.detalhe || '(sem detalhe)')}</code></details>`).join('')}</div>
+      <p class="lab" style="margin-top:8px">Toque num erro para ver o detalhe. Copiar leva todos para a conversa com o Claude, com os detalhes técnicos.</p></details>`
+      : '<div class="card bloco"><b>Últimos erros</b><p class="sub" style="margin-top:8px">Nenhum erro nos últimos 7 dias.</p></div>'}
     <div class="card bloco"><b>Downloads · 7 dias</b>
       <div class="barra"><div class="l"><span>${tdl ? `${dl.ok} ok` : 'Nenhum download'}</span><b>${dl.falhas} falha${dl.falhas === 1 ? '' : 's'}</b></div><div class="tr"><i style="width:${tdl ? dl.ok / tdl * 100 : 0}%;background:${dl.falhas ? 'var(--alerta)' : 'var(--ok)'}"></i></div></div></div>
   </div></div><div style="height:90px"></div>`;
   estadoLoja();
+  graficosSaude(L.limites, dias, porDia).catch(() => {}); // sem a G2 (sem internet, CDN fora), ficam as barras simples
   const ld = $('#lidos');
   if (ld) ld.onclick = async () => { ld.disabled = true; try { await api('/api/painel/erros/lidos', {}); D = null; await carrega(); telaSaude(); } catch (e) { ld.disabled = false; } };
   const bt = $('#copiar-erros');
@@ -347,11 +399,11 @@ async function telaVendas() {
   const nome = periodo.p === 1 ? 'hoje' : periodo.p ? `em ${periodo.p} dias` : `de ${dataBR(P.de)} a ${dataBR(P.ate)}`;
   tela.innerHTML = `<div class="per" role="group" aria-label="Período">${PERIODOS.map(([t, n]) => `<button data-p="${n}" aria-pressed="${periodo.p === n}"${n ? '' : ' aria-label="Personalizado"'}>${n ? t : `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>${t}</span>`}</button>`).join('')}</div>
   ${periodo.p ? '' : `<form class="datas" id="fd"><label>De<input class="campo" type="date" name="de" value="${P.de}" max="${hojeBR()}"></label><label>Até<input class="campo" type="date" name="ate" value="${P.ate}" max="${hojeBR()}"></label><button class="bt">Ver</button></form>`}
-  <div class="lado"><div>
+  <div class="uma"><div>
     <div class="hero"><span class="lab">Vendido ${nome}</span><div class="v">${reais(P.total)}</div>
       <span class="c"><span class="nw">${P.vendas} venda(s)</span>${P.gratis ? ` · <span class="nw">${P.gratis} grátis</span>` : ''} · <span class="nw">${P.clientesNovos} cliente(s) novo(s)</span></span></div>
     </div>
-    <section><h2 style="margin-top:6px">Vendas</h2>
+    <section><h2>Vendas</h2>
       <div class="card lista">${D.ultimos.length ? D.ultimos.map((p) => `<div class="linha"><span class="t"><b>${esc(p.modelo)}</b><span class="lab">${quando(p.pago)} · ${esc(p.email)}</span></span><span class="valor">${p.valor ? reais(p.valor) + (p.licenca === 'comercial' ? ' com.' : '') : '<span style="color:var(--ok)">Grátis</span>'}</span></div>`).join('') : `<p class="sub" style="padding:16px">Nenhuma venda ${nome}.</p>`}</div>
       ${D.ultimos.length ? '<p class="lab" style="margin-top:8px">Até as 10 últimas do período</p>' : ''}</section>
   </div>`;
