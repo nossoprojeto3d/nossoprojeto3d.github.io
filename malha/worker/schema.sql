@@ -24,3 +24,5 @@ create table if not exists emails (dia text primary key, qtd integer not null);
 -- avisos para o robô do WhatsApp (busca em /api/avisos)
 create table if not exists ajustes (chave text primary key, valor text not null);
 create table if not exists avisos (id integer primary key, criado integer not null, texto text not null, enviado integer);
+-- limites por IP e por dia (login), contados no próprio D1
+create table if not exists limites (chave text primary key, n integer not null, ate integer not null);

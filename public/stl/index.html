@@ -449,7 +449,7 @@ function telaEntrar() {
     try { await api('/api/entrar', { email }); S.email = email; localStorage.setItem('malha.email', email); telaCodigo(); }
     catch (e) {
       $('#msg').className = 'msg erro';
-      $('#msg').textContent = e.message === 'espere' ? `Já mandamos um código. Espere ${e.segundos} s para pedir outro.` : e.message === 'email-invalido' ? 'Confira o e-mail.' : 'O e-mail não saiu agora. Tente de novo em instantes.';
+      $('#msg').textContent = e.message === 'espere' ? `Já mandamos um código. Espere ${e.segundos} s para pedir outro.` : e.message === 'email-invalido' ? 'Confira o e-mail.' : e.message === 'muitos-pedidos' ? 'Muitos pedidos de código agora. Tente de novo mais tarde.' : 'O e-mail não saiu agora. Tente de novo em instantes.';
       if (e.message === 'espere') setTimeout(telaCodigo, 1200);
     } finally { b.disabled = false; }
   };

@@ -45,3 +45,9 @@ test('erro e limite avisam uma vez só', async () => {
   await alertas(env, db);
   assert.equal(avisos.length, 2); // mesma hora e mesmo nível: nada novo
 });
+
+test('textoErros tira links e formatação do detalhe', () => {
+  const t = textoErros('interno', 1, 'GET /x/…: *falso* veja https://golpe.example/pix');
+  assert.ok(!t.includes('https://golpe'));
+  assert.ok(t.includes('[link]') && t.includes('falso') && !t.includes('*falso*'));
+});

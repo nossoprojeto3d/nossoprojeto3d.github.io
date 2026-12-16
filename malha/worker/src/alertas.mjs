@@ -26,8 +26,10 @@ export function textoLimite(item, usado, limite) {
   return `${nivelUso(usado, limite) >= 95 ? '🚨' : '⚠️'} *Malha: limite grátis perto do fim*\n${LIMITES[item].nome}: ${n(usado)} de ${n(limite)} (${Math.floor((usado / limite) * 100)}%)`;
 }
 
+// detalhe sem links nem formatação do WhatsApp (pode ter texto vindo de fora)
+const limpaDetalhe = (d) => String(d).replace(/https?:\/\/\S+/gi, '[link]').replace(/[*_~`]/g, '').slice(0, 160);
 export function textoErros(tipo, n, detalhe) {
-  return `⚠️ *Malha com erro*\n${TIPOS[tipo] || tipo}: ${n} falha${n > 1 ? 's' : ''} agora há pouco${detalhe ? `\n${String(detalhe).slice(0, 160)}` : ''}\nDetalhes no painel › Saúde`;
+  return `⚠️ *Malha com erro*\n${TIPOS[tipo] || tipo}: ${n} falha${n > 1 ? 's' : ''} agora há pouco${detalhe ? `\n${limpaDetalhe(detalhe)}` : ''}\nDetalhes no painel › Saúde`;
 }
 
 /* ---------- medições (cada uma devolve {item: usado}; se a fonte falhar, devolve {} e não avisa) ---------- */

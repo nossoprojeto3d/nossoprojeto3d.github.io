@@ -35,6 +35,8 @@ import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
+// códigos de login por dia: o resto da cota fica para os e-mails de compra; por IP por hora contra quem pede em massa
+const LIMITE_CODIGOS_DIA = 200, CODIGOS_POR_IP = 10, TENTATIVAS_POR_IP = 30;
 const MP = 'https://api.mercadopago.com';
 
 const cors = (req) => {
@@ -53,6 +55,17 @@ const roda = (env, sql, ...p) => env.DB.prepare(sql).bind(...p).run();
 const saude = (env, tipo, ok, ms, detalhe = '') =>
   roda(env, 'insert into saude (quando, tipo, ok, ms, detalhe) values (?,?,?,?,?)', agora(), tipo, ok ? 1 : 0, ms, String(detalhe).slice(0, 300)).catch(() => {});
 
+/* ---------- limites (D1, atômico) ---------- */
+// soma 1 no balde da chave (zera quando a janela vence) e diz se passou de max
+async function estourou(env, chave, max, janela) {
+  const t = agora();
+  const r = await um(env, `insert into limites (chave, n, ate) values (?, 1, ?) on conflict(chave) do update set
+    n = case when ate < ? then 1 else n + 1 end, ate = case when ate < ? then excluded.ate else ate end returning n`, chave, t + janela, t, t);
+  return r.n > max;
+}
+// IP guardado só como hash curto
+const chaveIp = async (req, env, tipo) => tipo + ':' + (await sha256((req.headers.get('cf-connecting-ip') || 'sem-ip') + ':' + env.SEGREDO)).slice(0, 20);
+
 /* ---------- login ---------- */
 async function cliente(req, env) {
   const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
@@ -67,16 +80,17 @@ async function emailDoDia(env) {
   return { dia, qtd: r ? r.qtd : 0 };
 }
 async function mandaEmail(env, para, assunto, html, texto) {
-  const { dia, qtd } = await emailDoDia(env);
-  if (qtd >= LIMITE_EMAILS_DIA) { await saude(env, 'brevo', false, 0, 'limite do dia'); throw new Error('limite de e-mails'); }
+  // reserva a vaga antes de enviar (atômico); se a Brevo falhar, devolve
+  const dia = new Date().toISOString().slice(0, 10);
+  const vaga = await um(env, 'insert into emails (dia, qtd) values (?, 1) on conflict(dia) do update set qtd = qtd + 1 where qtd < ? returning qtd', dia, LIMITE_EMAILS_DIA);
+  if (!vaga) { await saude(env, 'brevo', false, 0, 'limite do dia'); throw new Error('limite de e-mails'); }
   const t0 = agora();
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST', headers: { 'api-key': env.BREVO_KEY, 'content-type': 'application/json' },
     body: JSON.stringify({ sender: { name: 'Malha', email: env.REMETENTE }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto }),
   });
   await saude(env, 'brevo', r.ok, agora() - t0, r.ok ? '' : await r.text());
-  if (!r.ok) throw new Error('brevo ' + r.status);
-  await roda(env, 'insert into emails (dia, qtd) values (?, 1) on conflict(dia) do update set qtd = qtd + 1', dia);
+  if (!r.ok) { await roda(env, 'update emails set qtd = qtd - 1 where dia = ?', dia); throw new Error('brevo ' + r.status); }
 }
 const casca = (miolo) => `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#111">${miolo}<p style="color:#888;font-size:12px;margin-top:32px">Malha, por Nosso Projeto 3D</p></div>`;
 
@@ -88,6 +102,8 @@ async function entrar(req, env) {
   const envios = c ? JSON.parse(c.envios) : [];
   const espera = esperaCodigo(envios, t);
   if (espera) return erro(req, 'espere', 429, { segundos: espera });
+  if (await estourou(env, await chaveIp(req, env, 'entrar'), CODIGOS_POR_IP, 3600e3)) return erro(req, 'muitos-pedidos', 429);
+  if (await estourou(env, 'codigos:' + new Date(t).toISOString().slice(0, 10), LIMITE_CODIGOS_DIA, DIA)) return erro(req, 'muitos-pedidos', 429);
   const codigo = codigoEntrada();
   const novos = [...envios.filter((x) => t - x < 3600e3), t];
   await roda(env, `insert into codigos (email, hash, ate, tentativas, envios) values (?,?,?,0,?)
@@ -103,14 +119,17 @@ async function entrar(req, env) {
 
 async function confirmar(req, env) {
   const b = await corpo(req), email = normalizaEmail(b.email), codigo = String(b.codigo || '').replace(/\D/g, '');
-  const c = await um(env, 'select * from codigos where email = ?', email);
-  if (!c || !c.hash || c.ate < agora()) return erro(req, 'codigo-vencido');
-  if (c.tentativas >= 5) return erro(req, 'tentativas', 429);
-  if (await sha256(email + ':' + codigo + ':' + env.SEGREDO) !== c.hash) {
-    await roda(env, 'update codigos set tentativas = tentativas + 1 where email = ?', email);
-    return erro(req, 'codigo-errado', 400, { restam: 4 - c.tentativas });
+  if (await estourou(env, await chaveIp(req, env, 'confirmar'), TENTATIVAS_POR_IP, 3600e3)) return erro(req, 'tentativas', 429);
+  const t = agora();
+  // gasta a tentativa antes de comparar, numa instrução só: palpites em paralelo não passam de 5
+  const c = await um(env, 'update codigos set tentativas = tentativas + 1 where email = ? and hash is not null and ate > ? and tentativas < 5 returning hash, tentativas', email, t);
+  if (!c) {
+    const v = await um(env, 'select hash, ate from codigos where email = ?', email);
+    return !v || !v.hash || v.ate < t ? erro(req, 'codigo-vencido') : erro(req, 'tentativas', 429);
   }
-  await roda(env, 'update codigos set hash = null where email = ?', email);
+  if (await sha256(email + ':' + codigo + ':' + env.SEGREDO) !== c.hash) return erro(req, 'codigo-errado', 400, { restam: 5 - c.tentativas });
+  const usado = await roda(env, 'update codigos set hash = null where email = ? and hash = ?', email, c.hash);
+  if (!usado.meta.changes) return erro(req, 'codigo-vencido'); // código de uso único
   await roda(env, 'insert into clientes (email, criado) values (?, ?) on conflict(email) do nothing', email, agora());
   const cl = await um(env, 'select id from clientes where email = ?', email);
   const token = aleatorio(40, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
@@ -162,7 +181,7 @@ async function comprar(req, env, cl) {
   if (!m) return erro(req, 'modelo', 404);
   const valor = licenca === 'comercial' ? m.preco_comercial : m.preco;
   if (valor == null) return erro(req, 'sem-licenca-comercial');
-  if (b.nome && String(b.nome).trim()) await roda(env, 'update clientes set nome = ? where id = ?', String(b.nome).trim().slice(0, 80), cl.id);
+  if (b.nome && String(b.nome).trim()) await roda(env, 'update clientes set nome = ? where id = ?', String(b.nome).replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 80), cl.id);
   /* já tem esse arquivo com essa licença (ou melhor)? não cobra de novo */
   const ja = await um(env, `select * from pedidos where cliente = ? and modelo = ? and status = 'pago' and (licenca = ? or licenca = 'comercial')`, cl.id, m.id, licenca);
   if (ja) return json(req, { pedido: pedidoPublico(ja, m), jaTinha: true });
@@ -301,7 +320,8 @@ async function entregaZip(req, env, ctx, id) {
 async function membro(req, env) {
   const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!tk) return false;
-  if (env.PAINEL_TESTE && tk === env.PAINEL_TESTE) return true; // só no teste local (.dev.vars)
+  const local = ['localhost', '127.0.0.1'].includes(new URL(req.url).hostname);
+  if (local && env.PAINEL_TESTE && tk === env.PAINEL_TESTE) return true; // só no teste local (.dev.vars), nunca no ar
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/achadinhos_membros?select=user_id&limit=1`, { headers: { apikey: env.SUPABASE_KEY, authorization: 'Bearer ' + tk } });
   const l = r.ok ? await r.json().catch(() => []) : [];
   return Array.isArray(l) && l.length > 0;
@@ -390,6 +410,10 @@ async function poeNoAr(req, env) {
   await roda(env, 'update modelos set publicado = ?, atualizado = ? where id = ?', b.publicado ? 1 : 0, agora(), m.id);
   return json(req, { ok: true });
 }
+// cor só #RGB a #RRGGBBAA e link só http(s): a loja põe isso em style e href
+const limpaCores = (l) => (Array.isArray(l) ? l.slice(0, 20) : []).filter((c) => c && typeof c === 'object').map((c) => ({
+  hex: /^#[0-9a-f]{3,8}$/i.test(c.hex) ? c.hex : '#888888', nome: String(c.nome || '').slice(0, 60), marca: String(c.marca || '').slice(0, 60),
+  link: /^https?:\/\//i.test(c.link || '') ? String(c.link).slice(0, 500) : '' }));
 async function salvaModelo(req, env) {
   const b = await corpo(req), t = agora();
   const nome = String(b.nome || '').trim().slice(0, 120);
@@ -415,7 +439,7 @@ async function salvaModelo(req, env) {
     values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict(id) do update set nome=excluded.nome, descricao=excluded.descricao, preco=excluded.preco, preco_comercial=excluded.preco_comercial,
     fotos=excluded.fotos, cores=excluded.cores, ficha=excluded.ficha, drive=excluded.drive, arquivo=excluded.arquivo, tamanho=excluded.tamanho, conteudo=excluded.conteudo,
     publicado=excluded.publicado, atualizado=excluded.atualizado`, // ordem só muda pelo Destaque
-    id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, lista(b.fotos), lista(b.cores), JSON.stringify(b.ficha && typeof b.ficha === 'object' ? b.ficha : {}),
+    id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, lista(b.fotos), JSON.stringify(limpaCores(b.cores)), JSON.stringify(b.ficha && typeof b.ficha === 'object' ? b.ficha : {}),
     drive || null, arq && arq.nome, arq && arq.tamanho, JSON.stringify(arq ? arq.conteudo : []), b.publicado ? 1 : 0, 0, t, t);
   return json(req, { modelo: abreModelo(await um(env, 'select * from modelos where id = ?', id)) });
 }
@@ -432,7 +456,7 @@ async function salvaFoto(req, env) {
 async function foto(env, id) {
   const { value, metadata } = await env.FOTOS.getWithMetadata(id, { type: 'arrayBuffer', cacheTtl: 86400 });
   if (!value) return new Response('', { status: 404 });
-  return new Response(value, { headers: { 'content-type': metadata.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' } });
+  return new Response(value, { headers: { 'content-type': metadata.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } });
 }
 
 /* prévia do link por modelo: o WhatsApp não lê o que vem depois do # da loja, então o link compartilhado é /m/ID aqui */
@@ -474,8 +498,8 @@ async function salvaNumeros(req, env) {
 }
 
 async function avisos(req, env) {
-  const l = await todos(env, 'select id, texto from avisos where enviado is null order by id limit 10');
-  if (l.length) await roda(env, `update avisos set enviado = ? where id in (${l.map(() => '?').join(',')})`, agora(), ...l.map((a) => a.id));
+  // pega e marca numa instrução só: duas buscas juntas do robô não mandam o mesmo aviso duas vezes
+  const l = (await todos(env, 'update avisos set enviado = ? where id in (select id from avisos where enviado is null order by id limit 10) returning id, texto', agora())).sort((a, b) => a.id - b.id);
   return json(req, { avisos: l.map((a) => a.texto), numeros: await numerosAlerta(env) });
 }
 
@@ -485,7 +509,13 @@ async function confereTodos(env) {
   for (const p of l) await atualiza(env, p);
   await roda(env, 'delete from saude where quando < ?', agora() - 30 * DIA);
   await roda(env, 'delete from sessoes where ate < ?', agora());
+  await roda(env, 'delete from codigos where ate < ?', agora() - DIA);
+  await roda(env, 'delete from limites where ate < ?', agora());
+  await roda(env, 'delete from avisos where enviado < ?', agora() - 30 * DIA);
 }
+
+// rota sem o que o visitante digitou: /api/... só com letras e barras, o resto vira /x/…
+const rotaLimpa = (c) => c.startsWith('/api/') ? c.replace(/[^a-z/-]/gi, '').slice(0, 40) : '/' + (c.split('/')[1] || '').replace(/[^a-z]/gi, '').slice(0, 10) + '/…';
 
 export default {
   async fetch(req, env, ctx) {
@@ -495,7 +525,10 @@ export default {
       if (M === 'GET' && c.startsWith('/d/')) return await entregaZip(req, env, ctx, c.slice(3));
       if (M === 'GET' && c.startsWith('/f/')) return await foto(env, c.slice(3));
       if (M === 'GET' && c.startsWith('/og/')) return await foto(env, 'og:' + c.slice(4));
-      if (M === 'GET' && c.startsWith('/m/')) return await compartilhar(req, env, decodeURIComponent(c.slice(3)));
+      if (M === 'GET' && c.startsWith('/m/')) {
+        let id; try { id = decodeURIComponent(c.slice(3)); } catch { return Response.redirect(env.LOJA || 'https://nossoprojeto3d.com.br/stl/', 302); }
+        return await compartilhar(req, env, id);
+      }
       if (M === 'GET' && c === '/api/modelos') return await modelos(req, env);
       if (M === 'POST' && c === '/api/entrar') return await entrar(req, env);
       if (M === 'POST' && c === '/api/confirmar') return await confirmar(req, env);
@@ -537,7 +570,7 @@ export default {
       return erro(req, 'rota', 404);
     } catch (e) {
       console.error(e);
-      ctx.waitUntil(saude(env, 'interno', false, 0, M + ' ' + c + ': ' + (e && e.message))); // aparece na tela Erros do painel
+      ctx.waitUntil(saude(env, 'interno', false, 0, M + ' ' + rotaLimpa(c) + ': ' + String(e && e.message).slice(0, 120))); // aparece na tela Erros do painel
       return erro(req, 'interno', 500);
     }
   },
