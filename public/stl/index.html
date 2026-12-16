@@ -429,6 +429,20 @@ async function compra(modelo, licenca) {
   } catch (e) { if (e.message === 'manutencao') { S.manut = 1; return telaManut(); } aviso(e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
 }
 
+/* Turnstile (Cloudflare, grátis): na maioria das vezes passa sozinho, sem clique; o Worker só exige de e-mail novo */
+const TS = { token: '', id: null, carregando: false };
+function ligaTurnstile() {
+  const sitekey = location.hostname === 'localhost' ? '1x00000000000000000000AA' : '0x4AAAAAAGx8wI8NQgxWpBzg';
+  const desenha = () => { TS.carregando = false; if (!$('#ts')) return;
+    TS.id = turnstile.render('#ts', { sitekey, appearance: 'interaction-only', language: 'pt-br',
+      callback: (t) => { TS.token = t; }, 'expired-callback': () => { TS.token = ''; }, 'error-callback': () => { TS.token = ''; } }); };
+  TS.token = ''; TS.id = null;
+  if (window.turnstile) return desenha();
+  TS.carregando = true;
+  const s = Object.assign(document.createElement('script'), { src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', async: true });
+  s.onload = desenha; s.onerror = () => { TS.carregando = false; };
+  document.head.appendChild(s);
+}
 function telaEntrar() {
   marcaAba('');
   if (S.token) { location.hash = '#/meus'; return; }
@@ -438,20 +452,23 @@ function telaEntrar() {
     <form id="f-email" style="margin-top:22px;display:grid;gap:12px">
       <label class="lab" for="email" style="text-align:left">Seu e-mail</label>
       <input class="campo" id="email" type="email" inputmode="email" autocomplete="email" required placeholder="voce@gmail.com" value="${esc(S.email)}">
+      <div id="ts"></div>
       <button class="bt cheio" type="submit">Receber código</button>
       <p class="msg" id="msg"></p>
       <p class="lab" style="text-align:left;line-height:1.5">Ao entrar, você também recebe por e-mail o aviso quando um arquivo novo é lançado na Malha. Só isso: nada de propaganda de outras coisas, e você pode pedir para parar quando quiser. <a href="#/termos" style="color:var(--a2)">Termos</a></p>
     </form></div>`;
+  ligaTurnstile();
   $('#f-email').onsubmit = async (ev) => {
     ev.preventDefault();
     const email = $('#email').value.trim().toLowerCase(), b = ev.target.querySelector('button');
     b.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = 'Enviando…';
-    try { await api('/api/entrar', { email }); S.email = email; localStorage.setItem('malha.email', email); telaCodigo(); }
+    for (let i = 0; i < 20 && TS.carregando && !TS.token; i++) await new Promise((r) => setTimeout(r, 250)); // espera a verificação automática (até 5 s)
+    try { await api('/api/entrar', { email, turnstile: TS.token }); S.email = email; localStorage.setItem('malha.email', email); telaCodigo(); }
     catch (e) {
       $('#msg').className = 'msg erro';
-      $('#msg').textContent = e.message === 'espere' ? `Já mandamos um código. Espere ${e.segundos} s para pedir outro.` : e.message === 'email-invalido' ? 'Confira o e-mail.' : e.message === 'muitos-pedidos' ? 'Muitos pedidos de código agora. Tente de novo mais tarde.' : 'O e-mail não saiu agora. Tente de novo em instantes.';
+      $('#msg').textContent = e.message === 'espere' ? `Já mandamos um código. Espere ${e.segundos} s para pedir outro.` : e.message === 'email-invalido' ? 'Confira o e-mail.' : e.message === 'muitos-pedidos' ? 'Muitos pedidos de código agora. Tente de novo mais tarde.' : e.message === 'verificar' ? 'Confirme abaixo que você não é um robô e toque em Receber código de novo.' : 'O e-mail não saiu agora. Tente de novo em instantes.';
       if (e.message === 'espere') setTimeout(telaCodigo, 1200);
-    } finally { b.disabled = false; }
+    } finally { b.disabled = false; TS.token = ''; if (window.turnstile && TS.id != null) turnstile.reset(TS.id); } // cada token vale uma vez
   };
 }
 

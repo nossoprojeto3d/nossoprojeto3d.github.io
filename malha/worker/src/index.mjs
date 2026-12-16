@@ -96,8 +96,21 @@ async function mandaEmail(env, para, assunto, html, texto) {
 }
 const casca = (miolo) => `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#111">${miolo}<p style="color:#888;font-size:12px;margin-top:32px">Malha, por Nosso Projeto 3D</p></div>`;
 
+/* Turnstile (Cloudflare, grátis): só e-mail novo passa por ele. Fora do ar = não trava (os limites seguem valendo) */
+const TURNSTILE_TESTE = '1x0000000000000000000000000000000AA'; // chave de teste da Cloudflare: sempre aprova
+async function humano(req, env, token) {
+  const secret = env.TURNSTILE_SECRET || (env.LOCAL === '1' ? TURNSTILE_TESTE : '');
+  if (!secret) return true; // sem segredo configurado não trava o login
+  if (!token) return false;
+  try {
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST',
+      body: new URLSearchParams({ secret, response: String(token).slice(0, 2048), remoteip: req.headers.get('cf-connecting-ip') || '' }) });
+    return !!(await r.json()).success;
+  } catch { return true; }
+}
+
 async function entrar(req, env) {
-  const email = normalizaEmail((await corpo(req)).email);
+  const b = await corpo(req), email = normalizaEmail(b.email);
   if (!emailValido(email)) return erro(req, 'email-invalido');
   const t = agora();
   const c = await um(env, 'select envios from codigos where email = ?', email);
@@ -108,6 +121,8 @@ async function entrar(req, env) {
   if (await estourou(env, await chaveIp(req, env, 'entrar'), CODIGOS_POR_IP, 3600e3)) return erro(req, 'muitos-pedidos', 429);
   // o teto do dia vale só para e-mail novo: quem já é cliente sempre consegue entrar
   const jaCliente = await um(env, 'select 1 from clientes where email = ?', email);
+  // e-mail novo prova que é gente; reenviar o código na mesma hora não pede de novo
+  if (!jaCliente && !envios.some((x) => t - x < 3600e3) && !(await humano(req, env, b.turnstile))) return erro(req, 'verificar', 403);
   if (!jaCliente && await estourou(env, 'codigos:' + new Date(t).toISOString().slice(0, 10), LIMITE_CODIGOS_DIA, DIA)) return erro(req, 'muitos-pedidos', 429);
   const codigo = codigoEntrada();
   const novos = [...envios.filter((x) => t - x < 3600e3), t];
@@ -326,8 +341,8 @@ async function entregaZip(req, env, ctx, id) {
 async function membro(req, env) {
   const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!tk) return false;
-  const local = ['localhost', '127.0.0.1'].includes(new URL(req.url).hostname);
-  if (local && env.PAINEL_TESTE && tk === env.PAINEL_TESTE) return true; // só no teste local (.dev.vars), nunca no ar
+  // LOCAL=1 só existe no teste local (wrangler dev --var LOCAL:1): o wrangler dev troca o host da URL pelo do ar
+  if (env.LOCAL === '1' && env.PAINEL_TESTE && tk === env.PAINEL_TESTE) return true; // só no teste local (.dev.vars), nunca no ar
   const r = await fetch(`${env.SUPABASE_URL}/rest/v1/achadinhos_membros?select=user_id&limit=1`, { headers: { apikey: env.SUPABASE_KEY, authorization: 'Bearer ' + tk } });
   const l = r.ok ? await r.json().catch(() => []) : [];
   return Array.isArray(l) && l.length > 0;
