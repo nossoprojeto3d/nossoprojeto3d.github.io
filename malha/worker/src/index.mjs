@@ -22,7 +22,7 @@
    POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
    GET  /api/painel/erros          falhas dos últimos 7 dias (Drive, e-mail, Mercado Pago e erros internos) para a tela Erros; o banco guarda 30 dias
    POST /api/painel/erros/lidos    marca todos os erros como lidos (o selo do painel zera, para todos que usam o painel)
-   GET  /api/painel/limites        uso de hoje de cada limite grátis (Brevo, Cloudflare, Supabase); usado null = não deu para medir
+   GET  /api/painel/limites        uso de hoje de cada limite grátis (Brevo, Cloudflare, Supabase; usado null = não deu para medir) e downloads de 7 dias, para a aba Saúde
    POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
    POST /api/painel/og?id=&foto=   corpo = JPEG da prévia do link do modelo (feito no painel a partir da 1ª foto)
@@ -507,7 +507,10 @@ export default {
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
         if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
-        if (M === 'GET' && c === '/api/painel/limites') { const u = await usoAtual(env); return json(req, { limites: Object.entries(LIMITES).map(([id, l]) => ({ id, ...l, usado: u[id] ?? null })) }); }
+        if (M === 'GET' && c === '/api/painel/limites') {
+          const u = await usoAtual(env), dl = await um(env, `select sum(ok = 1) as ok, sum(ok = 0) as falhas from saude where tipo = 'drive' and quando > ?`, agora() - 7 * DIA);
+          return json(req, { limites: Object.entries(LIMITES).map(([id, l]) => ({ id, ...l, usado: u[id] ?? null })), downloads7: { ok: dl.ok || 0, falhas: dl.falhas || 0 } });
+        }
         if (M === 'GET' && c === '/api/painel/erros') return json(req, { lidos: await errosLidos(env), erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 7 * DIA) });
         if (M === 'POST' && c === '/api/painel/erros/lidos') { await roda(env, `insert into ajustes (chave, valor) values ('erros_lidos', ?) on conflict(chave) do update set valor = excluded.valor`, String(agora())); return json(req, { ok: true }); }
         return erro(req, 'rota', 404);
