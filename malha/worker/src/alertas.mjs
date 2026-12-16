@@ -12,7 +12,23 @@ export const LIMITES = {
   d1Leitura: { nome: 'Linhas lidas no D1 do dia (Cloudflare)', limite: 5000000 },
   d1Escrita: { nome: 'Linhas gravadas no D1 do dia (Cloudflare)', limite: 100000 },
   supabase: { nome: 'Tamanho do banco do Supabase', limite: 500 * 1024 * 1024 },
+  codigos: { nome: 'Códigos de login para e-mail novo hoje (Malha)', limite: 200 },
 };
+
+/* Plano da Brevo: o cron lê a cada 2 min e grava em ajustes.brevo_plano; o Worker ajusta os tetos sozinho.
+   Grátis: 300/dia para a conta (Malha + HY). Pago (Starter): créditos do mês, sem limite por dia. */
+export const TETOS = { gratis: { emails: 280, codigos: 200 }, pago: { emails: 1500, codigos: 1000 } };
+export const RESERVA_COMPRAS = 100; // no plano pago, os últimos créditos do mês ficam para os e-mails de compra
+export function lePlano(plan) {
+  const l = Array.isArray(plan) ? plan : [], s = l.find((p) => p.creditsType === 'sendLimit');
+  return { pago: l.some((p) => p.type && p.type !== 'free'), restam: s ? Number(s.credits) : null };
+}
+export async function planoBrevo(env, db) {
+  const v = (await db.um(env, `select valor from ajustes where chave = 'brevo_plano'`))?.valor;
+  try { return { ...{ pago: false, restam: null }, ...JSON.parse(v) }; } catch (e) { return { pago: false, restam: null }; }
+}
+export const tetos = (p) => ({ ...(p.pago ? TETOS.pago : TETOS.gratis), pago: p.pago, restam: p.restam });
+export const limitesAgora = (p) => ({ ...LIMITES, codigos: { ...LIMITES.codigos, limite: tetos(p).codigos } });
 const TIPOS = { drive: 'Download (Google Drive)', brevo: 'E-mail (Brevo)', mp: 'Pix (Mercado Pago)', interno: 'Erro interno do Worker' };
 
 /* 0 = tranquilo, 80 = perto, 95 = quase batendo */
@@ -36,8 +52,13 @@ export function textoErros(tipo, n, detalhe) {
 async function usoBrevo(env) {
   const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': env.BREVO_KEY } });
   if (!r.ok) return {};
-  const p = ((await r.json()).plan || []).find((x) => x.creditsType === 'sendLimit');
-  return p ? { brevo: LIMITES.brevo.limite - p.credits } : {};
+  const p = lePlano((await r.json()).plan);
+  // no pago não há limite por dia: o aviso de créditos do mês sai em alertas()
+  return p.pago || p.restam === null ? {} : { brevo: LIMITES.brevo.limite - p.restam };
+}
+async function usoCodigos(env) {
+  const r = await env.DB.prepare('select n, ate from limites where chave = ?').bind('codigos:' + new Date().toISOString().slice(0, 10)).first();
+  return { codigos: r && r.ate > Date.now() ? r.n : 0 };
 }
 
 async function usoCloudflare(env) {
@@ -63,7 +84,7 @@ async function usoSupabase(env) {
 }
 
 /* uso de agora de tudo que tem limite grátis ({item: usado}); item que não deu para medir fica de fora */
-export const usoAtual = async (env) => Object.assign({}, ...(await Promise.all([usoBrevo, usoCloudflare, usoSupabase].map((f) => f(env).catch(() => ({}))))));
+export const usoAtual = async (env) => Object.assign({}, ...(await Promise.all([usoBrevo, usoCloudflare, usoSupabase, usoCodigos].map((f) => f(env).catch(() => ({}))))));
 
 /* roda no cron (a cada 2 min); db = { um, todos, roda } do index */
 export async function alertas(env, db) {
@@ -88,17 +109,32 @@ export async function alertas(env, db) {
     await grava('alerta_erro_' + e.tipo, t);
   }
 
+  /* plano da Brevo a cada execução: assinou o Starter, em até 2 min a loja já usa a folga nova */
+  const anterior = await planoBrevo(env, db), tinha = (await ajuste('brevo_plano')) !== undefined;
+  try {
+    const r = await fetch('https://api.brevo.com/v3/account', { headers: { 'api-key': env.BREVO_KEY } });
+    if (r.ok) {
+      const p = lePlano((await r.json()).plan);
+      await grava('brevo_plano', JSON.stringify(p));
+      if (p.pago !== anterior.pago && tinha) await avisa(p.pago ? '✅ *Malha: plano pago da Brevo ativo*\nA loja já aceita até ' + TETOS.pago.codigos + ' códigos de login por dia.' : 'ℹ️ *Malha: Brevo voltou ao plano grátis*\nTetos de volta a ' + TETOS.gratis.codigos + ' códigos por dia.');
+      if (p.pago && p.restam !== null && p.restam < 500) {
+        const [d] = String((await ajuste('alerta_brevo_mes')) || '').split(':'), dia = new Date(t).toISOString().slice(0, 10);
+        if (d !== dia) { await avisa(`🚨 *Malha: créditos da Brevo acabando*\nRestam ${p.restam} e-mails no mês.`); await grava('alerta_brevo_mes', dia); }
+      }
+    }
+  } catch (e) { /* Brevo fora: mantém o último plano conhecido */ }
+
   /* limites: confere a cada 30 min */
   if (t - (Number(await ajuste('alerta_limites_quando')) || 0) < 30 * 60e3) return;
   await grava('alerta_limites_quando', t);
   const dia = new Date(t).toISOString().slice(0, 10);
-  const uso = await usoAtual(env);
+  const uso = await usoAtual(env), lim = limitesAgora(await planoBrevo(env, db));
   for (const [item, usado] of Object.entries(uso)) {
-    const nivel = nivelUso(usado, LIMITES[item].limite);
+    const nivel = nivelUso(usado, lim[item].limite);
     if (!nivel) continue;
     const [d, nv] = String((await ajuste('alerta_lim_' + item)) || '').split(':');
     if (d === dia && Number(nv) >= nivel) continue;
-    await avisa(textoLimite(item, usado, LIMITES[item].limite));
+    await avisa(textoLimite(item, usado, lim[item].limite));
     await grava('alerta_lim_' + item, `${dia}:${nivel}`);
   }
 }

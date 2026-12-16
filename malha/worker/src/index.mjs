@@ -29,14 +29,14 @@
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
    GET  /api/avisos                avisos de venda, erros e limites grátis ainda não mandados, com os números que recebem (e marca como mandados; os alertas saem de alertas.mjs no cron) */
 import { infoArquivo, pedaco } from './drive.mjs';
-import { alertas, usoAtual, LIMITES } from './alertas.mjs';
+import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
 import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
-const DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
+const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
 // códigos de login por dia: o resto da cota fica para os e-mails de compra; por IP por hora contra quem pede em massa
-const LIMITE_CODIGOS_DIA = 200, CODIGOS_POR_IP = 10, TENTATIVAS_POR_IP = 30;
+const CODIGOS_POR_IP = 10, TENTATIVAS_POR_IP = 30;
 // palpites por código: 5 por IP (um estranho sozinho não queima o código do cliente) e 15 no total (contra quem usa muitos IPs)
 const PALPITES_POR_IP = 5, PALPITES_POR_CODIGO = 15, FALHAS_ACESSO_POR_IP = 20;
 const MP = 'https://api.mercadopago.com';
@@ -87,8 +87,8 @@ async function emailDoDia(env) {
 }
 async function mandaEmail(env, para, assunto, html, texto) {
   // reserva a vaga antes de enviar (atômico); se a Brevo falhar, devolve
-  const dia = new Date().toISOString().slice(0, 10);
-  const vaga = await um(env, 'insert into emails (dia, qtd) values (?, 1) on conflict(dia) do update set qtd = qtd + 1 where qtd < ? returning qtd', dia, LIMITE_EMAILS_DIA);
+  const dia = new Date().toISOString().slice(0, 10), teto = tetos(await planoBrevo(env, { um }));
+  const vaga = await um(env, 'insert into emails (dia, qtd) values (?, 1) on conflict(dia) do update set qtd = qtd + 1 where qtd < ? returning qtd', dia, teto.emails);
   if (!vaga) { await saude(env, 'brevo', false, 0, 'limite do dia'); throw new Error('limite de e-mails'); }
   const t0 = agora();
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -127,7 +127,10 @@ async function entrar(req, env) {
   const jaCliente = await um(env, 'select 1 from clientes where email = ?', email);
   // e-mail novo prova que é gente; reenviar o código na mesma hora não pede de novo
   if (!jaCliente && !envios.some((x) => t - x < 3600e3) && !(await humano(req, env, b.turnstile))) return erro(req, 'verificar', 403);
-  if (!jaCliente && await estourou(env, 'codigos:' + new Date(t).toISOString().slice(0, 10), LIMITE_CODIGOS_DIA, DIA)) return erro(req, 'muitos-pedidos', 429);
+  const teto = tetos(await planoBrevo(env, { um }));
+  // no plano pago, os últimos créditos do mês ficam para os e-mails de compra
+  if (!jaCliente && teto.pago && teto.restam !== null && teto.restam < RESERVA_COMPRAS) return erro(req, 'muitos-pedidos', 429);
+  if (!jaCliente && await estourou(env, 'codigos:' + new Date(t).toISOString().slice(0, 10), teto.codigos, DIA)) return erro(req, 'muitos-pedidos', 429);
   const codigo = codigoEntrada();
   const novos = [...envios.filter((x) => t - x < 3600e3), t];
   await roda(env, `insert into codigos (email, hash, ate, tentativas, envios) values (?,?,?,0,?)
@@ -399,7 +402,7 @@ async function painel(req, env) {
     ultimos: await todos(env, `select p.id, p.valor, p.licenca, p.pago, m.nome as modelo, c.email from pedidos p join modelos m on m.id = p.modelo join clientes c on c.id = p.cliente
       where p.status = 'pago' and p.pago >= ? and p.pago < ? and ${SEM_TESTE} order by p.pago desc limit 10`, ini, fim),
     downloads: { ok: dl.ok || 0, falhas: dl.falhas || 0 },
-    emails: { hoje: (await emailDoDia(env)).qtd, limite: LIMITE_EMAILS_DIA },
+    emails: { hoje: (await emailDoDia(env)).qtd, limite: tetos(await planoBrevo(env, { um })).emails },
     ogs: await ogs(env),
     modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago' and ${SEM_TESTE}) as vendas from modelos m where excluido = 0 order by ordem, criado desc`)).map(abreModelo),
     saude: { drive: await falhas('drive'), brevo: await falhas('brevo'), mp: await falhas('mp') },
@@ -597,7 +600,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
         if (M === 'GET' && c === '/api/painel/limites') {
-          const u = await usoAtual(env), dl = await um(env, `select sum(ok = 1) as ok, sum(ok = 0) as falhas from saude where tipo = 'drive' and quando > ?`, agora() - 7 * DIA);
+          const u = await usoAtual(env), LIMITES = limitesAgora(await planoBrevo(env, { um })), dl = await um(env, `select sum(ok = 1) as ok, sum(ok = 0) as falhas from saude where tipo = 'drive' and quando > ?`, agora() - 7 * DIA);
           return json(req, { limites: Object.entries(LIMITES).map(([id, l]) => ({ id, ...l, usado: u[id] ?? null })), downloads7: { ok: dl.ok || 0, falhas: dl.falhas || 0 } });
         }
         if (M === 'GET' && c === '/api/painel/numeros') return json(req, { numeros: await numerosAlerta(env) });

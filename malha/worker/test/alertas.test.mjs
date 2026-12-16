@@ -69,3 +69,14 @@ test('erro na hora de silêncio entra no aviso seguinte', async () => {
   assert.equal(avisos.length, 1);
   assert.ok(avisos[0].includes('falha real'));
 });
+
+test('plano da Brevo: grátis e pago mudam os tetos', async () => {
+  const { lePlano, tetos, TETOS } = await import('../src/alertas.mjs');
+  const gratis = lePlano([{ type: 'free', credits: 298, creditsType: 'sendLimit' }]);
+  assert.deepEqual(gratis, { pago: false, restam: 298 });
+  assert.equal(tetos(gratis).codigos, TETOS.gratis.codigos);
+  const pago = lePlano([{ type: 'subscription', credits: 4800, creditsType: 'sendLimit' }]);
+  assert.deepEqual(pago, { pago: true, restam: 4800 });
+  assert.equal(tetos(pago).codigos, TETOS.pago.codigos);
+  assert.deepEqual(lePlano(undefined), { pago: false, restam: null });
+});
