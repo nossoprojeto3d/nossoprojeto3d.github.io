@@ -274,7 +274,6 @@ const campoNum = (n) => `<input class="campo" type="tel" inputmode="tel" autocom
 function ligaNumeros() {
   const f = $('#f-nums'); if (!f) return;
   const msg = $('#nums-msg');
-  $('#num-mais').onclick = () => { if (f.querySelectorAll('input').length < 5) $('#nums-l').insertAdjacentHTML('beforeend', campoNum('')); f.querySelector('input:last-of-type').focus(); };
   f.onsubmit = async (ev) => {
     ev.preventDefault();
     const l = [...f.querySelectorAll('input')].map((i) => i.value.replace(/\D/g, '')).filter(Boolean).map((d) => (d.length <= 11 ? '55' + d : d));
@@ -375,9 +374,9 @@ async function telaSaude() {
       : '<div class="card bloco s-int"><b>Últimos erros</b><p class="sub" style="margin-top:8px">Nenhum erro nos últimos 7 dias.</p></div>'}
   </div>
   <h2 class="s-tit">Números de alerta</h2>
-  <form class="card bloco nums" id="f-nums"><p class="lab">Quem recebe no WhatsApp os avisos de venda, de erro e de limite grátis. Use DDD + número; até 5.</p>
-    <div id="nums-l">${[...nums, ''].slice(0, 5).map(campoNum).join('')}</div>
-    <div class="row" style="gap:8px;margin-top:4px"><button type="button" class="bt2" id="num-mais">Adicionar número</button><button class="bt">Salvar</button><span class="lab" id="nums-msg" role="status"></span></div></form>
+  <form class="card bloco nums" id="f-nums"><p class="lab">Quem recebe no WhatsApp os avisos de venda, de erro e de limite grátis. Use DDD + número; até 2.</p>
+    <div id="nums-l">${[...nums, '', ''].slice(0, 2).map(campoNum).join('')}</div>
+    <div class="row" style="gap:8px;margin-top:4px"><button class="bt">Salvar</button><span class="lab" id="nums-msg" role="status"></span></div></form>
   <div style="height:90px"></div>`;
 
   estadoLoja();

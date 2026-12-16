@@ -468,7 +468,7 @@ async function errosLidos(env) { const r = await um(env, `select valor from ajus
 async function numerosAlerta(env) { const r = await um(env, `select valor from ajustes where chave = 'numeros_alerta'`); try { return r ? JSON.parse(r.valor) : []; } catch (e) { return []; } }
 async function salvaNumeros(req, env) {
   const l = (await corpo(req)).numeros;
-  if (!Array.isArray(l) || l.length > 5 || !l.every((n) => /^55\d{10,11}$/.test(n))) return erro(req, 'números inválidos', 400);
+  if (!Array.isArray(l) || l.length > 2 || !l.every((n) => /^55\d{10,11}$/.test(n))) return erro(req, 'números inválidos', 400);
   await roda(env, `insert into ajustes (chave, valor) values ('numeros_alerta', ?) on conflict(chave) do update set valor = excluded.valor`, JSON.stringify([...new Set(l)]));
   return json(req, { ok: true });
 }
