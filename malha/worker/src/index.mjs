@@ -22,12 +22,14 @@
    POST /api/painel/destaque {id}  põe (ou tira) o modelo no topo da loja; os outros seguem do mais novo ao mais antigo
    GET  /api/painel/erros          falhas dos últimos 7 dias (Drive, e-mail, Mercado Pago e erros internos) para a tela Erros; o banco guarda 30 dias
    POST /api/painel/erros/lidos    marca todos os erros como lidos (o selo do painel zera, para todos que usam o painel)
+   GET  /api/painel/limites        uso de hoje de cada limite grátis (Brevo, Cloudflare, Supabase); usado null = não deu para medir
    POST /api/painel/conferir {pedido, codigo}  confere se a licença de um arquivo é verdadeira
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
    POST /api/painel/og?id=&foto=   corpo = JPEG da prévia do link do modelo (feito no painel a partir da 1ª foto)
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
-   GET  /api/avisos                avisos de venda ainda não mandados (e marca como mandados) */
+   GET  /api/avisos                avisos de venda, erros e limites grátis ainda não mandados (e marca como mandados; os alertas saem de alertas.mjs no cron) */
 import { infoArquivo, pedaco } from './drive.mjs';
+import { alertas, usoAtual, LIMITES } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
 import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
 
@@ -228,7 +230,7 @@ async function verPedido(req, env, cl, id) {
 async function eu(req, env, cl) {
   const l = await todos(env, `select p.*, m.nome as m_nome, m.fotos as m_fotos, m.conteudo as m_conteudo, m.cores as m_cores
     from pedidos p join modelos m on m.id = p.modelo where p.cliente = ? and (p.status = 'pago' or (p.status = 'pendente' and p.expira > ?)) order by p.criado desc`, cl.id, agora());
-  return json(req, { email: cl.email, nome: cl.nome, arquivos: l.map((p) => ({ id: p.id, status: p.status, licenca: p.licenca, valor: p.valor, criado: p.criado, pago: p.pago,
+  return json(req, { email: cl.email, nome: cl.nome, painel: contaTeste(env, cl.email), arquivos: l.map((p) => ({ id: p.id, status: p.status, licenca: p.licenca, valor: p.valor, criado: p.criado, pago: p.pago,
     modelo: { id: p.modelo, nome: p.m_nome, fotos: JSON.parse(p.m_fotos), conteudo: JSON.parse(p.m_conteudo), cores: JSON.parse(p.m_cores) } })) });
 }
 
@@ -505,6 +507,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);
         if (M === 'POST' && c === '/api/painel/manutencao') return await poeManutencao(req, env);
         if (M === 'POST' && c === '/api/painel/conferir') return await conferir(req, env);
+        if (M === 'GET' && c === '/api/painel/limites') { const u = await usoAtual(env); return json(req, { limites: Object.entries(LIMITES).map(([id, l]) => ({ id, ...l, usado: u[id] ?? null })) }); }
         if (M === 'GET' && c === '/api/painel/erros') return json(req, { lidos: await errosLidos(env), erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 7 * DIA) });
         if (M === 'POST' && c === '/api/painel/erros/lidos') { await roda(env, `insert into ajustes (chave, valor) values ('erros_lidos', ?) on conflict(chave) do update set valor = excluded.valor`, String(agora())); return json(req, { ok: true }); }
         return erro(req, 'rota', 404);
@@ -524,5 +527,8 @@ export default {
       return erro(req, 'interno', 500);
     }
   },
-  async scheduled(ev, env, ctx) { ctx.waitUntil(confereTodos(env)); },
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(confereTodos(env));
+    ctx.waitUntil(alertas(env, { um, todos, roda }).catch((e) => console.error('alertas', e))); // erros e limites grátis → WhatsApp
+  },
 };

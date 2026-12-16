@@ -1,6 +1,6 @@
 # Loja Malha (nossoprojeto3d.com.br/stl): login por código, Pix do Mercado Pago, download do ZIP com licença.
 # Publicar: cd malha/worker && npx wrangler deploy (não vai sozinho no push do site).
-# Segredos (npx wrangler secret put ...): DRIVE_CONTA (json da conta de serviço), BREVO_KEY, MP_TOKEN, SEGREDO.
+# Segredos (npx wrangler secret put ...): DRIVE_CONTA (json da conta de serviço), BREVO_KEY, MP_TOKEN, SEGREDO, CONTAS_TESTE, CF_TOKEN (só leitura de Analytics da conta, para o alerta de limites).
 name = "malha"
 main = "src/index.mjs"
 compatibility_date = "2026-11-01"
@@ -15,6 +15,8 @@ SUPABASE_URL = "https://sruvkpqzpjqeqkesqffq.supabase.co"
 SUPABASE_KEY = "sb_publishable_oETMODMZSazY4tWIYmOWLw_aqT6zY9l"
 REMETENTE = "arquivos@malha.nossoprojeto3d.com.br"
 LOJA = "https://nossoprojeto3d.com.br/stl/"
+# conta da Cloudflare medida pelo alerta de limites grátis (alertas.mjs)
+CF_CONTA = "2f0d4ffc032753fd4c4c951f4516020c"
 
 [[d1_databases]]
 binding = "DB"
