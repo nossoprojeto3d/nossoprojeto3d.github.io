@@ -45,7 +45,7 @@ Custo: zero, ou o mínimo possível. Próximos passos: layout → construção.
 - Rascunho: opção 7 (`malha.png`). Fotos dos modelos de preferência com fundo neutro/escuro.
 - Falta desenhar: compra com QR do Pix, login por e-mail, Meus arquivos, painel (vendas + saúde do Drive e do Brevo). Falta o logo.
 
-- **Logo:** conceito "M de malha" aprovado em 13/12/2026; arquivos em `~/Claude/malha-logo/` (README lá).
+- **Logo:** conceito "M de malha" aprovado em 13/12/2026; arquivos em `~/Claude/logos-criadas/malha/` (README lá).
 
 ## Testes dos riscos (13/12/2026)
 
