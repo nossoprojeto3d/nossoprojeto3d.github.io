@@ -37,6 +37,8 @@ const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http
 const DIA = 86400e3, LIMITE_EMAILS_DIA = 280; // Brevo grátis: 300/dia
 // códigos de login por dia: o resto da cota fica para os e-mails de compra; por IP por hora contra quem pede em massa
 const LIMITE_CODIGOS_DIA = 200, CODIGOS_POR_IP = 10, TENTATIVAS_POR_IP = 30;
+// palpites por código: 5 por IP (um estranho sozinho não queima o código do cliente) e 15 no total (contra quem usa muitos IPs)
+const PALPITES_POR_IP = 5, PALPITES_POR_CODIGO = 15, FALHAS_ACESSO_POR_IP = 20;
 const MP = 'https://api.mercadopago.com';
 
 const cors = (req) => {
@@ -63,6 +65,8 @@ async function estourou(env, chave, max, janela) {
     n = case when ate < ? then 1 else n + 1 end, ate = case when ate < ? then excluded.ate else ate end returning n`, chave, t + janela, t, t);
   return r.n > max;
 }
+// só olha o balde, sem somar
+const cheio = async (env, chave, max) => { const r = await um(env, 'select n from limites where chave = ? and ate > ?', chave, agora()); return !!r && r.n >= max; };
 // IP guardado só como hash curto
 // IPv6 agrupado por /64 (um aparelho troca de endereço dentro do bloco); IPv4 inteiro
 const redeIp = (ip) => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
@@ -141,13 +145,19 @@ async function confirmar(req, env) {
   const b = await corpo(req), email = normalizaEmail(b.email), codigo = String(b.codigo || '').replace(/\D/g, '');
   if (await estourou(env, await chaveIp(req, env, 'confirmar'), TENTATIVAS_POR_IP, 3600e3)) return erro(req, 'tentativas', 429);
   const t = agora();
-  // gasta a tentativa antes de comparar, numa instrução só: palpites em paralelo não passam de 5
-  const c = await um(env, 'update codigos set tentativas = tentativas + 1 where email = ? and hash is not null and ate > ? and tentativas < 5 returning hash, tentativas', email, t);
-  if (!c) {
-    const v = await um(env, 'select hash, ate from codigos where email = ?', email);
-    return !v || !v.hash || v.ate < t ? erro(req, 'codigo-vencido') : erro(req, 'tentativas', 429);
+  const v = await um(env, 'select hash, ate from codigos where email = ?', email);
+  if (!v || !v.hash || v.ate < t) return erro(req, 'codigo-vencido');
+  // balde deste IP para este código (o ate muda a cada código novo)
+  const meu = await chaveIp(req, env, 'palpite:' + email + ':' + v.ate);
+  if (await cheio(env, meu, PALPITES_POR_IP)) return erro(req, 'tentativas', 429);
+  // gasta a tentativa antes de comparar, numa instrução só: palpites em paralelo não passam do teto
+  const c = await um(env, 'update codigos set tentativas = tentativas + 1 where email = ? and hash = ? and ate > ? and tentativas < ? returning hash, tentativas', email, v.hash, t, PALPITES_POR_CODIGO);
+  if (!c) return erro(req, 'tentativas', 429);
+  if (await sha256(email + ':' + codigo + ':' + env.SEGREDO) !== c.hash) {
+    await estourou(env, meu, PALPITES_POR_IP, v.ate - t + 60e3);
+    const n = (await um(env, 'select n from limites where chave = ?', meu))?.n || PALPITES_POR_IP;
+    return erro(req, 'codigo-errado', 400, { restam: Math.max(0, Math.min(PALPITES_POR_IP - n, PALPITES_POR_CODIGO - c.tentativas)) });
   }
-  if (await sha256(email + ':' + codigo + ':' + env.SEGREDO) !== c.hash) return erro(req, 'codigo-errado', 400, { restam: 5 - c.tentativas });
   const usado = await roda(env, 'update codigos set hash = null where email = ? and hash = ?', email, c.hash);
   if (!usado.meta.changes) return erro(req, 'codigo-vencido'); // código de uso único
   await roda(env, 'insert into clientes (email, criado) values (?, ?) on conflict(email) do nothing', email, agora());
@@ -359,6 +369,15 @@ async function robo(req, env) {
   return true;
 }
 
+// painel e robô: depois de 20 senhas/chaves erradas por hora, o IP para de ser conferido
+async function acesso(req, env, confere) {
+  const k = await chaveIp(req, env, 'acesso-errado');
+  if (await cheio(env, k, FALHAS_ACESSO_POR_IP)) return false;
+  if (await confere(req, env)) return true;
+  if (req.headers.get('authorization') || req.headers.get('x-robo-chave')) await estourou(env, k, FALHAS_ACESSO_POR_IP, 3600e3);
+  return false;
+}
+
 /* GET /api/painel?de=AAAA-MM-DD&ate=AAAA-MM-DD (dias de Brasília, ate incluso; padrão: últimos 7 dias) */
 async function painel(req, env) {
   const t = agora(), u = new URL(req.url), dia = (d) => new Date(d + 'T00:00:00-03:00').getTime();
@@ -567,7 +586,7 @@ export default {
         return new Response('ok');
       }
       if (c.startsWith('/api/painel')) {
-        if (!(await membro(req, env))) return erro(req, 'login', 401);
+        if (!(await acesso(req, env, membro))) return erro(req, 'login', 401);
         if (M === 'GET' && c === '/api/painel') return await painel(req, env);
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
@@ -587,7 +606,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/erros/lidos') { await roda(env, `insert into ajustes (chave, valor) values ('erros_lidos', ?) on conflict(chave) do update set valor = excluded.valor`, String(agora())); return json(req, { ok: true }); }
         return erro(req, 'rota', 404);
       }
-      if (M === 'GET' && c === '/api/avisos') return (await robo(req, env)) ? await avisos(req, env) : erro(req, 'login', 401);
+      if (M === 'GET' && c === '/api/avisos') return (await acesso(req, env, robo)) ? await avisos(req, env) : erro(req, 'login', 401);
       const cl = await cliente(req, env);
       if (c.startsWith('/api/') && !cl) return erro(req, 'login', 401);
       if (M === 'POST' && c === '/api/sair') { await roda(env, 'delete from sessoes where hash = ?', await sha256((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''))); return json(req, { ok: true }); }
