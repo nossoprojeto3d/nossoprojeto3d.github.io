@@ -90,13 +90,13 @@ const NUMEROS_AVISO = AVISOS.numeros || (AVISOS.numero ? [AVISOS.numero] : []);
 const jidsAviso = {};
 let avisosPendentes = [];
 const hora = ms => new Date(ms).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
-async function avisa(tipo, texto, intervaloMin = 60, cabeca = '🤖 *Robô do Achadinhos*\n') {
-  if (!NUMEROS_AVISO.length) return;
+async function avisa(tipo, texto, intervaloMin = 60, cabeca = '🤖 *Robô do Achadinhos*\n', numeros = NUMEROS_AVISO) {
+  if (!numeros.length) return;
   E.avisos = E.avisos || {};
   if (Date.now() - (E.avisos[tipo] || 0) < intervaloMin * 60e3) return;
   E.avisos[tipo] = Date.now(); guarda();
   if (conexao.estado() !== 'conectado') { avisosPendentes.push(texto); return; }
-  for (const [i, num] of NUMEROS_AVISO.entries()) {
+  for (const [i, num] of numeros.entries()) {
     try {
       if (i) await espera(3000 + Math.random() * 3000);
       jidsAviso[num] = jidsAviso[num] || await conexao.contato(num);
@@ -622,7 +622,8 @@ setInterval(atendeEnvios, 2000);
 async function avisosMalha() {
   const r = await fetch('https://malha.auto-insta.workers.dev/api/avisos', { headers: { 'x-robo-chave': CHAVE }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) return;
-  for (const t of (await r.json()).avisos || []) await avisa('malha-' + Date.now(), t, 0, '');
+  const { avisos = [], numeros = [] } = await r.json(); // números do painel › Saúde; vazio = os do avisos.json
+  for (const t of avisos) await avisa('malha-' + Date.now(), t, 0, '', numeros.length ? numeros : NUMEROS_AVISO);
 }
 setInterval(() => avisosMalha().catch(e => log('avisos da Malha:', e.message)), 60e3);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, async () => { await mandaEventos().catch(() => {}); process.exit(0); });

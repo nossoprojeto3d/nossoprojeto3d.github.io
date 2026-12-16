@@ -27,7 +27,7 @@
    POST /api/painel/foto           corpo = imagem (webp/jpeg/png até 1,5 MB) → {url}
    POST /api/painel/og?id=&foto=   corpo = JPEG da prévia do link do modelo (feito no painel a partir da 1ª foto)
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
-   GET  /api/avisos                avisos de venda, erros e limites grátis ainda não mandados (e marca como mandados; os alertas saem de alertas.mjs no cron) */
+   GET  /api/avisos                avisos de venda, erros e limites grátis ainda não mandados, com os números que recebem (e marca como mandados; os alertas saem de alertas.mjs no cron) */
 import { infoArquivo, pedaco } from './drive.mjs';
 import { alertas, usoAtual, LIMITES } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
@@ -464,10 +464,19 @@ async function ogs(env) {
 /* até quando os erros já foram vistos na tela Erros do painel */
 async function errosLidos(env) { const r = await um(env, `select valor from ajustes where chave = 'erros_lidos'`); return r ? Number(r.valor) : 0; }
 
+/* números que recebem os avisos no WhatsApp (painel › Saúde); vazio = o robô usa o avisos.json dele */
+async function numerosAlerta(env) { const r = await um(env, `select valor from ajustes where chave = 'numeros_alerta'`); try { return r ? JSON.parse(r.valor) : []; } catch (e) { return []; } }
+async function salvaNumeros(req, env) {
+  const l = (await corpo(req)).numeros;
+  if (!Array.isArray(l) || l.length > 5 || !l.every((n) => /^55\d{10,11}$/.test(n))) return erro(req, 'números inválidos', 400);
+  await roda(env, `insert into ajustes (chave, valor) values ('numeros_alerta', ?) on conflict(chave) do update set valor = excluded.valor`, JSON.stringify([...new Set(l)]));
+  return json(req, { ok: true });
+}
+
 async function avisos(req, env) {
   const l = await todos(env, 'select id, texto from avisos where enviado is null order by id limit 10');
   if (l.length) await roda(env, `update avisos set enviado = ? where id in (${l.map(() => '?').join(',')})`, agora(), ...l.map((a) => a.id));
-  return json(req, { avisos: l.map((a) => a.texto) });
+  return json(req, { avisos: l.map((a) => a.texto), numeros: await numerosAlerta(env) });
 }
 
 /* confere os Pix pendentes (cron) */
@@ -511,6 +520,8 @@ export default {
           const u = await usoAtual(env), dl = await um(env, `select sum(ok = 1) as ok, sum(ok = 0) as falhas from saude where tipo = 'drive' and quando > ?`, agora() - 7 * DIA);
           return json(req, { limites: Object.entries(LIMITES).map(([id, l]) => ({ id, ...l, usado: u[id] ?? null })), downloads7: { ok: dl.ok || 0, falhas: dl.falhas || 0 } });
         }
+        if (M === 'GET' && c === '/api/painel/numeros') return json(req, { numeros: await numerosAlerta(env) });
+        if (M === 'POST' && c === '/api/painel/numeros') return await salvaNumeros(req, env);
         if (M === 'GET' && c === '/api/painel/erros') return json(req, { lidos: await errosLidos(env), erros: await todos(env, 'select quando, tipo, ms, detalhe from saude where ok = 0 and quando > ? order by quando desc limit 200', agora() - 7 * DIA) });
         if (M === 'POST' && c === '/api/painel/erros/lidos') { await roda(env, `insert into ajustes (chave, valor) values ('erros_lidos', ?) on conflict(chave) do update set valor = excluded.valor`, String(agora())); return json(req, { ok: true }); }
         return erro(req, 'rota', 404);

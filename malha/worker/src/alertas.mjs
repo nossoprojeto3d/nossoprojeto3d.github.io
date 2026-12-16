@@ -27,7 +27,7 @@ export function textoLimite(item, usado, limite) {
 }
 
 export function textoErros(tipo, n, detalhe) {
-  return `⚠️ *Malha com erro*\n${TIPOS[tipo] || tipo}: ${n} falha${n > 1 ? 's' : ''} agora há pouco${detalhe ? `\n${String(detalhe).slice(0, 160)}` : ''}\nDetalhes no painel › Erros`;
+  return `⚠️ *Malha com erro*\n${TIPOS[tipo] || tipo}: ${n} falha${n > 1 ? 's' : ''} agora há pouco${detalhe ? `\n${String(detalhe).slice(0, 160)}` : ''}\nDetalhes no painel › Saúde`;
 }
 
 /* ---------- medições (cada uma devolve {item: usado}; se a fonte falhar, devolve {} e não avisa) ---------- */
