@@ -46,7 +46,7 @@ const cors = (req) => {
 };
 const json = (req, dados, status = 200) => Response.json(dados, { status, headers: cors(req) });
 const erro = (req, codigo, status = 400, extra = {}) => json(req, { erro: codigo, ...extra }, status);
-const corpo = (req) => req.json().catch(() => ({}));
+const corpo = (req) => req.json().then((b) => (b && typeof b === 'object' && !Array.isArray(b) ? b : {}), () => ({})); // sempre objeto
 const agora = () => Date.now();
 const dataBR = (t) => new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 const um = (env, sql, ...p) => env.DB.prepare(sql).bind(...p).first();
@@ -64,7 +64,9 @@ async function estourou(env, chave, max, janela) {
   return r.n > max;
 }
 // IP guardado só como hash curto
-const chaveIp = async (req, env, tipo) => tipo + ':' + (await sha256((req.headers.get('cf-connecting-ip') || 'sem-ip') + ':' + env.SEGREDO)).slice(0, 20);
+// IPv6 agrupado por /64 (um aparelho troca de endereço dentro do bloco); IPv4 inteiro
+const redeIp = (ip) => ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip;
+const chaveIp = async (req, env, tipo) => tipo + ':' + (await sha256(redeIp(req.headers.get('cf-connecting-ip') || 'sem-ip') + ':' + env.SEGREDO)).slice(0, 20);
 
 /* ---------- login ---------- */
 async function cliente(req, env) {
@@ -102,8 +104,11 @@ async function entrar(req, env) {
   const envios = c ? JSON.parse(c.envios) : [];
   const espera = esperaCodigo(envios, t);
   if (espera) return erro(req, 'espere', 429, { segundos: espera });
+  if (await estourou(env, 'email:' + email, 1, 60e3)) return erro(req, 'espere', 429, { segundos: 60 }); // 1/min mesmo com pedidos em paralelo
   if (await estourou(env, await chaveIp(req, env, 'entrar'), CODIGOS_POR_IP, 3600e3)) return erro(req, 'muitos-pedidos', 429);
-  if (await estourou(env, 'codigos:' + new Date(t).toISOString().slice(0, 10), LIMITE_CODIGOS_DIA, DIA)) return erro(req, 'muitos-pedidos', 429);
+  // o teto do dia vale só para e-mail novo: quem já é cliente sempre consegue entrar
+  const jaCliente = await um(env, 'select 1 from clientes where email = ?', email);
+  if (!jaCliente && await estourou(env, 'codigos:' + new Date(t).toISOString().slice(0, 10), LIMITE_CODIGOS_DIA, DIA)) return erro(req, 'muitos-pedidos', 429);
   const codigo = codigoEntrada();
   const novos = [...envios.filter((x) => t - x < 3600e3), t];
   await roda(env, `insert into codigos (email, hash, ate, tentativas, envios) values (?,?,?,0,?)
@@ -149,7 +154,7 @@ async function poeManutencao(req, env) {
   return json(req, { manutencao: await manutencao(env) });
 }
 async function modelos(req, env) {
-  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO}, (select count(*) from pedidos p where p.modelo = modelos.id and p.status = 'pago' and ${SEM_TESTE}) as baixados from modelos where publicado = 1 order by ordem, criado desc`), manutencao(env)]);
+  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO}, (select count(*) from pedidos p where p.modelo = modelos.id and p.status = 'pago' and ${SEM_TESTE}) as baixados from modelos where publicado = 1 and excluido = 0 order by ordem, criado desc`), manutencao(env)]);
   return new Response(JSON.stringify({ modelos: l.map(abreModelo), manutencao: manut }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
 }
 
@@ -181,7 +186,7 @@ async function comprar(req, env, cl) {
   if (!m) return erro(req, 'modelo', 404);
   const valor = licenca === 'comercial' ? m.preco_comercial : m.preco;
   if (valor == null) return erro(req, 'sem-licenca-comercial');
-  if (b.nome && String(b.nome).trim()) await roda(env, 'update clientes set nome = ? where id = ?', String(b.nome).replace(/[\x00-\x1f\x7f]+/g, ' ').trim().slice(0, 80), cl.id);
+  if (b.nome && String(b.nome).trim()) await roda(env, 'update clientes set nome = ? where id = ?', String(b.nome).replace(/[\x00-\x1f\x7f\x85\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, 80), cl.id);
   /* já tem esse arquivo com essa licença (ou melhor)? não cobra de novo */
   const ja = await um(env, `select * from pedidos where cliente = ? and modelo = ? and status = 'pago' and (licenca = ? or licenca = 'comercial')`, cl.id, m.id, licenca);
   if (ja) return json(req, { pedido: pedidoPublico(ja, m), jaTinha: true });
@@ -231,7 +236,7 @@ async function atualiza(env, p) {
   if (st === 'pago' && r.meta.changes) {
     const m = await um(env, 'select nome from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
     await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
-      `${ehTeste(p) ? '🧪 *TESTE (não é venda)*' : '💸 *Venda na Malha*'}\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? c.nome + ' · ' : ''}${c.email}`);
+      `${ehTeste(p) ? '🧪 *TESTE (não é venda)*' : '💸 *Venda na Malha*'}\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? limpaTexto(c.nome) + ' · ' : ''}${limpaTexto(c.email)}`);
     await mandaEmail(env, c.email, `${ehTeste(p) ? '[Teste] ' : ''}Pagamento recebido: ${m.nome}`,
       casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="color:#666">Pedido ${p.id}. Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</p>`),
       `Recebemos o seu Pix de ${reais(p.valor)}. ${m.nome} já está em Meus arquivos: ${env.LOJA}#meus\nPedido ${p.id}.`).catch(() => {});
@@ -283,8 +288,9 @@ async function entregaZip(req, env, ctx, id) {
   /* marca antes de mandar: link de uso único */
   const r = await roda(env, 'update downloads set usado = ? where id = ? and usado is null', agora(), id);
   if (!r.meta.changes) return new Response('Link já usado.', { status: 410 });
-  const p = await um(env, 'select * from pedidos where id = ?', d.pedido);
-  const m = await um(env, 'select * from modelos where id = ?', p.modelo), c = await um(env, 'select * from clientes where id = ?', p.cliente);
+  const p = await um(env, `select * from pedidos where id = ? and status = 'pago'`, d.pedido); // reembolso depois do link: não entrega
+  const m = p && await um(env, 'select * from modelos where id = ?', p.modelo), c = p && await um(env, 'select * from clientes where id = ?', p.cliente);
+  if (!p || !m || !c) return new Response('Pedido indisponível.', { status: 410 });
   const t0 = agora();
   try {
     const conta = JSON.parse(env.DRIVE_CONTA), tipo = tipoArquivo(m.arquivo) || 'zip';
@@ -398,7 +404,7 @@ async function excluiModelo(req, env) {
     return json(req, { ok: true, apagado: false });
   }
   await roda(env, 'delete from modelos where id = ?', m.id);
-  const fotos = JSON.parse(m.fotos || '[]').map((u) => String(u).split('/f/')[1]).filter(Boolean);
+  const fotos = JSON.parse(m.fotos || '[]').map((u) => chaveFoto(u)).filter(Boolean);
   await Promise.all([...fotos, 'og:' + m.id].map((k) => env.FOTOS.delete(k)));
   return json(req, { ok: true, apagado: true });
 }
@@ -410,6 +416,10 @@ async function poeNoAr(req, env) {
   await roda(env, 'update modelos set publicado = ?, atualizado = ? where id = ?', b.publicado ? 1 : 0, agora(), m.id);
   return json(req, { ok: true });
 }
+// foto só do próprio Worker: .../f/<16 letras e números> (vai em url() de style na loja)
+const chaveFoto = (u) => (String(u).match(/^https?:\/\/[a-z0-9.-]+\/f\/([a-z0-9]{16})$/) || [])[1] || '';
+// nome e e-mail do cliente no aviso do WhatsApp: sem formatação nem links
+const limpaTexto = (s) => String(s).replace(/https?:\/\/\S+/gi, '[link]').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').slice(0, 120);
 // cor só #RGB a #RRGGBBAA e link só http(s): a loja põe isso em style e href
 const limpaCores = (l) => (Array.isArray(l) ? l.slice(0, 20) : []).filter((c) => c && typeof c === 'object').map((c) => ({
   hex: /^#[0-9a-f]{3,8}$/i.test(c.hex) ? c.hex : '#888888', nome: String(c.nome || '').slice(0, 60), marca: String(c.marca || '').slice(0, 60),
@@ -418,6 +428,7 @@ async function salvaModelo(req, env) {
   const b = await corpo(req), t = agora();
   const nome = String(b.nome || '').trim().slice(0, 120);
   if (!nome) return erro(req, 'nome');
+  if (b.id && (await um(env, 'select 1 from modelos where id = ? and excluido = 1', String(b.id)))) return erro(req, 'modelo'); // excluído não volta
   const preco = centavos(b.preco) || 0, comercial = precoComercial(preco);
   if (preco < 0 || preco > 100000 || (comercial != null && (comercial < 100 || comercial > 300000))) return erro(req, 'preco');
   if (preco > 0 && preco < 100) return erro(req, 'preco'); // o Pix do MP pede pelo menos R$ 1
@@ -434,12 +445,11 @@ async function salvaModelo(req, env) {
     } catch (e) { return erro(req, 'drive', 400, { detalhe: e.message }); }
   }
   const id = b.id || slug(nome) + '-' + aleatorio(3, 'abcdefghjkmnpqrstuvwxyz23456789');
-  const lista = (x) => JSON.stringify(Array.isArray(x) ? x.slice(0, 20) : []);
   await roda(env, `insert into modelos (id, nome, descricao, preco, preco_comercial, fotos, cores, ficha, drive, arquivo, tamanho, conteudo, publicado, ordem, criado, atualizado)
     values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict(id) do update set nome=excluded.nome, descricao=excluded.descricao, preco=excluded.preco, preco_comercial=excluded.preco_comercial,
     fotos=excluded.fotos, cores=excluded.cores, ficha=excluded.ficha, drive=excluded.drive, arquivo=excluded.arquivo, tamanho=excluded.tamanho, conteudo=excluded.conteudo,
     publicado=excluded.publicado, atualizado=excluded.atualizado`, // ordem só muda pelo Destaque
-    id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, lista(b.fotos), JSON.stringify(limpaCores(b.cores)), JSON.stringify(b.ficha && typeof b.ficha === 'object' ? b.ficha : {}),
+    id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, JSON.stringify((Array.isArray(b.fotos) ? b.fotos : []).filter(chaveFoto).slice(0, 20)), JSON.stringify(limpaCores(b.cores)), JSON.stringify(b.ficha && typeof b.ficha === 'object' ? b.ficha : {}),
     drive || null, arq && arq.nome, arq && arq.tamanho, JSON.stringify(arq ? arq.conteudo : []), b.publicado ? 1 : 0, 0, t, t);
   return json(req, { modelo: abreModelo(await um(env, 'select * from modelos where id = ?', id)) });
 }
@@ -454,9 +464,10 @@ async function salvaFoto(req, env) {
   return json(req, { url: new URL('/f/' + id, req.url).href });
 }
 async function foto(env, id) {
+  if (!/^(og:)?[a-zA-Z0-9-]{1,64}$/.test(id)) return new Response('', { status: 404 });
   const { value, metadata } = await env.FOTOS.getWithMetadata(id, { type: 'arrayBuffer', cacheTtl: 86400 });
   if (!value) return new Response('', { status: 404 });
-  return new Response(value, { headers: { 'content-type': metadata.tipo, 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } });
+  return new Response(value, { headers: { 'content-type': (metadata && metadata.tipo) || 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*', 'x-content-type-options': 'nosniff' } });
 }
 
 /* prévia do link por modelo: o WhatsApp não lê o que vem depois do # da loja, então o link compartilhado é /m/ID aqui */
@@ -471,7 +482,7 @@ async function compartilhar(req, env, id) {
 }
 async function salvaOg(req, env, u) {
   const id = u.searchParams.get('id'), fotoUsada = u.searchParams.get('foto') || '';
-  if (!id || !(await um(env, 'select id from modelos where id = ?', id))) return erro(req, 'modelo');
+  if (!id || !(await um(env, 'select id from modelos where id = ? and excluido = 0', id))) return erro(req, 'modelo');
   if ((req.headers.get('content-type') || '') !== 'image/jpeg') return erro(req, 'tipo');
   const b = await req.arrayBuffer();
   if (b.byteLength > 600e3) return erro(req, 'grande');
@@ -533,8 +544,10 @@ export default {
       if (M === 'POST' && c === '/api/entrar') return await entrar(req, env);
       if (M === 'POST' && c === '/api/confirmar') return await confirmar(req, env);
       if (M === 'POST' && c === '/api/mp') {
-        const b = await corpo(req), oid = (b.data && b.data.id) || u.searchParams.get('data.id') || u.searchParams.get('id');
-        const p = oid && await um(env, 'select * from pedidos where mp = ?', String(oid));
+        const b = await corpo(req), oid = String((b.data && b.data.id) || u.searchParams.get('data.id') || u.searchParams.get('id') || '');
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(oid)) return new Response('ok');
+        if (await estourou(env, await chaveIp(req, env, 'mp'), 300, 3600e3)) return new Response('ok'); // o cron confere o Pix de qualquer jeito
+        const p = await um(env, `select * from pedidos where mp = ? and status = 'pendente'`, oid);
         if (p) ctx.waitUntil(atualiza(env, p));
         return new Response('ok');
       }

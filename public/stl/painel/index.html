@@ -195,7 +195,7 @@ async function api(caminho, dados, tipo) {
 
 /* igual a lerMarca em malha/worker/src/loja.mjs */
 function lerMarca(t) {
-  const m = t.match(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/);
+  const m = [...t.matchAll(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/g)].pop(); // a última: o nome do comprador vem antes das linhas reais
   if (m) return { pedido: m[1], codigo: m[2] };
   const p = t.match(/\b(M[A-Z0-9]{7})\b/);
   return p ? { pedido: p[1], codigo: '' } : null;
@@ -287,7 +287,7 @@ const pctTxt = (p) => (p * 100).toLocaleString('pt-BR', { maximumFractionDigits:
 /* G2 (AntV, MIT): baixada só quando a aba Saúde abre, para o resto do painel não pesar ~1 MB */
 let g2 = null, graficos = [];
 const carregaG2 = () => g2 || (g2 = new Promise((ok, falha) => { if (window.G2) return ok(window.G2);
-  const sc = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/@antv/g2@5.4.9/dist/g2.min.js', onload: () => ok(window.G2), onerror: (e) => { g2 = null; falha(e); } });
+  const sc = Object.assign(document.createElement('script'), { src: 'https://cdn.jsdelivr.net/npm/@antv/g2@5.4.9/dist/g2.min.js', integrity: 'sha384-K52aqFn6kHgn2qZ6ouXu0nL+9UeIEBADQtVE+z4P3gr+Q8myuIy5OvAKKGn6eJkP', crossOrigin: 'anonymous', onload: () => ok(window.G2), onerror: (e) => { g2 = null; falha(e); } });
   document.head.appendChild(sc); }));
 async function graficosSaude(limites, dias, porDia, dl) {
   const G2 = await carregaG2();
@@ -678,7 +678,8 @@ function editar(m) {
 }
 
 (async () => {
-  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js'; // versão fixa + integrity: CDN alterado não roda
+  s.integrity = 'sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7'; s.crossOrigin = 'anonymous';
   s.onload = () => { sb = window.supabase.createClient(SB_URL, SB_KEY); inicio(); };
   s.onerror = () => { tela.innerHTML = '<p class="sub" style="padding:40px 0">Sem internet para abrir o painel.</p>'; };
   document.head.appendChild(s);

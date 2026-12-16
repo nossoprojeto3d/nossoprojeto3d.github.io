@@ -27,7 +27,7 @@ export function textoLimite(item, usado, limite) {
 }
 
 // detalhe sem links nem formatação do WhatsApp (pode ter texto vindo de fora)
-const limpaDetalhe = (d) => String(d).replace(/https?:\/\/\S+/gi, '[link]').replace(/[*_~`]/g, '').slice(0, 160);
+const limpaDetalhe = (d) => String(d).replace(/https?:\/\/\S+/gi, '[link]').replace(/[*_~`]/g, '').replace(/\s+/g, ' ').slice(0, 160);
 export function textoErros(tipo, n, detalhe) {
   return `⚠️ *Malha com erro*\n${TIPOS[tipo] || tipo}: ${n} falha${n > 1 ? 's' : ''} agora há pouco${detalhe ? `\n${limpaDetalhe(detalhe)}` : ''}\nDetalhes no painel › Saúde`;
 }
@@ -71,16 +71,22 @@ export async function alertas(env, db) {
   const grava = (k, v) => db.roda(env, 'insert into ajustes (chave, valor) values (?, ?) on conflict(chave) do update set valor = excluded.valor', k, String(v));
   const avisa = (texto) => db.roda(env, 'insert into avisos (criado, texto) values (?, ?)', t, texto);
 
-  /* erros novos desde a última olhada */
-  const desde = Number(await ajuste('alerta_erros_desde')) || t;
-  const l = await db.todos(env, `select tipo, count(*) as n, max(quando) as ult, (select detalhe from saude s2 where s2.tipo = s.tipo and s2.ok = 0 and s2.quando > ? order by quando desc limit 1) as detalhe
-    from saude s where ok = 0 and quando > ? group by tipo`, desde, desde);
+  /* erros novos de cada tipo desde o último aviso desse tipo (no máximo 1 aviso por hora por tipo);
+     o que acontece na hora de silêncio entra no aviso seguinte, em vez de sumir */
+  const inicio = Number(await ajuste('alerta_erros_desde')) || t;
+  if (inicio === t) await grava('alerta_erros_desde', t);
+  const l = await db.todos(env, `select tipo, count(*) as n, (select detalhe from saude s2 where s2.tipo = s.tipo and s2.ok = 0 and s2.quando > ? order by quando desc limit 1) as detalhe
+    from saude s where ok = 0 and quando > ? group by tipo`, inicio, inicio);
   for (const e of l) {
-    if (t - (Number(await ajuste('alerta_erro_' + e.tipo)) || 0) < 3600e3) continue;
-    await avisa(textoErros(e.tipo, e.n, e.detalhe));
+    const ultimo = Number(await ajuste('alerta_erro_' + e.tipo)) || 0;
+    if (t - ultimo < 3600e3) continue;
+    const desde = Math.max(ultimo, inicio);
+    const n = await db.um(env, `select count(*) as n, (select detalhe from saude where tipo = ? and ok = 0 and quando > ? order by quando desc limit 1) as detalhe
+      from saude where tipo = ? and ok = 0 and quando > ?`, e.tipo, desde, e.tipo, desde);
+    if (!n || !n.n) continue;
+    await avisa(textoErros(e.tipo, n.n, n.detalhe));
     await grava('alerta_erro_' + e.tipo, t);
   }
-  await grava('alerta_erros_desde', Math.max(desde, ...l.map((e) => e.ult)));
 
   /* limites: confere a cada 30 min */
   if (t - (Number(await ajuste('alerta_limites_quando')) || 0) < 30 * 60e3) return;

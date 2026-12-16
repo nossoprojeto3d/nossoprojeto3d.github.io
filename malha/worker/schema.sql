@@ -26,3 +26,4 @@ create table if not exists ajustes (chave text primary key, valor text not null)
 create table if not exists avisos (id integer primary key, criado integer not null, texto text not null, enviado integer);
 -- limites por IP e por dia (login), contados no próprio D1
 create table if not exists limites (chave text primary key, n integer not null, ate integer not null);
+create index if not exists pedidos_mp on pedidos(mp);

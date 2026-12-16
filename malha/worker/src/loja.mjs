@@ -45,7 +45,7 @@ export async function codigoLicenca(pedido, email, licenca, segredo) {
 /* acha pedido e código num arquivo marcado (texto da licença ou e-mail colado) */
 export function lerMarca(texto) {
   const t = String(texto || '');
-  const m = t.match(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/);
+  const m = [...t.matchAll(/Pedido: (M[A-Z0-9]{7})[\s\S]{0,400}?verifica\S*: ([0-9A-F]{5}-[0-9A-F]{5})/g)].pop(); // a última: o nome do comprador vem antes das linhas reais
   if (m) return { pedido: m[1], codigo: m[2] };
   const p = t.match(/\b(M[A-Z0-9]{7})\b/);
   return p ? { pedido: p[1], codigo: '' } : null;

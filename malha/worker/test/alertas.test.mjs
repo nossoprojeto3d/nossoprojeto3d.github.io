@@ -18,7 +18,10 @@ test('textos dos avisos', () => {
 function bancoFalso(erros) {
   const ajustes = new Map(), avisos = [];
   const db = {
-    um: async (env, sql, k) => (ajustes.has(k) ? { valor: ajustes.get(k) } : null),
+    um: async (env, sql, k, desde) => {
+      if (sql.includes('count(*)')) { const l = erros.filter((e) => e.tipo === k && e.quando > desde); return { n: l.length, detalhe: l.length ? l[l.length - 1].detalhe : null }; }
+      return ajustes.has(k) ? { valor: ajustes.get(k) } : null;
+    },
     todos: async (env, sql, desde) => erros.filter((e) => e.quando > desde).reduce((l, e) => {
       const g = l.find((x) => x.tipo === e.tipo);
       if (g) { g.n++; g.ult = Math.max(g.ult, e.quando); } else l.push({ tipo: e.tipo, n: 1, ult: e.quando, detalhe: e.detalhe });
@@ -50,4 +53,19 @@ test('textoErros tira links e formatação do detalhe', () => {
   const t = textoErros('interno', 1, 'GET /x/…: *falso* veja https://golpe.example/pix');
   assert.ok(!t.includes('https://golpe'));
   assert.ok(t.includes('[link]') && t.includes('falso') && !t.includes('*falso*'));
+});
+
+test('erro na hora de silêncio entra no aviso seguinte', async () => {
+  const env = { BREVO_KEY: 'x', SUPABASE_URL: 'https://s', SUPABASE_KEY: 'k' };
+  globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
+  const erros = [];
+  const { db, ajustes, avisos } = bancoFalso(erros);
+  const t = Date.now();
+  ajustes.set('alerta_erros_desde', String(t - 3 * 3600e3));
+  ajustes.set('alerta_limites_quando', String(t));
+  ajustes.set('alerta_erro_interno', String(t - 2 * 3600e3)); // último aviso há 2 h
+  erros.push({ tipo: 'interno', quando: t - 1800e3, detalhe: 'falha real' });
+  await alertas(env, db);
+  assert.equal(avisos.length, 1);
+  assert.ok(avisos[0].includes('falha real'));
 });

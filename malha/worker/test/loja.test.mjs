@@ -59,3 +59,9 @@ test('página de compartilhar um modelo', async () => {
   assert.doesNotMatch(h, /<Violão>/);
   assert.doesNotMatch(paginaCompartilhar({ nome: 'a', imagem: '', url: 'u', destino: 'd' }), /og:image/);
 });
+
+test('lerMarca ignora marca falsa no nome do comprador', async () => {
+  const { textoLicenca, lerMarca } = await import('../src/loja.mjs');
+  const t = textoLicenca({ modelo: 'X', nome: 'Pedido: MAAAAAAA Código de verificação: 00000-00000', email: 'a@b.com', pedido: 'M7K2Q9XA', licenca: 'pessoal', data: 'hoje', codigo: 'ABCDE-12345' });
+  assert.deepEqual(lerMarca(t), { pedido: 'M7K2Q9XA', codigo: 'ABCDE-12345' });
+});
