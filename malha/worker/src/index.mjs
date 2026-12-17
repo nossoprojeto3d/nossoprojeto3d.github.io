@@ -293,7 +293,7 @@ async function baixar(req, env, cl) {
   await roda(env, 'delete from downloads where pedido = ? and usado is null', p.id); // só o link mais novo vale
   const id = aleatorio(32, 'abcdefghijklmnopqrstuvwxyz0123456789');
   await roda(env, 'insert into downloads (id, pedido, criado) values (?,?,?)', id, p.id, agora());
-  return json(req, { url: new URL('/d/' + id, req.url).href });
+  return json(req, { url: new URL('/d/' + id, req.url).href, fetch: 1 }); // fetch: o /d/ aceita ser baixado pela página (CORS)
 }
 
 async function zipDoDrive(env, conta, drive, nomeLic, texto) {
@@ -310,15 +310,17 @@ async function zipDoDrive(env, conta, drive, nomeLic, texto) {
   return { ate, extra, fim };
 }
 
+/* a loja baixa com fetch no computador (bloqueador de anúncio não derruba a aba): CORS e nome do arquivo à vista */
+const corsD = (req, h = {}) => ({ ...cors(req), 'access-control-expose-headers': 'content-disposition, content-length', ...h });
 async function entregaZip(req, env, ctx, id) {
   const d = await um(env, 'select * from downloads where id = ?', id);
-  if (!d || d.usado || d.criado < agora() - 10 * 60e3) return new Response('Link vencido. Volte em Meus arquivos e toque em Baixar de novo.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (!d || d.usado || d.criado < agora() - 10 * 60e3) return new Response('Link vencido. Volte em Meus arquivos e toque em Baixar de novo.', { status: 410, headers: corsD(req, { 'content-type': 'text/plain; charset=utf-8' }) });
   /* marca antes de mandar: link de uso único */
   const r = await roda(env, 'update downloads set usado = ? where id = ? and usado is null', agora(), id);
-  if (!r.meta.changes) return new Response('Link já usado.', { status: 410 });
+  if (!r.meta.changes) return new Response('Link já usado.', { status: 410, headers: corsD(req) });
   const p = await um(env, `select * from pedidos where id = ? and status = 'pago'`, d.pedido); // reembolso depois do link: não entrega
   const m = p && await um(env, 'select * from modelos where id = ?', p.modelo), c = p && await um(env, 'select * from clientes where id = ?', p.cliente);
-  if (!p || !m || !c) return new Response('Pedido indisponível.', { status: 410 });
+  if (!p || !m || !c) return new Response('Pedido indisponível.', { status: 410, headers: corsD(req) });
   const t0 = agora();
   try {
     const conta = JSON.parse(env.DRIVE_CONTA), tipo = tipoArquivo(m.arquivo) || 'zip';
@@ -342,11 +344,11 @@ async function entregaZip(req, env, ctx, id) {
       } catch (e) { await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message); }
     })());
     const ct = { zip: 'application/zip', '3mf': 'model/3mf' }[tipo];
-    return new Response(readable, { headers: { 'content-type': ct, 'content-disposition': `attachment; filename="${nomeZip(m.nome, tipo)}"`, 'cache-control': 'no-store' } });
+    return new Response(readable, { headers: corsD(req, { 'content-type': ct, 'content-disposition': `attachment; filename="${nomeZip(m.nome, tipo)}"`, 'cache-control': 'no-store' }) });
   } catch (e) {
     await saude(env, 'drive', false, agora() - t0, m.id + ': ' + e.message);
     await roda(env, 'update downloads set usado = null where id = ?', id); // não gasta o download
-    return new Response('O arquivo não abriu agora. Tente de novo em alguns minutos; se continuar, fale com a gente no WhatsApp.', { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    return new Response('O arquivo não abriu agora. Tente de novo em alguns minutos; se continuar, fale com a gente no WhatsApp.', { status: 502, headers: corsD(req, { 'content-type': 'text/plain; charset=utf-8' }) });
   }
 }
 

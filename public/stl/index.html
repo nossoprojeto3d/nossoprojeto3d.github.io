@@ -594,18 +594,62 @@ function abreFora(url) {
     if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(url); aviso('Link copiado. Cole no ' + (IOS ? 'Safari.' : 'Chrome.')); } catch (er) { prompt('Copie o link:', url); } }
   };
 }
+/* computador: baixa com fetch e salva daqui, sem tirar a aba da loja. Bloqueador de anúncio (ex.: Ad Block Genius) desviava a aba
+   do link /d/ para a página de bloqueio dele e o Chrome fechava a aba. Celular segue abrindo o link (arquivo grande na memória do celular pesa). */
+const CELULAR = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function baixaAqui(url, b, grande) {
+  let r;
+  try { r = await fetch(url); } catch (e) { return 'barrado'; } // nem chegou ao servidor: bloqueador ou rede
+  if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(t || 'erro'); }
+  const nome = (/filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '') || [])[1] || 'arquivo.zip';
+  const total = Number(r.headers.get('content-length')) || 0, leitor = r.body && r.body.getReader(), partes = [];
+  let veio = 0;
+  if (leitor) for (;;) {
+    const { done, value } = await leitor.read(); if (done) break;
+    partes.push(value); veio += value.length;
+    if (grande && total) b.innerHTML = `<span class="roda" aria-hidden="true"></span> Baixando… ${Math.min(99, Math.floor(veio / total * 100))}%`;
+  } else partes.push(await r.arrayBuffer());
+  const blob = new Blob(partes, { type: r.headers.get('content-type') || 'application/octet-stream' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+  return 'ok';
+}
+function folhaBarrado(pedido) {
+  const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Download barrado');
+  f.innerHTML = `<div class="card in"><b class="D" style="font-size:19px">O download foi barrado</b>
+    <p class="sub">Algum bloqueador de anúncios ou antivírus do navegador impediu o arquivo. Desative-o para este site e toque em Baixar de novo.</p>
+    <button class="bt cheio" type="button" data-nova>Tentar numa aba nova</button>
+    <p class="lab">Também funciona numa janela anônima (Ctrl+Shift+N), onde as extensões ficam desligadas.</p>
+    <a class="bt2 zap cheio" href="${ZAP + encodeURIComponent(`Oi! Não consigo baixar meu arquivo na Malha.\nPedido: ${pedido}`)}" target="_blank" rel="noopener noreferrer">Pedir ajuda no WhatsApp</a>
+    <button class="link" type="button" data-fecha>Fechar</button></div>`;
+  document.body.appendChild(f);
+  f.onclick = async (e) => {
+    if (e.target === f || e.target.closest('[data-fecha]')) f.remove();
+    if (e.target.closest('[data-nova]')) {
+      const w = window.open('', '_blank'); // abre já no toque (senão o navegador barra o pop-up); se algo fechar, fecha só essa aba
+      try { const { url } = await api('/api/baixar', { pedido }); if (w) w.location.href = url; else location.href = url; f.remove(); }
+      catch (er) { if (w) w.close(); aviso('O download não abriu agora. Tente de novo.'); }
+    }
+  };
+}
 function ligaBaixar() {
   tela.querySelectorAll('[data-baixar]').forEach((b) => b.onclick = async () => {
     if (b.disabled) return;
-    const antes = b.innerHTML, grande = b.classList.contains('cheio');
+    const antes = b.innerHTML, grande = b.classList.contains('cheio'), pedido = b.dataset.baixar;
     b.disabled = true; b.setAttribute('aria-busy', 'true');
     b.innerHTML = `<span class="roda" aria-hidden="true"></span>${grande ? ' Preparando o arquivo…' : ''}`;
+    const volta = () => { b.innerHTML = antes; b.disabled = false; b.removeAttribute('aria-busy'); };
     try {
-      const { url } = await api('/api/baixar', { pedido: b.dataset.baixar }); S.eu = null;
-      if (NO_APP) abreFora(url);
-      else { location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.'); }
-    } catch (e) { aviso('O download não abriu agora. Tente de novo.'); }
-    setTimeout(() => { b.innerHTML = antes; b.disabled = false; b.removeAttribute('aria-busy'); }, NO_APP ? 0 : 4000);
+      const { url, fetch: podeFetch } = await api('/api/baixar', { pedido }); S.eu = null;
+      if (NO_APP) { abreFora(url); volta(); return; }
+      if (!CELULAR && podeFetch) { // Worker antigo (sem CORS no /d/) não manda fetch: segue pelo link
+        const r = await baixaAqui(url, b, grande);
+        if (r === 'barrado') folhaBarrado(pedido); else aviso('Download concluído. Confira na pasta Downloads.');
+        volta(); return;
+      }
+      location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.');
+      setTimeout(volta, 4000);
+    } catch (e) { aviso(/^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.'); volta(); }
   });
 }
 
