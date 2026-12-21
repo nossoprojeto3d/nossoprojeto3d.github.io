@@ -156,11 +156,49 @@ export function leResposta(texto, pendentes = []) {
   const unico = pendentes.length === 1 ? pendentes[0] : null;
   let m = t.match(/^(sim|s|ok|pode|manda|envia|aprovo|aprovado)(?![a-z])[\s,#nº°.:-]*(\d{1,3})?\s*!*$/);
   if (m) { const cod = m[2] ? +m[2] : unico; return cod ? { acao: 'sim', cod } : null; }
+  m = t.match(/^(?:n[ºo°]?\s*)?#?(\d{1,3})\s*!*$/);               /* só o número ("24"): manda assim */
+  if (m) return { acao: 'sim', cod: +m[1] };
   m = t.match(/^(nao|n|descarta|recuso|cancela)(?![a-z])[\s,#nº°.:-]*(\d{1,3})?\s*!*$/);
   if (m) { const cod = m[2] ? +m[2] : unico; return cod ? { acao: 'nao', cod } : null; }
   m = t.match(/^(?:preco\s*)?#?(\d{1,3})\s*[:=-]?\s*(?:por\s*)?(?:r\$\s*)?(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)$/);
   if (m) return { acao: 'sim', cod: +m[1], preco: m[2] };
   return null;
+}
+
+/* preço que aparece na mensagem original e fica perto do anúncio (21/12/2026: "R$ 94,90" no título, mas o post saiu com
+   o "R$40 OFF" do cupom e o anúncio estava R$ 104,90). Sugestão para a resposta "24 94,90". null se não há. */
+export function precoSugerido(original, postPreco, mlPreco) {
+  if (!mlPreco) return null;
+  const atual = numeroDoPreco(postPreco);
+  const valores = [...String(original || '').matchAll(/r\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(?!\s*(?:off|de desconto))/gi)]
+    .map(m => numeroDoPreco(m[1])).filter(v => v && v !== atual && v >= mlPreco * 0.5 && v <= mlPreco * 1.2);
+  if (!valores.length) return null;
+  return valores.sort((a, b) => Math.abs(a - mlPreco) - Math.abs(b - mlPreco))[0];
+}
+
+/* pedido de aprovação no particular: o que está errado em 3 linhas e como responder (21/12/2026: o antigo era confuso
+   e tinha "NÃO 24", que não faz sentido porque sem resposta ela já não sai) */
+export function textoAprovacao(item, horas = 2) {
+  const cod = item.cod, post = numeroDoPreco(item.preco), ml = item.mlPreco || null;
+  const sug = precoSugerido(item.original, item.preco, ml);
+  const original = String(item.original || '').trim().split('\n').filter(l => l.trim()).slice(0, 10).map(l => '> ' + l).join('\n');
+  const linhas = [
+    `🤖 *Oferta nº ${cod} parada: confere o preço?*`,
+    [
+      item.titulo ? `📦 ${item.titulo}` : '',
+      `📝 No post: *${post ? reais(post) : item.preco || 'sem preço'}*`,
+      ml ? `🛒 No anúncio agora: *${reais(ml)}*` : '',
+      sug ? `💬 Na mensagem do grupo aparece: *${reais(sug)}*` : ''
+    ].filter(Boolean).join('\n'),
+    original ? `Mensagem do grupo${item.origemNome ? ` (${item.origemNome})` : ''}:\n${original}` : '',
+    [
+      'Ela só vai pro grupo se você responder:',
+      `✅ *${cod}* → sai como está no post acima`,
+      `✏️ *${cod} ${(sug || ml || post || 25).toFixed(2).replace('.', ',')}* → sai com esse preço (troque pelo certo)`,
+      `Sem resposta em ${horas} h, ela não sai.`
+    ].join('\n')
+  ];
+  return linhas.filter(Boolean).join('\n\n');
 }
 
 /* mesmo produto de novo (de outro grupo ou mais tarde): só passa se vier mais barato.

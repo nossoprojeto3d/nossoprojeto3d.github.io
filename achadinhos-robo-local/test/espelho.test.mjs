@@ -219,6 +219,23 @@ test('resposta ao pedido de aprovação no particular', () => {
   assert.equal(R.leResposta('sim', [5, 6]), null);                           /* dois esperando: precisa do número */
   assert.equal(R.leResposta('bom dia, tudo bem?', [5]), null);
   assert.equal(R.leResposta('simbora', [5]), null);
+  assert.deepEqual(R.leResposta('24', [24]), { acao: 'sim', cod: 24 });     /* só o número: manda assim */
+  assert.deepEqual(R.leResposta('nº 24', [3, 24]), { acao: 'sim', cod: 24 });
+});
+
+/* 21/12/2026: pedido de aprovação mais claro, sem "NÃO 24" e com o preço da mensagem como sugestão */
+test('pedido de aprovação mostra os preços lado a lado e sugere o da mensagem', () => {
+  const original = '🔴🔥 *FILAMENTO PLA VELVET VOOLT3D PRETO 1KG POR R$94,90 A UNIDADE!* 🔥\n\n🎟️ Use o cupom *MELI3E* para chegar nesse valor!\n\n💰 R$40 OFF acima de R$399.\n\n🛒 https://meli.la/2AGYhD4';
+  assert.equal(R.precoSugerido(original, 'R$ 40,00', 104.9), 94.9);
+  assert.equal(R.precoSugerido('só R$ 1,65', 'R$ 1,65', 77.51), null);
+  const t = R.textoAprovacao({ cod: 24, titulo: 'Filamento PLA Velvet Voolt3D Preto 1kg', preco: 'R$ 40,00', mlPreco: 104.9, original, origemNome: '#09 OFERTAS MUNDO 3D' });
+  assert.match(t, /No post: \*R\$ 40,00\*/);
+  assert.match(t, /No anúncio agora: \*R\$ 104,90\*/);
+  assert.match(t, /aparece: \*R\$ 94,90\*/);
+  assert.match(t, /\*24 94,90\*/);
+  assert.doesNotMatch(t, /NÃO/);
+  const semML = R.textoAprovacao({ cod: 3, titulo: 'X', preco: 'R$ 1,65', mlPreco: null, original: '' });
+  assert.match(semML, /\*3 1,65\*/);
 });
 
 test('link que cai em outro produto no ML é barrado (8/12/2026)', () => {

@@ -253,8 +253,8 @@ async function processa(fila, m, id) {
 }
 
 /* ---------- preço suspeito: aprovação no particular ----------
-   O post vai para os números de avisos.json com um número (nº 12). Respondem "SIM 12", "NÃO 12" ou "12 25,00"
-   (manda com o preço corrigido). Aprovada, entra na fila normal; sem resposta em 2 h, é descartada. */
+   O post vai para os números de avisos.json com um número (nº 12). Respondem "12" (ou "SIM 12") para mandar assim ou
+   "12 25,00" para mandar com o preço corrigido; "NÃO 12" ainda descarta, mas não aparece no pedido. Aprovada, entra na fila normal; sem resposta em 2 h, é descartada. */
 const APROVA_HORAS = 2;
 async function pedeAprovacao(fila, item) {
   E.codAprova = (E.codAprova % 99) + 1;
@@ -269,13 +269,7 @@ async function avisaAprovacao(item) {
   if (item.avisado || conexao.estado() !== 'conectado') return;
   item.avisado = true; guarda();
   const post = item.mensagens[0], cod = item.cod;
-  const original = String(item.original || '').trim().split('\n').slice(0, 14).map(l => '> ' + l).join('\n');
-  const pedido = [
-    `🤖 *Robô do Achadinhos*\n⚠️ *Oferta nº ${cod}: preço suspeito*`,
-    item.motivo.replace(/^nº \d+ esperando aprovação no WhatsApp \((.*)\)$/, '$1') + '.',
-    `O post acima é como ela sairia no grupo. Mensagem original (${item.origemNome}):\n${original}`,
-    `Responda aqui:\n• *SIM ${cod}* para mandar assim\n• *${cod} 25,00* para mandar com outro preço\n• *NÃO ${cod}* para descartar\nSem resposta em ${APROVA_HORAS} h, ela é descartada.`
-  ].join('\n\n');
+  const pedido = R.textoAprovacao(item, APROVA_HORAS);
   for (const [i, num] of NUMEROS_AVISO.entries()) {
     try {
       if (i) await espera(3000 + Math.random() * 3000);
