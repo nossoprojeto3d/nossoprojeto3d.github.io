@@ -269,7 +269,7 @@ async function avisaAprovacao(item) {
   if (item.avisado || conexao.estado() !== 'conectado') return;
   item.avisado = true; guarda();
   const post = item.mensagens[0], cod = item.cod;
-  const pedido = R.textoAprovacao(item, APROVA_HORAS);
+  const pedido = (item.teste ? '🧪 *TESTE: responda à vontade, nada vai pro grupo.*\n\n' : '') + R.textoAprovacao(item, APROVA_HORAS);
   for (const [i, num] of NUMEROS_AVISO.entries()) {
     try {
       if (i) await espera(3000 + Math.random() * 3000);
@@ -297,6 +297,10 @@ async function respostaAprovacao(m) {
   const it = E.aprovar.find(x => x.cod === r.cod);
   if (!it) return responde(`Não tem oferta nº ${r.cod} esperando aprovação (já foi respondida ou passou das ${APROVA_HORAS} h).`);
   E.aprovar = E.aprovar.filter(x => x !== it);
+  if (it.teste) {                                           /* pedido de teste: só diz o que faria, nada entra na fila */
+    guarda();
+    return responde(`🧪 TESTE: ${r.acao === 'nao' ? `a nº ${it.cod} seria descartada` : `a nº ${it.cod} entraria na fila${r.preco ? ` por R$ ${r.preco}` : ' como está'}`}. Nada foi pro grupo.`);
+  }
   if (r.acao === 'nao') {
     Object.assign(it, { situacao: 'descartada', motivo: 'recusada no WhatsApp' }); registra(it); guarda();
     log(`nº ${it.cod} recusada no WhatsApp`);
@@ -483,7 +487,7 @@ async function tique() {
     E.fila = E.fila.filter(x => x.situacao === 'fila');
     /* pedidos de aprovação: manda os que ficaram sem aviso (chip estava fora) e descarta os sem resposta */
     for (const it of E.aprovar || []) {
-      if (agora - it.pedidoEm > APROVA_HORAS * 3600e3) { Object.assign(it, { situacao: 'descartada', motivo: `preço suspeito e ninguém aprovou em ${APROVA_HORAS} h` }); registra(it); }
+      if (agora - it.pedidoEm > APROVA_HORAS * 3600e3) { Object.assign(it, { situacao: 'descartada', motivo: `preço suspeito e ninguém aprovou em ${APROVA_HORAS} h` }); if (!it.teste) registra(it); }
       else if (!it.avisado) await avisaAprovacao(it);
     }
     E.aprovar = (E.aprovar || []).filter(x => x.situacao === 'aprovar');
@@ -557,6 +561,17 @@ async function atendePedido() {
     if (!r || A.valida(r)) log('agenda agora: rotina não encontrada ou incompleta');
     else if (agendando) { E.pedidoVisto = null; guarda(); }
     else { agendando = true; try { await mandaRotina(r); } finally { agendando = false; } }
+  }
+  /* teste do pedido de preço suspeito (21/12/2026): mesma mensagem, marcada como teste; a resposta não põe nada na fila */
+  if (pedido.acao === 'teste-aprovacao') {
+    E.codAprova = (E.codAprova % 99) + 1;
+    const original = '🔴🔥 *FILAMENTO PLA VELVET VOOLT3D PRETO 1KG POR R$94,90 A UNIDADE!* 🔥\n\n🎟️ Use o cupom *MELI3E* para chegar nesse valor!\n\n💰 R$40 OFF acima de R$399.\n\n🛒 https://meli.la/2AGYhD4';
+    const item = { id: 'teste:' + Date.now(), teste: true, situacao: 'aprovar', cod: E.codAprova, pedidoEm: Date.now(), avisado: false,
+      titulo: 'Filamento PLA Velvet Voolt3D Preto 1kg', preco: 'R$ 40,00', mlPreco: 104.9, origemNome: 'TESTE', original,
+      mensagens: [{ tipo: 'texto', texto: '🧪 *TESTE: este post não vai pro grupo.*\n\n🔥 *Filamento PLA Velvet Voolt3D Preto 1kg*\n\n💰 *R$ 40,00*\n🎟️ Cupom: *MELI3E*\n\n🛒 https://meli.la/2AGYhD4' }] };
+    E.aprovar = (E.aprovar || []).filter(x => x.cod !== item.cod).concat(item); guarda();
+    log(`teste do pedido de aprovação (nº ${item.cod})`);
+    await avisaAprovacao(item);
   }
   if (pedido.acao === 'teste-avisos') {
     const h = hora(Date.now()), antes = hora(Date.now() - 47 * 60e3);
