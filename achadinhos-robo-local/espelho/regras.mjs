@@ -195,7 +195,7 @@ export function textoAprovacao(item, horas = 2) {
       'Ela só vai pro grupo se você responder:',
       `✅ *${cod}* → sai como está no post acima`,
       `✏️ *${cod} ${(sug || ml || post || 25).toFixed(2).replace('.', ',')}* → sai com esse preço (troque pelo certo)`,
-      `Sem resposta em ${horas} h, ela não sai.`
+      `Sem resposta em ${horas} h, ela será excluída da fila.`
     ].join('\n')
   ];
   return linhas.filter(Boolean).join('\n\n');
