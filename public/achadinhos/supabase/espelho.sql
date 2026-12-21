@@ -12,7 +12,7 @@ create table public.achadinhos_espelho (
   fila           text,
   origem         text,                          -- nome do grupo de origem
   tipo           text,                          -- oferta | cupom
-  situacao       text not null check (situacao in ('fila', 'enviando', 'enviada', 'simulada', 'bloqueada', 'descartada', 'erro')),
+  situacao       text not null check (situacao in ('fila', 'aprovar', 'enviando', 'enviada', 'simulada', 'bloqueada', 'descartada', 'erro')),
   motivo         text,
   titulo         text,
   preco          text,
