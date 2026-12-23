@@ -251,7 +251,7 @@ const PERIODOS = [['Hoje', 1], ['3 dias', 3], ['7 dias', 7], ['30 dias', 30], ['
 function linhaModelo(m) {
   const preco = m.preco ? `${reais(m.preco)}${COMERCIAL && m.preco_comercial ? ` <span class="sub">· comercial ${reais(m.preco_comercial)}</span>` : ''}` : '<span style="color:var(--ok)">Grátis</span>';
   return `<div class="linha"><button class="abre" data-id="${esc(m.id)}"><span class="ft" style="background-image:url('${esc(m.fotos[0] || '')}')"></span><span class="t"><b>${esc(m.nome)}</b><span class="lab">${preco}</span><br><span class="lab">${m.vendas} ${m.preco ? 'venda(s)' : 'pego(s)'}</span></span></button>
-    <button class="estrela" aria-pressed="${m.ordem < 0}" aria-label="Destaque da loja: ${esc(m.nome)}" title="Destaque: aparece grande no topo da loja" data-dest="${esc(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
+    <button class="estrela" aria-pressed="${m.ordem < 0}" aria-label="Destaque da loja: ${esc(m.nome)}" title="Destaque: aparece em primeiro na loja" data-dest="${esc(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
     <button class="sw" role="switch" aria-checked="${!!m.publicado}" aria-label="${esc(m.nome)} no ar" data-ar="${esc(m.id)}"></button></div>`;
 }
 function marcaAba() { document.querySelectorAll('[data-ir]').forEach((b) => b.setAttribute('aria-current', b.dataset.ir === aba ? 'page' : 'false')); }
@@ -459,7 +459,7 @@ async function telaModelos() {
   tela.innerHTML = `<h2 style="margin-top:16px"><span>Modelos <span class="lab">${no} no ar · ${D.modelos.length - no} fora</span></span><button class="bt so-pc" data-novo>+ Novo modelo</button></h2>
     <div class="card lista">${D.modelos.map(linhaModelo).join('') || '<p class="sub" style="padding:16px">Nenhum modelo ainda. Toque em + Novo modelo.</p>'}</div>
     <p class="msg erro" id="msg-ar" style="margin-top:8px"></p>
-    <p class="lab" style="margin:4px 0 90px">Na loja, os modelos aparecem do mais novo para o mais antigo. A estrela escolhe o destaque, que aparece grande no topo.</p>
+    <p class="lab" style="margin:4px 0 90px">Na loja, os modelos aparecem do mais novo para o mais antigo. A estrela põe um modelo em primeiro lugar.</p>
     <button class="bt fab" data-novo>+ Novo modelo</button>`;
   tela.querySelectorAll('[data-novo]').forEach((b) => b.onclick = () => editar({ fotos: [], cores: [], ficha: {}, publicado: 0 }));
   tela.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => editar(D.modelos.find((m) => m.id === b.dataset.id)));
@@ -588,6 +588,11 @@ function linhaCor(c = {}) {
     <span class="lab aviso-cor" hidden>Não reconheci a cor: escreva o nome dela (verde, preto, azul claro…)</span></div>`;
 }
 
+/* "trofeus" e "Troféus" são a mesma categoria: fica a escrita que já existe */
+function categoriaCerta(t) {
+  const s = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), c = String(t || '').trim().replace(/\s+/g, ' ');
+  return D.modelos.map((x) => (x.ficha && x.ficha.categoria) || '').find((x) => x && s(x) === s(c)) || c.charAt(0).toUpperCase() + c.slice(1);
+}
 function editar(m) {
   const f = m.ficha || {};
   let fotos = [...m.fotos];
@@ -603,6 +608,8 @@ function editar(m) {
       <label ${COMERCIAL ? '' : 'hidden'}>Licença comercial (calculada: 3×)<output class="auto" id="comercial"></output></label></div>
     <label>Link do 3MF ou ZIP no Drive (dentro da pasta "Malha (arquivos da loja)")<input class="campo" name="drive" placeholder="https://drive.google.com/file/d/…" value="${esc(m.drive ? 'https://drive.google.com/file/d/' + m.drive + '/view' : '')}"></label>
     ${m.arquivo ? `<p class="lab">Arquivo conferido: ${esc(m.arquivo)}, ${m.conteudo.length} arquivo(s)</p>` : ''}
+    <label>Categoria (vira filtro na loja; escolha uma ou escreva outra)<input class="campo" name="categoria" list="cats" maxlength="30" autocomplete="off" placeholder="Ex.: Troféus" value="${esc(f.categoria)}"></label>
+    <datalist id="cats">${[...new Set(D.modelos.map((x) => x.ficha && x.ficha.categoria).filter(Boolean))].map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
     <label>Autor do modelo (só nos da comunidade; aparece como "Modelo de …")<input class="campo" name="autor" placeholder="Ex.: shredderrich" value="${esc(f.autor)}"></label>
     <div class="duas"><label>Tempo de impressão<input class="campo" name="tempo" placeholder="4 h 20" value="${esc(f.tempo)}"></label><label>Filamento total<input class="campo" name="filamento" placeholder="85 g" value="${esc(f.filamento)}"></label></div>
     <label>Descrição<textarea class="campo" name="descricao" placeholder="Para que serve, como imprimir, dicas">${esc(m.descricao)}</textarea></label>
@@ -663,15 +670,17 @@ function editar(m) {
   $('#fe').onsubmit = async (e) => {
     e.preventDefault();
     const F = new FormData(e.target), bt = $('#salvar');
+    if (m.id && !m.preco && m.vendas && parseFloat(String(F.get('preco')).replace(',', '.')) > 0
+      && !confirm(`${m.vendas} pessoa(s) já pegaram "${m.nome}" sem custo e continuam podendo baixar. Só quem chegar agora vai pagar. Salvar como pago?`)) return;
     const cores = [...tela.querySelectorAll('.cor')].map((d) => ({ hex: corDoNome(d.querySelector('.n').value) || '#888888', nome: d.querySelector('.n').value.trim(), marca: d.querySelector('.mk').value.trim(), link: d.querySelector('.link').value.trim() })).filter((c) => c.nome);
     bt.disabled = true; $('#msg').className = 'msg'; $('#msg').textContent = F.get('drive') ? 'Conferindo o arquivo no Drive…' : 'Salvando…';
     try {
       await api('/api/painel/modelo', { id: m.id, nome: F.get('nome'), descricao: F.get('descricao'), preco: F.get('preco') || '0', drive: F.get('drive'),
-        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento'), autor: F.get('autor').trim() }, publicado: !!m.publicado }); // novo nasce fora do ar; liga na lista de Modelos
+        fotos, cores, ficha: { tempo: F.get('tempo'), filamento: F.get('filamento'), autor: F.get('autor').trim(), categoria: categoriaCerta(F.get('categoria')) }, publicado: !!m.publicado }); // novo nasce fora do ar; liga na lista de Modelos
       D = null; ir('modelos');
     } catch (er) {
       $('#msg').className = 'msg erro';
-      $('#msg').textContent = { nome: 'Falta o nome.', preco: 'Confira os preços (mínimo R$ 1,00 no Pix).', 'sem-zip': 'Para pôr no ar, falta o link do arquivo.', 'nao-zip': 'Esse arquivo do Drive não é .3mf nem .zip.',
+      $('#msg').textContent = { nome: 'Falta o nome.', preco: 'Confira os preços (mínimo R$ 1,00 no Pix).', 'sem-zip': 'Para pôr no ar, falta o link do arquivo.', 'drive-publico': 'Esse arquivo está aberto para qualquer pessoa com o link. No Drive, em Compartilhar, troque para Restrito e salve de novo.', 'nao-zip': 'Esse arquivo do Drive não é .3mf nem .zip.',
         drive: 'Não consegui abrir o arquivo. Ele está dentro da pasta "Malha (arquivos da loja)"? ' + (er.detalhe || '') }[er.message] || 'Não salvou. Tente de novo.';
     } finally { bt.disabled = false; }
   };

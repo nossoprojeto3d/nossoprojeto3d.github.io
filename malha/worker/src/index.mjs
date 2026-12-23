@@ -12,6 +12,7 @@
    GET  /f/ID                      foto de modelo
    GET  /m/ID                      link para compartilhar um modelo: prévia com a foto dele e manda para a loja
    GET  /og/ID                     imagem da prévia do modelo (JPEG 1200×630 que o painel gera)
+   POST /api/evento   {evento, modelo?, origem?}  soma 1 na contagem do dia (sem login, sem dado pessoal)
    POST /api/mp                    aviso do Mercado Pago (só dispara uma conferência na API, não confia no corpo)
    Painel (token do Supabase de quem é de achadinhos_membros):
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
@@ -31,7 +32,7 @@
 import { infoArquivo, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -181,9 +182,28 @@ async function poeManutencao(req, env) {
   else await roda(env, `delete from ajustes where chave = 'manutencao'`);
   return json(req, { manutencao: await manutencao(env) });
 }
+// a lista fica 60 s na memória do Worker: contar os pedidos a cada visita gastava as linhas grátis do D1
+let vitrine = { ate: 0, l: null };
+async function listaVitrine(env) {
+  if (vitrine.ate > agora()) return vitrine.l;
+  const l = await todos(env, `select ${PUBLICO}, (select count(*) from pedidos p where p.modelo = modelos.id and p.status = 'pago' and ${SEM_TESTE}) as baixados from modelos where publicado = 1 and excluido = 0 order by ordem, criado desc`);
+  vitrine = { ate: agora() + 60e3, l };
+  return l;
+}
 async function modelos(req, env) {
-  const [l, manut] = await Promise.all([todos(env, `select ${PUBLICO}, (select count(*) from pedidos p where p.modelo = modelos.id and p.status = 'pago' and ${SEM_TESTE}) as baixados from modelos where publicado = 1 and excluido = 0 order by ordem, criado desc`), manutencao(env)]);
+  const [l, manut] = await Promise.all([listaVitrine(env), manutencao(env)]);
   return new Response(JSON.stringify({ modelos: l.map(abreModelo), manutencao: manut }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
+}
+
+/* contagem por dia, modelo, evento e origem: só números, nada que identifique a pessoa */
+async function evento(req, env) {
+  const e = eventoValido(await corpo(req));
+  if (!e) return erro(req, 'evento');
+  if (await estourou(env, await chaveIp(req, env, 'evento'), 200, 3600e3)) return json(req, { ok: true }); // ninguém infla os números sozinho
+  if (e.modelo && !(await um(env, 'select 1 from modelos where id = ? and publicado = 1', e.modelo))) return erro(req, 'modelo', 404);
+  const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  await roda(env, 'insert into metricas (dia, modelo, evento, origem, n) values (?,?,?,?,1) on conflict(dia, modelo, evento, origem) do update set n = n + 1', dia, e.modelo, e.evento, e.origem);
+  return json(req, { ok: true });
 }
 
 /* ---------- Pix ---------- */
@@ -272,6 +292,16 @@ async function atualiza(env, p) {
   return { ...p, status: st };
 }
 
+/* Pix devolvido depois de pago: o pedido deixa de valer (some de Meus arquivos, não baixa mais e sai das vendas) */
+async function confereDevolucao(env, p) {
+  if (p.status !== 'pago' || !p.valor || !p.mp || ehTeste(p)) return p;
+  let o;
+  try { o = await mp(env, 'GET', '/v1/orders/' + p.mp); } catch { return p; } // Mercado Pago fora do ar não trava quem pagou
+  if (statusDaOrder(o) !== 'devolvido') return p;
+  await roda(env, `update pedidos set status = 'devolvido' where id = ? and status = 'pago'`, p.id);
+  return { ...p, status: 'devolvido' };
+}
+
 async function verPedido(req, env, cl, id) {
   let p = await um(env, 'select * from pedidos where id = ? and cliente = ?', id, cl.id);
   if (!p) return erro(req, 'pedido', 404);
@@ -290,6 +320,7 @@ async function eu(req, env, cl) {
 async function baixar(req, env, cl) {
   const p = await um(env, `select * from pedidos where id = ? and cliente = ? and status = 'pago'`, String((await corpo(req)).pedido || ''), cl.id);
   if (!p) return erro(req, 'pedido', 404);
+  if ((await confereDevolucao(env, p)).status !== 'pago') return erro(req, 'devolvido', 410);
   await roda(env, 'delete from downloads where pedido = ? and usado is null', p.id); // só o link mais novo vale
   const id = aleatorio(32, 'abcdefghijklmnopqrstuvwxyz0123456789');
   await roda(env, 'insert into downloads (id, pedido, criado) values (?,?,?)', id, p.id, agora());
@@ -463,6 +494,14 @@ const limpaTexto = (s) => String(s).replace(/https?:\/\/\S+/gi, '[link]').replac
 const limpaCores = (l) => (Array.isArray(l) ? l.slice(0, 20) : []).filter((c) => c && typeof c === 'object').map((c) => ({
   hex: /^#[0-9a-f]{3,8}$/i.test(c.hex) ? c.hex : '#888888', nome: String(c.nome || '').slice(0, 60), marca: String(c.marca || '').slice(0, 60),
   link: /^https?:\/\//i.test(c.link || '') ? String(c.link).slice(0, 500) : '' }));
+// arquivo pago não pode estar como "qualquer pessoa com o link": sem conta Google, um arquivo fechado cai no login
+async function abertoNoDrive(id) {
+  try {
+    const r = await fetch('https://drive.google.com/uc?export=download&id=' + id);
+    await r.body?.cancel();
+    return arquivoAberto(r.status, r.url);
+  } catch { return false; } // Google fora do ar não trava o cadastro
+}
 async function salvaModelo(req, env) {
   const b = await corpo(req), t = agora();
   const nome = String(b.nome || '').trim().slice(0, 120);
@@ -473,6 +512,7 @@ async function salvaModelo(req, env) {
   if (preco > 0 && preco < 100) return erro(req, 'preco'); // o Pix do MP pede pelo menos R$ 1
   const drive = idDrive(b.drive);
   if (b.publicado && !drive) return erro(req, 'sem-zip');
+  if (drive && preco > 0 && await abertoNoDrive(drive)) return erro(req, 'drive-publico');
   let arq = null;
   if (drive) {
     try {
@@ -516,7 +556,7 @@ async function compartilhar(req, env, id) {
   if (!m) return Response.redirect(loja, 302);
   const og = await env.FOTOS.getWithMetadata('og:' + m.id, { type: 'stream', cacheTtl: 3600 });
   const imagem = og.value ? new URL('/og/' + m.id, req.url).href + '?v=' + encodeURIComponent((og.metadata || {}).v || '') : JSON.parse(m.fotos)[0];
-  return new Response(paginaCompartilhar({ nome: m.nome, imagem, url: req.url, destino: loja + '#/m/' + m.id }),
+  return new Response(paginaCompartilhar({ nome: m.nome, imagem, url: req.url, destino: loja + '?o=link#/m/' + m.id }),
     { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300' } });
 }
 async function salvaOg(req, env, u) {
@@ -555,7 +595,7 @@ async function avisos(req, env) {
 
 /* confere os Pix pendentes (cron) */
 async function confereTodos(env) {
-  const l = await todos(env, `select * from pedidos where status = 'pendente' and expira > ? order by criado limit 25`, agora() - 15 * 60e3);
+  const l = await todos(env, `select * from pedidos where status = 'pendente' and expira > ? order by criado desc limit 25`, agora() - 3 * DIA); // 3 dias: uma queda não deixa Pix pago preso
   for (const p of l) await atualiza(env, p);
   await roda(env, 'delete from saude where quando < ?', agora() - 30 * DIA);
   await roda(env, 'delete from sessoes where ate < ?', agora());
@@ -580,14 +620,15 @@ export default {
         return await compartilhar(req, env, id);
       }
       if (M === 'GET' && c === '/api/modelos') return await modelos(req, env);
+      if (M === 'POST' && c === '/api/evento') return await evento(req, env);
       if (M === 'POST' && c === '/api/entrar') return await entrar(req, env);
       if (M === 'POST' && c === '/api/confirmar') return await confirmar(req, env);
       if (M === 'POST' && c === '/api/mp') {
         const b = await corpo(req), oid = String((b.data && b.data.id) || u.searchParams.get('data.id') || u.searchParams.get('id') || '');
         if (!/^[A-Za-z0-9_-]{1,64}$/.test(oid)) return new Response('ok');
         if (await estourou(env, await chaveIp(req, env, 'mp'), 300, 3600e3)) return new Response('ok'); // o cron confere o Pix de qualquer jeito
-        const p = await um(env, `select * from pedidos where mp = ? and status = 'pendente'`, oid);
-        if (p) ctx.waitUntil(atualiza(env, p));
+        const p = await um(env, `select * from pedidos where mp = ? and status in ('pendente', 'pago')`, oid);
+        if (p) ctx.waitUntil(p.status === 'pago' ? confereDevolucao(env, p) : atualiza(env, p));
         return new Response('ok');
       }
       if (c.startsWith('/api/painel')) {

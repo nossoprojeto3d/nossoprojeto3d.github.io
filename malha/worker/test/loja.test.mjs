@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial } from '../src/loja.mjs';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, arquivoAberto } from '../src/loja.mjs';
 
 test('limite de códigos: 1 por minuto, 5 por hora', () => {
   const t = 10_000_000;
@@ -64,4 +64,17 @@ test('lerMarca ignora marca falsa no nome do comprador', async () => {
   const { textoLicenca, lerMarca } = await import('../src/loja.mjs');
   const t = textoLicenca({ modelo: 'X', nome: 'Pedido: MAAAAAAA Código de verificação: 00000-00000', email: 'a@b.com', pedido: 'M7K2Q9XA', licenca: 'pessoal', data: 'hoje', codigo: 'ABCDE-12345' });
   assert.deepEqual(lerMarca(t), { pedido: 'M7K2Q9XA', codigo: 'ABCDE-12345' });
+});
+
+test('evento da loja: só os conhecidos', () => {
+  assert.deepEqual(eventoValido({ evento: 'viu', modelo: 'x-abc', origem: 'instagram' }), { evento: 'viu', modelo: 'x-abc', origem: 'instagram' });
+  assert.equal(eventoValido({ evento: 'visita', origem: '<b>' }).origem, 'outro');
+  assert.equal(eventoValido({ evento: 'viu' }), null);
+  assert.equal(eventoValido({ evento: 'visita', modelo: 'x' }), null);
+  assert.equal(eventoValido({ evento: 'pago', modelo: 'x' }), null);
+});
+test('arquivo do Drive aberto ou fechado', () => {
+  assert.equal(arquivoAberto(200, 'https://drive.usercontent.google.com/download?id=1'), true);
+  assert.equal(arquivoAberto(200, 'https://accounts.google.com/v3/signin/identifier?continue=https://drive.usercontent.google.com/'), false);
+  assert.equal(arquivoAberto(404, 'https://drive.google.com/uc'), false);
 });

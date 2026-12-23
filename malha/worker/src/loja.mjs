@@ -111,3 +111,15 @@ export function paginaCompartilhar({ nome, imagem, url, destino }) {
 <meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${ir}"><meta http-equiv="refresh" content="0;url=${ir}">
 </head><body><script>location.replace(${JSON.stringify(destino).replace(/</g, '\\u003c')})</script><p><a href="${ir}">Abrir ${escHtml(nome)} na Malha</a></p></body></html>`;
 }
+
+/* contagem de uso da loja: só estes eventos e origens entram no banco */
+const EVENTOS = ['visita', 'viu', 'tocou', 'compartilhou', 'filamento'];
+const ORIGENS_VISITA = ['instagram', 'whatsapp', 'facebook', 'google', 'tiktok', 'youtube', 'link', 'direto', 'outro'];
+export function eventoValido(b) {
+  const evento = String(b.evento || ''), modelo = String(b.modelo || '').slice(0, 80);
+  if (!EVENTOS.includes(evento) || (evento === 'visita') !== !modelo) return null; // visita é da loja; o resto é de um modelo
+  return { evento, modelo, origem: ORIGENS_VISITA.includes(b.origem) ? b.origem : 'outro' };
+}
+
+/* resposta do Drive sem conta Google: terminou no próprio Drive = aberto para qualquer pessoa; no login do Google = fechado */
+export const arquivoAberto = (status, url) => status === 200 && /^https:\/\/(drive|drive\.usercontent)\.google\.com\//.test(url);

@@ -79,16 +79,26 @@ img{display:block;max-width:100%}
 .dica-tema b{display:block;font-size:15px;margin-bottom:2px}.dica-tema button{margin-top:10px;background:#fff;color:#3a43a8;border-radius:8px;padding:8px 14px;font-weight:600;min-height:40px}
 .voltar{display:inline-flex;align-items:center;gap:6px;font-size:15px;color:var(--m);min-height:44px}
 /* abas do celular */
-.abas{position:fixed;left:0;right:0;bottom:0;z-index:6;height:var(--abas);background:var(--s1);border-top:1px solid var(--h);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 0 env(safe-area-inset-bottom)}
+.abas{position:fixed;left:0;right:0;bottom:0;z-index:6;height:var(--abas);background:var(--s1);border-top:1px solid var(--h);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 env(safe-area-inset-bottom)}
 .abas a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--sub);min-height:50px;justify-content:center}
 .abas a[aria-current]{color:var(--ink)}
 .abas svg{width:21px;height:21px}
 /* vitrine */
-.hero{padding:22px 0 4px}
-.hero h1{font-size:clamp(34px,8vw,64px);margin:12px 0 8px}
-.hero p{font-size:clamp(15px,2vw,19px)}
-.destaque{margin-top:18px;display:block}
-.destaque .linha{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px}
+.abre{padding:22px 0 0}
+.abre h1{font-size:clamp(30px,8vw,44px);margin:0 0 8px;text-wrap:balance}
+.abre p{font-size:clamp(15px,2vw,17px)}
+.busca{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--h2);border-radius:12px;padding:0 14px;color:var(--sub)}
+.busca:focus-within{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 20%,transparent)}
+.busca svg{width:18px;height:18px;flex:none}.busca input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;color:var(--ink);min-height:46px}
+.busca input::placeholder{color:var(--sub)}
+.abre .busca{margin-top:16px}.topo .busca{display:none}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;padding:3px}.chips::-webkit-scrollbar{display:none}.chips button{flex:none;min-height:40px}
+.item .foto{aspect-ratio:1/1;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover){.item:hover .foto{transform:scale(1.03)}}
+.veja{padding-bottom:24px}
+::view-transition-group(peca){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 .breve{border-style:dashed;background:none;box-shadow:none}.breve .foto{background:var(--s2)}.breve .t{padding:10px 12px;font-size:13px;color:var(--sub)}
 .breve.so-pc{display:none}
 @media (min-width:901px){.breve.so-pc{display:block}.breve.so-largo{display:none}}
@@ -145,7 +155,8 @@ img{display:block;max-width:100%}
 .licencas button:last-child{border-right:0}
 .licencas button[aria-pressed=true]{background:var(--s3);box-shadow:inset 0 0 0 1px var(--a)}
 .licencas b{display:block;font-family:var(--mono);font-weight:500;font-size:14px;margin-top:2px}
-.pagina-modelo{padding-bottom:84px}
+.pagina-modelo{padding-bottom:8px}.pagina-modelo~.veja,.pagina-modelo:last-child{padding-bottom:140px}
+.barra .aceite{margin:-4px 0 6px;min-height:36px;font-size:13px}
 .desc{color:var(--m);font-size:15px;line-height:1.55;margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}.desc a{color:var(--a2)}
 /* entrar */
 .centro{max-width:400px;margin:0 auto;text-align:center;padding-top:40px}
@@ -185,7 +196,7 @@ img{display:block;max-width:100%}
 .meu .bt2{padding:10px 12px}
 .termos{max-width:680px;padding:20px 0 40px;line-height:1.6;color:var(--m);font-size:15px}
 .termos h1{color:var(--ink);font-size:30px;margin-bottom:14px}.termos h2{color:var(--ink);font-size:17px;margin:20px 0 6px}
-.aviso{position:fixed;left:50%;bottom:calc(var(--abas) + 84px);transform:translateX(-50%);background:var(--s3);border:1px solid var(--h2);border-radius:10px;padding:10px 14px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.aviso{position:fixed;left:50%;bottom:calc(var(--abas) + 136px);transform:translateX(-50%);background:var(--s3);border:1px solid var(--h2);border-radius:10px;padding:10px 14px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
 .aviso.on{opacity:1}
 .carregando{height:120px;border-radius:var(--r);background:linear-gradient(90deg,var(--s1),var(--s2),var(--s1));background-size:200% 100%;animation:brilho 1.2s infinite}
 @keyframes brilho{to{background-position:-200% 0}}
@@ -198,18 +209,11 @@ img{display:block;max-width:100%}
 @media (min-width:901px){
   body{padding-bottom:0;--abas:0px}
   .abas{display:none}.nav{display:flex}
+  .nav a,.marca small{white-space:nowrap}
+  .abre .busca{display:none}.topo .busca{display:flex;min-width:0;flex:1;max-width:340px;margin:0 20px}.topo .busca input{min-height:40px;font-size:14px}
+  .pagina-modelo~.veja{padding-bottom:32px}.info-m .barra .aceite{margin:0 0 4px}
   .topo{border-bottom-color:var(--h)}.topo .wrap{padding:0 40px}
   .wrap{padding:0 40px}
-  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;padding:32px 0 8px}
-  /* destaque: cartão da altura do texto ao lado, largo, foto enchendo o cartão (13/12/2026) */
-  .hero{align-items:stretch}
-  .destaque-lugar{position:relative;min-height:280px}
-  .destaque{position:absolute;inset:0;margin-top:0;display:flex;flex-direction:column;box-shadow:0 30px 80px var(--sombra)}
-  /* foto quadrada aproximada até a peça encher a altura (nas fotos ela fica no meio, com muito fundo); as laterais são a mesma foto desfocada */
-  .destaque .foto{flex:1;min-height:0;aspect-ratio:auto;position:relative;overflow:hidden;background-image:none!important}
-  .destaque .foto:before,.destaque .foto:after{content:'';position:absolute;background:var(--capa) center 52%/auto 150% no-repeat}
-  .destaque .foto:before{inset:-40px;background-size:cover;filter:blur(28px)}.destaque .foto:after{inset:0}
-  .hero h1{font-size:56px}
   .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   .pagina-modelo{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;padding-top:24px}
   /* página do modelo cabe numa tela só: foto na altura da tela, informações compactas ao lado */
@@ -232,11 +236,9 @@ img{display:block;max-width:100%}
   .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:900px;margin:0 auto;padding-top:30px}
   .duas .centro{padding-top:0}
 }
+@media (min-width:901px) and (max-width:1199px){.marca small{display:none}.nav{gap:18px;margin-left:20px}}
 @media (min-width:1200px){.grade{grid-template-columns:repeat(5,minmax(0,1fr))}}
-/* tablet em pé (layout de celular): destaque mais baixo para não tomar a tela toda */
-@media (min-width:600px) and (max-width:900px){.destaque .foto{aspect-ratio:3/2}}
-/* telas altas: a abertura ocupa ~45% da altura, e o destaque cresce junto (no MacBook, 790 de altura, não muda) */
-@media (min-width:901px) and (min-height:900px){.hero{min-height:calc(45dvh / var(--z))}.hero>div:first-child{align-self:center}}
+@media (min-width:600px) and (max-width:900px){.grade{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -247,6 +249,7 @@ img{display:block;max-width:100%}
     <a href="#/" data-aba="loja">Modelos</a><a href="#/meus" data-aba="meus">Meus arquivos</a>
     <a class="bt2" style="padding:8px 14px;min-height:38px;font-size:14px" data-exclusivo target="_blank" rel="noopener noreferrer">Quero um exclusivo</a>
   </nav>
+  <div class="busca so-pc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" data-busca aria-label="Buscar modelo" placeholder="Buscar modelo" autocomplete="off"></div>
   <div class="lado"><button class="bt-tema" id="bt-tema" type="button" aria-label="Trocar o tema (claro ou escuro)">
     <svg class="sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
     <svg class="lua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
@@ -256,12 +259,14 @@ img{display:block;max-width:100%}
 <main id="tela" class="wrap"><noscript><p class="vazio">A loja precisa do JavaScript ligado.</p></noscript></main>
 <nav class="abas" aria-label="Abas">
   <a href="#/" data-aba="loja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10l9-6 9 6v10H3z"/></svg>Loja</a>
+  <a href="#/" data-foca><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Buscar</a>
   <a href="#/meus" data-aba="meus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM4 10h16"/></svg>Meus arquivos</a>
   <a data-exclusivo target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H8l-4 4z"/></svg>Exclusivo</a>
 </nav>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 <script>
 const API = location.hostname === 'localhost' && location.port === '4321' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
+const TITULO = document.title;
 const ZAP = 'https://wa.me/5562993152843?text=';
 const $ = (s, el = document) => el.querySelector(s);
 /* tema: claro é o padrão; a dica aparece uma vez por aparelho */
@@ -270,7 +275,9 @@ function poeTema(t) { document.documentElement.dataset.tema = t; localStorage.se
 function fechaDica() { localStorage.setItem('malha.tema-dica', '1'); $('.dica-tema')?.remove(); }
 $('#bt-tema').onclick = () => { poeTema(document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro'); fechaDica(); };
 document.querySelector('meta[name=theme-color]').content = document.documentElement.dataset.tema === 'claro' ? '#f6f6f3' : '#010102';
-if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
+// só da 2ª visita em diante: na primeira ela cobria o título da loja
+if (!localStorage.getItem('malha.voltou')) localStorage.setItem('malha.voltou', '1');
+else if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
   const d = document.createElement('div'); d.className = 'dica-tema'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Dica');
   d.innerHTML = '<b>Prefere ' + (document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro') + '?</b>Toque aqui para trocar o tema quando quiser.<br><button type="button">Entendi</button>';
   $('.topo .wrap').append(d); d.querySelector('button').onclick = fechaDica;
@@ -281,10 +288,39 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const COMERCIAL = false; // licença comercial escondida por enquanto (pedido de 13/12/2026); o Worker continua aceitando
 const reais = (c) => c ? 'R$ ' + (c / 100).toFixed(2).replace('.', ',') : 'Sem custo';
 const mb = (b) => b >= 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
-const S = { filtro: '', ordem: 'novos', modelos: null, eu: null, token: localStorage.getItem('malha.token') || '', email: localStorage.getItem('malha.email') || '', timer: null };
+const S = { filtro: '', busca: '', rolagem: 0, ordem: 'novos', modelos: null, eu: null, token: localStorage.getItem('malha.token') || '', email: localStorage.getItem('malha.email') || '', timer: null };
 const tela = $('#tela');
+const LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+/* a busca do topo (computador) e a da página (celular) são a mesma: o que muda numa vai para a outra */
+document.addEventListener('input', (e) => {
+  if (!e.target.matches('[data-busca]')) return;
+  S.busca = e.target.value.trim();
+  document.querySelectorAll('[data-busca]').forEach((i) => { if (i !== e.target) i.value = e.target.value; });
+  if ($('#vitrine')) vitrine(); else location.hash = '#/';
+});
+document.querySelector('[data-foca]').onclick = async (e) => {
+  e.preventDefault();
+  if (!$('#vitrine')) { history.pushState(null, '', '#/'); hashAntes = '#/'; await rota(); }
+  const i = $('.so-cel [data-busca]'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); }
+};
 
 document.querySelectorAll('[data-exclusivo]').forEach((a) => a.href = ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: '));
+
+/* contagem de uso: só números por dia, modelo e origem (nada que identifique a pessoa); cada um conta uma vez por visita */
+const ORIGEM = (() => {
+  const guardada = sessionStorage.getItem('malha.origem'); if (guardada) return guardada;
+  const q = new URLSearchParams(location.search), de = ((q.get('o') || q.get('utm_source') || '') + ' ' + document.referrer + ' ' + navigator.userAgent).toLowerCase();
+  const o = ['instagram', 'whatsapp', 'tiktok', 'youtube'].find((x) => de.includes(x)) || (/facebook|fban|fbav/.test(de) ? 'facebook' : /\/\/([a-z]+\.)*google\./.test(de) ? 'google'
+    : q.get('o') === 'link' ? 'link' : document.referrer && !document.referrer.startsWith(location.origin) ? 'outro' : 'direto');
+  sessionStorage.setItem('malha.origem', o); return o;
+})();
+async function conta(evento, modelo = '') {
+  const k = 'malha.c.' + evento + '.' + modelo;
+  if (sessionStorage.getItem(k)) return;
+  sessionStorage.setItem(k, '1');
+  if (await S.casa) return; // as contas da casa não entram
+  fetch(API + '/api/evento', { method: 'POST', keepalive: true, body: JSON.stringify({ evento, modelo, origem: ORIGEM }) }).catch(() => {});
+}
 
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('on'), 2600); }
 
@@ -304,7 +340,7 @@ function topo() {
   else { b.textContent = 'Entrar'; b.href = '#/entrar'; b.onclick = null; }
   /* botão Painel só para as contas da casa (o Worker diz em /api/eu; o painel ainda pede o login dele) */
   $('#painel-topo').hidden = true;
-  if (S.token) carregaEu().then((e) => { $('#painel-topo').hidden = !e.painel; }).catch(() => {});
+  S.casa = S.token ? carregaEu().then((e) => { $('#painel-topo').hidden = !e.painel; return e.painel; }).catch(() => false) : false;
 }
 async function carregaModelos() { if (!S.modelos) { const j = await api('/api/modelos'); S.modelos = j.modelos; S.manut = j.manutencao; } return S.modelos; }
 const telaManut = () => { tela.innerHTML = `<div class="manut"><div class="check" style="background:var(--s2);border-color:var(--h2);color:var(--a2)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
@@ -337,33 +373,43 @@ async function telaLoja() {
   let l;
   try { l = await carregaModelos(); } catch (e) { tela.innerHTML = '<p class="vazio">Não deu para abrir a loja agora. Tente de novo em instantes.</p>'; return; }
   if (S.manut) return telaManut();
-  const novo = l[0];
   tela.innerHTML = `
-  <section class="hero">
-    <div><span class="pill"><i class="bola" style="width:6px;height:6px;background:var(--a2)"></i>${novo ? 'Novo: ' + esc(novo.nome) : 'Loja de arquivos 3D'}</span>
-      <h1 class="D g">Arquivos 3D prontos para imprimir</h1>
-      <p class="sub">Cada arquivo já foi impresso por nós antes de chegar até você.</p></div>
-    ${novo ? `<div class="destaque-lugar"><a class="card destaque" href="#/m/${esc(novo.id)}"><div class="foto" style="background-image:url('${esc(capa(novo))}');--capa:url('${esc(capa(novo))}')" role="img" aria-label="${esc(novo.nome)}"></div>
-      <div class="linha"><div style="min-width:0"><div style="font-weight:500">${esc(novo.nome)}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${fichaCurta(novo)}</div></div><span class="bt" style="padding:9px 12px;font-size:14px;min-height:40px">${reais(novo.preco)}</span></div></a></div>` : ''}
-  </section>
+  <section class="abre"><h1 class="D">Arquivos 3D prontos para imprimir</h1>
+    <p class="sub">Cada arquivo já foi impresso por nós antes de chegar até você.</p>
+    <div class="busca so-cel">${LUPA}<input type="search" data-busca aria-label="Buscar modelo" placeholder="Buscar modelo" autocomplete="off" enterkeyhint="search" value="${esc(S.busca)}"></div></section>
   <div id="vitrine"></div>
   ${encomenda()}`;
   vitrine();
 }
-/* vitrine da home: Todos | Da comunidade | Pagos e ordem (mais novos ou mais baixados); só ela é refeita ao trocar o filtro */
+/* busca: ignora acento e maiúscula; todas as palavras têm que aparecer no nome, categoria, autor ou descrição */
+const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const categoria = (m) => (m.ficha && m.ficha.categoria) || '';
+const acha = (m, b) => { const t = semAcento([m.nome, categoria(m), m.ficha && m.ficha.autor, m.descricao].join(' ')); return semAcento(b).split(/\s+/).every((p) => t.includes(p)); };
+/* vitrine da home: busca, Todos | Comunidade | Pagos | categorias do painel (c:Nome) e ordem; só ela é refeita ao trocar, para não perder o foco da busca */
 function vitrine() {
   const l = S.modelos, el = $('#vitrine'); if (!el) return;
-  const conta = { '': l.length, gratis: l.filter((m) => !m.preco).length, pagos: l.filter((m) => m.preco).length };
-  let lista = l.filter((m) => !S.filtro || (S.filtro === 'gratis' ? !m.preco : m.preco));
+  const passa = { '': () => true, gratis: (m) => !m.preco, pagos: (m) => m.preco };
+  [...new Set(l.map(categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach((c) => passa['c:' + c] = (m) => categoria(m) === c);
+  if (!passa[S.filtro]) S.filtro = '';
+  const nomes = { '': 'Todos', gratis: 'Comunidade', pagos: 'Pagos' };
+  let lista = l.filter((m) => passa[S.filtro](m) && acha(m, S.busca));
   if (S.ordem === 'baixados') lista = [...lista].sort((a, b) => (b.baixados || 0) - (a.baixados || 0));
-  const padrao = !S.filtro && S.ordem === 'novos', grade = lista; // todos na grade, inclusive o do destaque (15/12: sem ele, Todos parecia esconder um modelo)
-  const vazio = { gratis: 'Nenhum modelo da comunidade por enquanto.', pagos: 'Nenhum modelo pago por enquanto.' }[S.filtro] || 'Em breve, os primeiros modelos. 👀';
-  el.innerHTML = `${l.length ? `<div class="filtros vit-f" role="group" aria-label="Filtrar modelos">${[['', 'Todos'], ['gratis', 'Comunidade'], ['pagos', 'Pagos']].map(([f, t]) => `<button data-vf="${f}" aria-pressed="${S.filtro === f}">${t}<small>${conta[f]}</small></button>`).join('')}
+  const padrao = !S.filtro && !S.busca && S.ordem === 'novos', rolou = $('.chips', el)?.scrollLeft || 0;
+  const vazio = S.busca ? `Nada com “${esc(S.busca)}”. <button class="link" type="button" data-limpa>Limpar a busca</button>` : l.length ? 'Nenhum modelo aqui por enquanto.' : 'Em breve, os primeiros modelos. 👀';
+  el.innerHTML = `${l.length ? `<div class="filtros vit-f"><div class="chips" role="group" aria-label="Filtrar modelos">${Object.keys(passa).map((f) => `<button data-vf="${esc(f)}" aria-pressed="${S.filtro === f}">${esc(nomes[f] || f.slice(2))}<small>${l.filter(passa[f]).length}</small></button>`).join('')}</div>
       <label class="ordem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg><span>${S.ordem === 'baixados' ? 'Mais baixados' : 'Mais novos'}</span>
         <select id="ordem" aria-label="Ordenar"><option value="novos"${S.ordem === 'novos' ? ' selected' : ''}>Mais novos</option><option value="baixados"${S.ordem === 'baixados' ? ' selected' : ''}>Mais baixados</option></select></label></div>` : ''}
-    ${lista.length ? `<div class="grade">${grade.map(cartao).join('')}${padrao ? breve(grade.length) : ''}</div>` : `<p class="vazio">${vazio}</p>`}`;
+    ${lista.length ? `<div class="grade">${lista.map(cartao).join('')}${padrao ? breve(lista.length) : ''}</div>` : `<p class="vazio" role="status">${vazio}</p>`}`;
+  if (rolou) $('.chips', el).scrollLeft = rolou;
+  const li = $('[data-limpa]', el); if (li) li.onclick = () => { S.busca = ''; document.querySelectorAll('[data-busca]').forEach((i) => i.value = ''); vitrine(); };
   el.querySelectorAll('[data-vf]').forEach((b) => b.onclick = () => { S.filtro = b.dataset.vf; vitrine(); });
   const o = $('#ordem'); if (o) o.onchange = () => { S.ordem = o.value; vitrine(); };
+}
+
+/* "Veja também": primeiro os da mesma categoria, depois os mais baixados */
+function parecidos(m) {
+  const l = S.modelos.filter((x) => x.id !== m.id).sort((a, b) => (categoria(b) === categoria(m)) - (categoria(a) === categoria(m)) || (b.baixados || 0) - (a.baixados || 0)).slice(0, 5);
+  return l.length ? `<section class="veja"><h2 class="secao">Veja também</h2><div class="grade">${l.map(cartao).join('')}</div></section>` : '';
 }
 
 async function telaModelo(id) {
@@ -372,6 +418,7 @@ async function telaModelo(id) {
   try { m = (await carregaModelos()).find((x) => x.id === id); } catch (e) {}
   if (S.manut) return telaManut();
   if (!m) { tela.innerHTML = '<p class="vazio">Modelo não encontrado. <a class="link" href="#/">Voltar à loja</a></p>'; return; }
+  conta('viu', m.id);
   let lic = 'pessoal';
   const f = m.ficha || {};
   tela.innerHTML = `<a class="voltar" href="#/">‹ Loja</a>
@@ -387,13 +434,15 @@ async function telaModelo(id) {
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
       ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}${m.preco ? '<div><span>LICENCA.txt (com o seu nome)</span><span></span></div>' : ''}</div>` : ''}
-      <div class="barra"><div class="in"><div><div class="lab" id="lic-rot">${m.preco && COMERCIAL ? 'Uso pessoal' : 'Preço'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
+      <div class="barra">${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que, depois de baixar, não cabe desistência.</span></label>' : ''}<div class="in"><div><div class="lab" id="lic-rot">${m.preco && COMERCIAL ? 'Uso pessoal' : 'Preço'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
         <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar'}</button></div></div>
       ${m.preco ? `<div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
         <div><p><b>Reembolso em até 7 dias, se você ainda não baixou.</b> Arquivo com defeito, a gente corrige ou devolve. <a class="link" href="#/termos">Termos</a></p>
-        ${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que o arquivo fica disponível na hora e que, depois de baixar, não cabe desistência.</span></label>' : ''}</div></div>` : ''}
+        </div></div>` : ''}
     </div>
-  </div>`;
+  </div>
+  ${parecidos(m)}`;
+  document.title = m.nome + ' · Malha';
   /* galeria: setas e pontinhos (no celular também dá para arrastar) */
   const fs = $('.galeria .fotos'), pts = tela.querySelectorAll('.pontos i');
   const atual = () => Math.round(fs.scrollLeft / fs.clientWidth);
@@ -401,7 +450,9 @@ async function telaModelo(id) {
     const n = (atual() + +b.dataset.seta + pts.length) % pts.length;
     fs.scrollTo({ left: n * fs.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
   if (pts.length) fs.onscroll = () => pts.forEach((p, i) => p.classList.toggle('on', i === atual()));
+  tela.querySelectorAll('.cor a').forEach((a) => a.addEventListener('click', () => conta('filamento', m.id)));
   $('#compartilha').onclick = async () => {
+    conta('compartilhou', m.id);
     const url = 'https://malha.nossoprojeto3d.com.br/m/' + encodeURIComponent(m.id), dados = { title: m.nome + ' · Malha', text: m.nome + ', arquivo 3D pronto para imprimir', url };
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share(dados); } catch (e) {} return; } // cancelar o menu não é erro
     try { await navigator.clipboard.writeText(url); aviso('Link copiado'); } catch (e) { prompt('Copie o link:', url); }
@@ -413,8 +464,9 @@ async function telaModelo(id) {
     $('#lic-preco').textContent = reais(lic === 'comercial' ? m.preco_comercial : m.preco);
   });
   $('#comprar').onclick = async (ev) => {
+    conta('tocou', m.id);
     const ac = $('#aceite');
-    if (ac && !ac.checked) { aviso('Marque a confirmação antes de comprar.'); ac.closest('.regra').scrollIntoView({ block: 'center', behavior: 'smooth' }); ac.focus({ preventScroll: true }); return; }
+    if (ac && !ac.checked) { aviso('Marque a confirmação antes de comprar.'); ac.focus(); return; }
     if (!S.token) { sessionStorage.setItem('malha.depois', JSON.stringify({ modelo: m.id, licenca: lic })); location.hash = '#/entrar'; return; }
     ev.target.disabled = true;
     await compra(m.id, lic).finally(() => { ev.target.disabled = false; });
@@ -425,6 +477,8 @@ async function compra(modelo, licenca) {
   try {
     const { pedido } = await api('/api/comprar', { modelo, licenca });
     S.eu = null;
+    // sem custo baixa sozinho; pago não, porque baixar encerra o direito de reembolso
+    if (pedido.status === 'pago' && !pedido.valor) sessionStorage.setItem('malha.baixa', pedido.id);
     location.hash = pedido.status === 'pago' ? '#/ok/' + pedido.id : '#/pix/' + pedido.id;
   } catch (e) { if (e.message === 'manutencao') { S.manut = 1; return telaManut(); } aviso(e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
 }
@@ -575,6 +629,7 @@ async function telaOk(id) {
     ${m.cores.length ? `<h2 class="secao" style="margin-top:24px">Já tem as cores?</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
     ${a.valor ? ajudaPix({ id: a.id, modelo: m }) : ''}</div></div>`;
   ligaBaixar();
+  if (sessionStorage.getItem('malha.baixa') === id) { sessionStorage.removeItem('malha.baixa'); $('[data-baixar]', tela).click(); }
 }
 
 /* navegador de dentro do Instagram, Facebook e Threads não baixa arquivo: fica carregando para sempre */
@@ -649,7 +704,7 @@ function ligaBaixar() {
       }
       location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.');
       setTimeout(volta, 4000);
-    } catch (e) { aviso(/^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.'); volta(); }
+    } catch (e) { aviso(e.message === 'devolvido' ? 'Esse pedido foi reembolsado, então o download foi encerrado.' : /^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.'); volta(); }
   });
 }
 
@@ -686,12 +741,12 @@ function telaTermos() {
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Antes de pagar, você confirma que sabe que o arquivo fica disponível na hora e que, depois do download, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>
   <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
-  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos, identificar a licença e avisar quando um arquivo novo for lançado na Malha (só esses avisos; é só pedir para parar). Não vendemos nem repassamos: o e-mail só passa pelo serviço que envia as mensagens e o pagamento fica com o Mercado Pago. Você pode pedir pelo WhatsApp para ver, corrigir ou apagar os seus dados (LGPD); quem comprou mantém o registro do pedido pelo tempo que a lei pede.</p>
+  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos, identificar a licença e avisar quando um arquivo novo for lançado na Malha (só esses avisos; é só pedir para parar). Também contamos quantas vezes cada modelo é visto e baixado, só em números, sem ligar a você. Não vendemos nem repassamos: o e-mail só passa pelo serviço que envia as mensagens e o pagamento fica com o Mercado Pago. Você pode pedir pelo WhatsApp para ver, corrigir ou apagar os seus dados (LGPD); quem comprou mantém o registro do pedido pelo tempo que a lei pede.</p>
   <p style="margin-top:24px"><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Tenho uma dúvida sobre a Malha: ')}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></p></article>`;
 }
 
 function rota() {
-  pare(); window.scrollTo(0, 0);
+  pare(); window.scrollTo(0, 0); document.title = TITULO;
   const h = location.hash.replace(/^#\/?/, ''), [a, b] = h.split('/');
   if (h === 'meus' || a === 'meus') return telaMeus();
   if (a === 'gratis') { S.filtro = 'gratis'; history.replaceState(null, '', '#/'); return telaLoja(); } // link antigo da aba Grátis
@@ -703,8 +758,21 @@ function rota() {
   return telaLoja();
 }
 if (location.hash === '#meus') location.hash = '#/meus';
-addEventListener('hashchange', rota);
-topo(); rota();
+/* loja ↔ modelo: a foto cresce até virar a página (View Transitions do navegador; sem suporte, troca direto) e a volta cai no mesmo ponto da lista */
+let hashAntes = location.hash;
+addEventListener('hashchange', () => {
+  const idDe = (h) => (h.match(/^#\/m\/(.+)/) || [])[1], ehLoja = (h) => /^#?\/?$/.test(h), de = hashAntes, para = location.hash;
+  hashAntes = para;
+  if (ehLoja(de)) S.rolagem = scrollY;
+  const volta = idDe(de) && ehLoja(para), id = ehLoja(de) ? idDe(para) : volta ? idDe(de) : '';
+  const troca = async () => { await rota(); if (volta) scrollTo(0, S.rolagem); };
+  if (!id || !S.modelos || !document.startViewTransition || matchMedia('(prefers-reduced-motion:reduce)').matches) return troca();
+  const nomeia = (v) => { const f = tela.querySelector(`#vitrine a[href="#/m/${id}"] .foto, .galeria .foto`); if (f) f.style.viewTransitionName = v; };
+  nomeia('peca');
+  const t = document.startViewTransition(async () => { await troca(); nomeia('peca'); });
+  t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => nomeia(''));
+});
+topo(); rota(); conta('visita');
 </script>
 </body>
 </html>
