@@ -157,6 +157,19 @@ img{display:block;max-width:100%}
 .licencas b{display:block;font-family:var(--mono);font-weight:500;font-size:14px;margin-top:2px}
 .pagina-modelo{padding-bottom:8px}.pagina-modelo~.veja,.pagina-modelo:last-child{padding-bottom:140px}
 .barra .aceite{margin:-4px 0 6px;min-height:36px;font-size:13px}
+.pagina-modelo~:last-child{padding-bottom:190px}
+/* cupom, em cima do preço */
+.cupom{min-height:32px;margin:-4px 0 6px;font-size:14px}.cupom .link{min-height:36px}.cupom form{display:flex;gap:8px;margin-bottom:4px}.cupom .campo{min-height:44px;padding:9px 12px;text-transform:uppercase}.cupom .campo::placeholder{text-transform:none}
+.cupom .ok{color:var(--ok);font-weight:500}.cupom .msg{margin:0;min-height:0}.cupom .msg:empty{display:none}#lic-preco s{font-size:14px;font-weight:400;color:var(--sub);margin-right:6px}
+body:has(.cupom) .aviso{bottom:calc(var(--abas) + 184px)}
+/* Quem imprimiu (opção A de 23/12/2026): desliza no celular, 4 por fileira no computador */
+.quem .cab{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px}.quem .secao{margin:0}.quem .secao small{color:var(--sub);font-weight:400;font-size:13px;margin-left:4px}.quem .cab .bt2{flex:none;padding:8px 12px;font-size:14px}
+.quem .trilho{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:12px -18px 0;padding:0 18px 4px;scroll-padding:18px}
+.cq{flex:0 0 min(70vw,250px);scroll-snap-align:start;text-align:left;display:flex;flex-direction:column}.cq .foto{aspect-ratio:1/1;width:100%}
+.cq .c{padding:12px;display:grid;gap:10px;flex:1;align-content:space-between}.cq .tx{font-size:14px;line-height:1.45;color:var(--m);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.cq.sem .tx{-webkit-line-clamp:9}
+.pess{display:flex;gap:8px;align-items:center;font-size:13px;min-width:0}.pess .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a2)}.pess b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quem .mais{display:none}
+.folha .in.esq{text-align:left}.folha .in{max-height:calc((100dvh - 24px) / var(--z));overflow-y:auto}.folha label{display:grid;gap:6px;font-size:13px;color:var(--m)}.folha textarea.campo{min-height:96px;resize:vertical}.folha .ver-foto{width:100%;border-radius:10px;max-height:calc(60dvh / var(--z));object-fit:contain;background:var(--s2)}
 .desc{color:var(--m);font-size:15px;line-height:1.55;margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}.desc a{color:var(--a2)}
 /* entrar */
 .centro{max-width:400px;margin:0 auto;text-align:center;padding-top:40px}
@@ -212,6 +225,8 @@ img{display:block;max-width:100%}
   .nav a,.marca small{white-space:nowrap}
   .abre .busca{display:none}.topo .busca{display:flex;min-width:0;flex:1;max-width:340px;margin:0 20px}.topo .busca input{min-height:40px;font-size:14px}
   .pagina-modelo~.veja{padding-bottom:32px}.info-m .barra .aceite{margin:0 0 4px}
+  .pagina-modelo~:last-child{padding-bottom:32px}.info-m .cupom{margin:0}
+  .quem .trilho{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 0;padding:0;overflow:visible}.quem.curta .cq:nth-child(n+9){display:none}.quem.curta .mais{display:flex;margin:14px auto 0}
   .topo{border-bottom-color:var(--h)}.topo .wrap{padding:0 40px}
   .wrap{padding:0 40px}
   .grade{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
@@ -325,7 +340,7 @@ async function conta(evento, modelo = '') {
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('on'), 2600); }
 
 async function api(caminho, dados, metodo) {
-  const r = await fetch(API + caminho, { method: metodo || (dados ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...(S.token ? { authorization: 'Bearer ' + S.token } : {}) }, body: dados ? JSON.stringify(dados) : undefined });
+  const r = await fetch(API + caminho, { method: metodo || (dados ? 'POST' : 'GET'), headers: { ...(dados instanceof FormData ? {} : { 'content-type': 'application/json' }), ...(S.token ? { authorization: 'Bearer ' + S.token } : {}) }, body: dados instanceof FormData ? dados : dados ? JSON.stringify(dados) : undefined });
   const j = await r.json().catch(() => ({ erro: 'rede' }));
   if (r.status === 401 && S.token) { sair(true); }
   if (!r.ok) throw Object.assign(new Error(j.erro || 'erro'), j);
@@ -342,7 +357,7 @@ function topo() {
   $('#painel-topo').hidden = true;
   S.casa = S.token ? carregaEu().then((e) => { $('#painel-topo').hidden = !e.painel; return e.painel; }).catch(() => false) : false;
 }
-async function carregaModelos() { if (!S.modelos) { const j = await api('/api/modelos'); S.modelos = j.modelos; S.manut = j.manutencao; } return S.modelos; }
+async function carregaModelos() { if (!S.modelos) { const j = await api('/api/modelos'); S.modelos = j.modelos; S.manut = j.manutencao; S.temCupom = j.cupom; } return S.modelos; }
 const telaManut = () => { tela.innerHTML = `<div class="manut"><div class="check" style="background:var(--s2);border-color:var(--h2);color:var(--a2)"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div>
   <h1 class="D g" style="font-size:30px;margin-top:18px">Voltamos já</h1><p class="sub" style="margin-top:8px">A loja está em manutenção por alguns minutos. Já comprou? Seus arquivos continuam em <a class="link" href="#/meus">Meus arquivos</a>.</p></div>`; };
 /* descrição com links clicáveis: escapa tudo e só então transforma http(s)://… em <a>; pontuação final fica fora do link */
@@ -419,7 +434,7 @@ async function telaModelo(id) {
   if (S.manut) return telaManut();
   if (!m) { tela.innerHTML = '<p class="vazio">Modelo não encontrado. <a class="link" href="#/">Voltar à loja</a></p>'; return; }
   conta('viu', m.id);
-  let lic = 'pessoal';
+  let lic = 'pessoal', cupom = null;
   const f = m.ficha || {};
   tela.innerHTML = `<a class="voltar" href="#/">‹ Loja</a>
   <div class="pagina-modelo">
@@ -434,14 +449,16 @@ async function telaModelo(id) {
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
       ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}${m.preco ? '<div><span>LICENCA.txt (com o seu nome)</span><span></span></div>' : ''}</div>` : ''}
-      <div class="barra">${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que, depois de baixar, não cabe desistência.</span></label>' : ''}<div class="in"><div><div class="lab" id="lic-rot">${m.preco && COMERCIAL ? 'Uso pessoal' : 'Preço'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
+      <div class="barra">${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que, depois de baixar, não cabe desistência.</span></label>' : ''}${m.preco && S.temCupom ? '<div class="cupom" id="cupom"></div>' : ''}<div class="in"><div><div class="lab" id="lic-rot">${m.preco && COMERCIAL ? 'Uso pessoal' : 'Preço'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
         <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar'}</button></div></div>
       ${m.preco ? `<div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
         <div><p><b>Reembolso em até 7 dias, se você ainda não baixou.</b> Arquivo com defeito, a gente corrige ou devolve. <a class="link" href="#/termos">Termos</a></p>
         </div></div>` : ''}
     </div>
   </div>
+  <section class="quem" id="quem" aria-label="Quem imprimiu"></section>
   ${parecidos(m)}`;
+  quemImprimiu(m);
   document.title = m.nome + ' · Malha';
   /* galeria: setas e pontinhos (no celular também dá para arrastar) */
   const fs = $('.galeria .fotos'), pts = tela.querySelectorAll('.pontos i');
@@ -461,26 +478,102 @@ async function telaModelo(id) {
     lic = b.dataset.lic;
     tela.querySelectorAll('[data-lic]').forEach((x) => x.setAttribute('aria-pressed', x === b));
     $('#lic-rot').textContent = lic === 'comercial' ? 'Comercial' : 'Uso pessoal';
-    $('#lic-preco').textContent = reais(lic === 'comercial' ? m.preco_comercial : m.preco);
+    preco();
   });
+  const preco = () => { const v = lic === 'comercial' ? m.preco_comercial : m.preco; // o Worker refaz esta conta na compra (comCupom)
+    $('#lic-preco').innerHTML = cupom ? `<s>${reais(v)}</s>${reais(Math.min(v, Math.max(100, Math.round(v * (100 - cupom.pct) / 100))))}` : reais(v); };
+  const caixa = $('#cupom'), fechado = () => { cupom = null; preco(); caixa.innerHTML = '<button class="link" type="button">Tem cupom?</button>'; caixa.firstChild.onclick = aberto; };
+  const aplicado = (c) => { cupom = c; preco(); caixa.innerHTML = `<span class="ok" role="status">${esc(c.codigo)}: ${c.pct}% de desconto</span> · <button class="link" type="button">Tirar</button>`; $('button', caixa).onclick = fechado; };
+  const aberto = () => {
+    caixa.innerHTML = '<form><input class="campo" name="c" aria-label="Código do cupom" placeholder="Código do cupom" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required><button class="bt2">Aplicar</button></form><p class="msg erro" role="alert"></p>';
+    $('input', caixa).focus();
+    $('form', caixa).onsubmit = async (e) => {
+      e.preventDefault(); const b = $('button', caixa); b.disabled = true; $('.msg', caixa).textContent = '';
+      try { aplicado(await api('/api/cupom', { codigo: $('input', caixa).value, modelo: m.id })); }
+      catch (er) { b.disabled = false; $('.msg', caixa).textContent = er.message === 'cupom' ? 'Esse cupom não existe ou já acabou.' : er.message === 'tentativas' ? 'Muitas tentativas. Tente mais tarde.' : 'Não deu para conferir agora. Tente de novo.'; }
+    };
+  };
+  if (caixa) fechado();
   $('#comprar').onclick = async (ev) => {
     conta('tocou', m.id);
     const ac = $('#aceite');
     if (ac && !ac.checked) { aviso('Marque a confirmação antes de comprar.'); ac.focus(); return; }
-    if (!S.token) { sessionStorage.setItem('malha.depois', JSON.stringify({ modelo: m.id, licenca: lic })); location.hash = '#/entrar'; return; }
+    if (!S.token) { sessionStorage.setItem('malha.depois', JSON.stringify({ modelo: m.id, licenca: lic, cupom: cupom && cupom.codigo })); location.hash = '#/entrar'; return; }
     ev.target.disabled = true;
-    await compra(m.id, lic).finally(() => { ev.target.disabled = false; });
+    await compra(m.id, lic, cupom && cupom.codigo).finally(() => { ev.target.disabled = false; });
   };
 }
 
-async function compra(modelo, licenca) {
+/* "Quem imprimiu": comentários aprovados no painel; só quem pegou o arquivo manda o seu */
+const haQuanto = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'hoje' : d < 2 ? 'ontem' : d < 30 ? `há ${d} dias` : 'em ' + new Date(t).toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' }); };
+const pessoa = (c) => `<span class="pess"><span class="av" aria-hidden="true">${esc([...c.nome][0].toUpperCase())}</span><span style="min-width:0"><b>${esc(c.nome)}</b><span class="lab">${haQuanto(c.criado)}</span></span></span>`;
+function folha(rotulo, miolo) {
+  const f = document.createElement('div'), antes = document.activeElement; f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', rotulo);
+  f.innerHTML = `<div class="card in esq">${miolo}<button class="link" type="button" data-fecha>Fechar</button></div>`;
+  const fecha = () => { f.remove(); removeEventListener('keydown', tecla); removeEventListener('hashchange', fecha); if (antes && antes.isConnected) antes.focus(); };
+  const tecla = (e) => { if (e.key === 'Escape') fecha(); };
+  f.onclick = (e) => { if (e.target === f || e.target.closest('[data-fecha]')) fecha(); };
+  addEventListener('keydown', tecla); addEventListener('hashchange', fecha);
+  document.body.appendChild(f); (f.querySelector('input:not([type=file])') || f.querySelector('[data-fecha]')).focus();
+  return { f, fecha };
+}
+async function quemImprimiu(m) {
+  const el = $('#quem'); let l = [];
+  try { l = (await api('/api/comentarios?modelo=' + encodeURIComponent(m.id))).comentarios; } catch (e) {}
+  if (!el.isConnected) return;
+  el.classList.toggle('curta', l.length > 8);
+  el.innerHTML = `<div class="cab"><h2 class="secao">Quem imprimiu${l.length ? `<small>${l.length}</small>` : ''}</h2><button class="bt2" type="button" data-minha>+ Mostrar a minha</button></div>
+    ${l.length ? `<div class="trilho">${l.map((c, i) => `<button type="button" class="card cq${c.foto ? '' : ' sem'}" data-c="${i}">${c.foto ? `<span class="foto" style="display:block;background-image:url('${esc(c.foto)}')" role="img" aria-label="Peça impressa por ${esc(c.nome)}"></span>` : ''}<span class="c"><span class="tx">${esc(c.texto)}</span>${pessoa(c)}</span></button>`).join('')}</div><button class="bt2 mais" type="button">Ver todos</button>`
+      : '<p class="sub" style="font-size:14px;margin-top:6px">Já imprimiu? Seja a primeira pessoa a mostrar como ficou.</p>'}`;
+  el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { const c = l[b.dataset.c];
+    folha('Comentário de ' + c.nome, `${c.foto ? `<img class="ver-foto" src="${esc(c.foto)}" alt="Peça impressa por ${esc(c.nome)}">` : ''}<p style="line-height:1.5;overflow-wrap:anywhere">${esc(c.texto)}</p>${pessoa(c)}`); });
+  if (l.length) $('.mais', el).onclick = () => el.classList.remove('curta');
+  $('[data-minha]', el).onclick = async () => {
+    if (!S.token) { sessionStorage.setItem('malha.depois', JSON.stringify({ volta: location.hash })); aviso('Entre com o e-mail que você usou para pegar o arquivo.'); location.hash = '#/entrar'; return; }
+    let eu; try { eu = await carregaEu(); } catch (e) { return aviso('Não deu certo. Tente de novo.'); }
+    if (!eu.arquivos.some((a) => a.status === 'pago' && a.modelo.id === m.id)) return aviso('Só quem já pegou este arquivo pode mostrar.');
+    mostraMinha(m, eu.nome);
+  };
+}
+/* a foto sai do aparelho já reduzida e refeita em JPEG: leve, e sem o local onde foi tirada */
+async function reduz(arq) {
+  const img = new Image(), url = URL.createObjectURL(arq);
   try {
-    const { pedido } = await api('/api/comprar', { modelo, licenca });
+    img.src = url; await img.decode();
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = Object.assign(document.createElement('canvas'), { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) }), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+  } finally { URL.revokeObjectURL(url); }
+}
+function mostraMinha(m, nome) {
+  const { f, fecha } = folha('Mostrar a sua impressão', `<b class="D" style="font-size:19px">Como ficou a sua?</b><form style="display:grid;gap:12px">
+    <label>Seu nome, como vai aparecer<input class="campo" name="nome" maxlength="40" minlength="2" required autocomplete="given-name" value="${esc((nome || '').split(' ')[0])}"></label>
+    <label>Comentário<textarea class="campo" name="texto" maxlength="500" minlength="3" required placeholder="Material, cor, dica de impressão…"></textarea></label>
+    <label>Foto da peça (opcional)<input type="file" name="foto" accept="image/*" style="min-height:44px;font-size:14px;padding:10px 0;width:100%"></label>
+    <p class="lab" style="line-height:1.5">Aparece na loja, para todo mundo, depois de conferido por nós. Se você já mandou um comentário deste modelo, o novo entra no lugar.</p>
+    <p class="msg erro" role="alert" style="margin:0"></p><button class="bt cheio">Enviar</button></form>`);
+  $('form', f).onsubmit = async (e) => {
+    e.preventDefault(); const b = $('.bt', f), msg = $('.msg', f), F = new FormData(e.target), arq = F.get('foto');
+    b.disabled = true; b.textContent = 'Enviando…'; msg.textContent = ''; F.set('modelo', m.id); F.delete('foto');
+    try {
+      if (arq && arq.size) { let j; try { j = await reduz(arq); } catch (er) { throw new Error('tipo'); } if (!j) throw new Error('tipo'); F.set('foto', j, 'foto.jpg'); }
+      await api('/api/comentario', F); fecha(); aviso('Recebido! Aparece aqui depois de conferido.');
+    } catch (er) {
+      b.disabled = false; b.textContent = 'Enviar';
+      msg.textContent = { tipo: 'Não consegui abrir essa foto. Escolha outra.', grande: 'Essa foto ficou grande demais. Escolha outra.', campos: 'Escreva o seu nome e um comentário.', tentativas: 'Você já mandou vários hoje. Tente amanhã.', 'sem-arquivo': 'Só quem já pegou este arquivo pode mostrar.' }[er.message] || 'Não foi agora. Tente de novo.';
+    }
+  };
+}
+
+async function compra(modelo, licenca, cupom) {
+  try {
+    const { pedido } = await api('/api/comprar', { modelo, licenca, cupom: cupom || undefined });
     S.eu = null;
     // sem custo baixa sozinho; pago não, porque baixar encerra o direito de reembolso
     if (pedido.status === 'pago' && !pedido.valor) sessionStorage.setItem('malha.baixa', pedido.id);
     location.hash = pedido.status === 'pago' ? '#/ok/' + pedido.id : '#/pix/' + pedido.id;
-  } catch (e) { if (e.message === 'manutencao') { S.manut = 1; return telaManut(); } aviso(e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
+  } catch (e) { if (e.message === 'manutencao') { S.manut = 1; return telaManut(); } if (/^cupom/.test(e.message) && !location.hash.startsWith('#/m/')) location.hash = '#/m/' + encodeURIComponent(modelo); // veio do login: volta ao modelo para comprar sem o cupom
+    aviso(e.message === 'cupom' ? 'Esse cupom não vale mais.' : e.message === 'cupom-usado' ? 'Você já usou esse cupom, ou ele acabou de esgotar.' : e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
 }
 
 /* Turnstile (Cloudflare, grátis): na maioria das vezes passa sozinho, sem clique; o Worker só exige de e-mail novo */
@@ -557,7 +650,7 @@ function telaCodigo() {
       const r = await api('/api/confirmar', { email: S.email, codigo: valor() });
       S.token = r.token; localStorage.setItem('malha.token', r.token); topo();
       const depois = JSON.parse(sessionStorage.getItem('malha.depois') || 'null'); sessionStorage.removeItem('malha.depois');
-      if (depois) await compra(depois.modelo, depois.licenca); else location.hash = '#/meus';
+      if (depois && depois.volta) location.hash = depois.volta; else if (depois) await compra(depois.modelo, depois.licenca, depois.cupom); else location.hash = '#/meus';
     } catch (e) {
       $('#msg').className = 'msg erro';
       $('#msg').textContent = { 'codigo-errado': `Código errado. ${e.restam > 0 ? 'Restam ' + e.restam + ' tentativas.' : 'Peça outro código.'}`, 'codigo-vencido': 'O código venceu. Peça outro.', tentativas: 'Muitas tentativas. Peça outro código.' }[e.message] || 'Não deu certo. Tente de novo.';
@@ -741,7 +834,7 @@ function telaTermos() {
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Antes de pagar, você confirma que sabe que o arquivo fica disponível na hora e que, depois do download, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>
   <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
-  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos, identificar a licença e avisar quando um arquivo novo for lançado na Malha (só esses avisos; é só pedir para parar). Também contamos quantas vezes cada modelo é visto e baixado, só em números, sem ligar a você. Não vendemos nem repassamos: o e-mail só passa pelo serviço que envia as mensagens e o pagamento fica com o Mercado Pago. Você pode pedir pelo WhatsApp para ver, corrigir ou apagar os seus dados (LGPD); quem comprou mantém o registro do pedido pelo tempo que a lei pede.</p>
+  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos, identificar a licença e avisar quando um arquivo novo for lançado na Malha (só esses avisos; todo e-mail desses tem o link para parar). Se você mandar um comentário ou uma foto em Quem imprimiu, o nome que você escolher, o texto e a foto aparecem na loja para todo mundo depois de conferidos; para tirar, é só pedir. Também contamos quantas vezes cada modelo é visto e baixado, só em números, sem ligar a você. Não vendemos nem repassamos: o e-mail só passa pelo serviço que envia as mensagens e o pagamento fica com o Mercado Pago. Você pode pedir pelo WhatsApp para ver, corrigir ou apagar os seus dados (LGPD); quem comprou mantém o registro do pedido pelo tempo que a lei pede.</p>
   <p style="margin-top:24px"><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Tenho uma dúvida sobre a Malha: ')}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></p></article>`;
 }
 

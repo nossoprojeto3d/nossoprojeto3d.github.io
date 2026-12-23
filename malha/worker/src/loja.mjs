@@ -101,7 +101,7 @@ export function precoComercial(pessoal) {
 
 /* página que o WhatsApp e as redes leem ao receber o link de um modelo (/m/ID): prévia com a foto e o nome dele;
    quem abre no navegador vai direto para a página do modelo na loja */
-const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export function paginaCompartilhar({ nome, imagem, url, destino }) {
   const t = escHtml(nome + ' · Malha'), d = 'Arquivo 3D pronto para imprimir. Cada arquivo já foi impresso por nós antes de chegar até você.', ir = escHtml(destino);
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${t}</title>
@@ -142,3 +142,29 @@ export function dicas(modelos) {
 
 // "suporte_de-fone v2.3mf" → "Suporte de fone v2"
 export const nomeDoArquivo = (a) => { const n = String(a || '').replace(/\.(zip|3mf)$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+
+// texto digitado pelo cliente: sem caracteres de controle nem os que invertem a leitura
+export const limpaTextoCliente = (t, max) => String(t || '').replace(/[\x00-\x1f\x7f\x85\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, max);
+
+/* cupom: código só com letras e números; o preço nunca passa do normal nem fica abaixo de R$ 1,00 */
+export const codigoCupom = (s) => { const c = String(s || '').trim().toUpperCase(); return /^[A-Z0-9]{3,20}$/.test(c) ? c : ''; };
+export const comCupom = (valor, pct) => Math.min(valor, Math.max(100, Math.round(valor * (100 - pct) / 100)));
+
+/* e-mail de lançamento: um ou vários modelos num e-mail só, com o link para sair da lista */
+export function emailLancamento(modelos, { loja, sair }) {
+  const varios = modelos.length > 1, preco = (m) => (m.preco ? reais(m.preco) : 'Sem custo'), link = (m) => `${loja}#/m/${encodeURIComponent(m.id)}`;
+  const assunto = varios ? `${modelos.length} modelos novos na Malha` : `Novo na Malha: ${modelos[0].nome}`;
+  const html = `<p style="font-size:20px;font-weight:600;margin:0 0 16px">${varios ? 'Chegaram modelos novos' : 'Chegou modelo novo'}</p>` + modelos.map((m) => `<a href="${escHtml(link(m))}" style="display:block;color:#111;text-decoration:none;border:1px solid #e1e1dc;border-radius:12px;overflow:hidden;margin:0 0 16px">
+${m.imagem ? `<img src="${escHtml(m.imagem)}" alt="${escHtml(m.nome)}" width="100%" style="display:block;width:100%;height:auto">` : ''}<span style="display:block;padding:14px 16px"><b>${escHtml(m.nome)}</b><br><span style="color:#5d626b">${preco(m)}</span><br><span style="display:inline-block;margin-top:12px;background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px">Ver o modelo</span></span></a>`).join('')
+    + `<p style="color:#888;font-size:12px;line-height:1.5">Você recebe este aviso porque entrou na Malha com este e-mail. <a href="${escHtml(sair)}" style="color:#888">Não quero mais receber</a></p>`;
+  const texto = `${varios ? 'Chegaram modelos novos na Malha' : 'Chegou modelo novo na Malha'}\n\n${modelos.map((m) => `${m.nome} (${preco(m)})\n${link(m)}`).join('\n\n')}\n\nNão quero mais receber: ${sair}`;
+  return { assunto, html, texto };
+}
+
+/* página do link "Não quero mais receber": só o botão muda algo, porque antivírus e provedores abrem os links sozinhos */
+export function paginaSair(fora, loja, feito) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Avisos da Malha</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{font-family:Inter,system-ui,sans-serif;background:#f6f6f3;color:#111214;margin:0;display:grid;place-items:center;min-height:100vh}main{max-width:380px;padding:24px;text-align:center}h1{font-size:24px}p{color:#5d626b;line-height:1.5}button{font:inherit;font-weight:500;min-height:48px;width:100%;border:0;border-radius:8px;background:#5e6ad2;color:#fff;cursor:pointer}a{color:#4652c2;display:inline-block;padding:14px}</style></head><body><main>
+<h1>${fora ? 'Você saiu da lista' : feito ? 'Você voltou para a lista' : 'Parar os avisos?'}</h1><p>${fora ? 'Não mandamos mais o aviso de modelo novo. Os e-mails de compra e o código de entrada continuam.' : feito ? 'Você volta a receber o aviso quando sair modelo novo.' : 'Você deixa de receber o aviso de modelo novo. Os e-mails de compra e o código de entrada continuam.'}</p>
+${feito && !fora ? '' : `<form method="post">${fora ? '<input type="hidden" name="volta" value="1">' : ''}<button>${fora ? 'Voltar a receber' : 'Parar de receber'}</button></form>`}<a href="${escHtml(loja)}">Ir para a loja</a></main></body></html>`;
+}

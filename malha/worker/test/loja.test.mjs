@@ -89,3 +89,18 @@ test('nome a partir do arquivo do Drive', () => {
   assert.equal(nomeDoArquivo('suporte_de-fone  v2.3MF'), 'Suporte de fone v2');
   assert.equal(nomeDoArquivo('.zip'), '');
 });
+
+test('cupom: nunca abaixo de R$ 1,00 nem acima do preço', async () => {
+  const { codigoCupom, comCupom } = await import('../src/loja.mjs');
+  assert.deepEqual([[1190, 20], [1190, 90], [500, 90], [50, 50]].map(([v, p]) => comCupom(v, p)), [952, 119, 100, 50]);
+  assert.deepEqual([' natal20 ', 'ab', 'A B C', "X'--", null].map(codigoCupom), ['NATAL20', '', '', '', '']);
+});
+test('e-mail de lançamento: nome escapado, sem "grátis" e com link para sair', async () => {
+  const { emailLancamento, limpaTextoCliente } = await import('../src/loja.mjs');
+  const o = { loja: 'https://l/', sair: 'https://s/1/x' }, a = { id: 'a', nome: 'Vaso <b>', preco: 990 }, b = { id: 'b', nome: 'Jesus', preco: 0 };
+  const e = emailLancamento([a, b], o);
+  assert.equal(e.assunto, '2 modelos novos na Malha'); assert.equal(emailLancamento([b], o).assunto, 'Novo na Malha: Jesus');
+  assert.match(e.html, /Vaso &lt;b&gt;/); assert.doesNotMatch(e.html + e.texto, /gr[áa]tis/i);
+  assert.ok(e.html.includes(o.sair) && e.texto.includes(o.sair) && e.texto.includes('https://l/#/m/a'));
+  assert.equal(limpaTextoCliente(' a\n\u202e  b ', 9), 'a b');
+});

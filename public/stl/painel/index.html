@@ -74,6 +74,12 @@ a{color:var(--a2)}
 .des .barra{margin-top:10px}.des .barra .tr i{background:var(--a)}
 @media (min-width:600px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:1100px){.des{grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto 1fr;align-items:start}.des .rk{grid-row:1/3;grid-column:1}}
+.cli{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:16px 0 90px}.cli .bloco{padding:14px 16px}.cli h2{margin:0;min-height:44px}.cli .col{display:grid;gap:14px;align-content:start}
+.coment{padding:14px 0;border-top:1px solid var(--h);display:grid;gap:10px}.coment .corpo{display:flex;gap:12px}.coment .ft{width:84px;height:84px;border-radius:10px;background:var(--s2) center/cover;flex:none}.coment p{font-size:15px;line-height:1.45;overflow-wrap:anywhere}.coment .acoes{display:flex;gap:8px}
+.cupom-l{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--h)}.cupom-l .t{flex:1;min-width:0}.cupom-l b{font-family:var(--mono);font-weight:500}.cli form{display:grid;gap:10px;padding:4px 0 14px}.cli form[hidden]{display:none}.cli form .campo{min-width:0;width:100%}
+.esc-m{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px 0;border-top:1px solid var(--h);cursor:pointer;color:var(--ink);font-size:14px}.esc-m input{width:20px;height:20px;accent-color:var(--a);flex:none}.esc-m .ft{width:44px;height:44px;border-radius:9px;background:var(--s2) center/cover;flex:none}.esc-m .t{flex:1;min-width:0}
+.cli iframe{width:100%;height:420px;border:1px solid var(--h);border-radius:10px;background:#fff}.cli .bts{display:flex;gap:8px;flex-wrap:wrap}
+@media (min-width:1100px){.cli{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}}
 .do-drive{margin:0 0 14px}.do-drive .cab{padding:14px 10px 6px}
 .barra{margin-top:12px}.barra .l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.barra .l b{font:500 13px var(--mono);white-space:nowrap}
 .barra .tr{height:10px;background:var(--s2);border-radius:99px;margin-top:5px;overflow:hidden}.barra .tr i{display:block;height:100%;border-radius:99px}
@@ -165,11 +171,11 @@ textarea.campo{min-height:96px;resize:vertical}
 <header class="wrap topo so-cel"><a class="bt2 volta-loja" href="../">‹ Loja</a><span class="marca"><img src="../simbolo.svg" alt="">Malha</span><span class="lab quem"></span></header>
 <div class="casca">
   <nav class="lateral" aria-label="Painel"><span class="marca" style="margin:4px 0 18px"><img src="../simbolo.svg" alt="">Malha <small>painel</small></span>
-    <button data-ir="vendas">Vendas</button><button data-ir="desempenho">Desempenho</button><button data-ir="modelos">Modelos</button><button data-ir="conferir">Conferir arquivo</button><button data-ir="saude">Saúde<b class="n-erros" hidden></b></button>
+    <button data-ir="vendas">Vendas</button><button data-ir="desempenho">Desempenho</button><button data-ir="modelos">Modelos</button><button data-ir="clientes">Clientes<b class="n-erros n-com" hidden></b></button><button data-ir="saude">Saúde<b class="n-erros" hidden></b></button>
     <a href="../" style="margin-top:auto">‹ Voltar para a loja</a><div class="card conta"><span class="av" id="av"></span><span class="t"><span class="u" id="conta-u"></span><span class="lab d" id="conta-d"></span></span><button class="bt2" id="sair">Sair</button></div></nav>
   <main class="wrap" id="tela"><p class="sub" style="padding:40px 0">Abrindo…</p></main>
 </div>
-<nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="desempenho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Desempenho</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="conferir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>Conferir</button><button data-ir="saude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Saúde<b class="n-erros" hidden></b></button></nav>
+<nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="desempenho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Desempenho</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="clientes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 15c2 .7 3.200 2.400 3.500 5"/></svg>Clientes<b class="n-erros n-com" hidden></b></button><button data-ir="saude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Saúde<b class="n-erros" hidden></b></button></nav>
 <script>
 const API = location.hostname === 'localhost' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
 const SB_URL = 'https://sruvkpqzpjqeqkesqffq.supabase.co', SB_KEY = 'sb_publishable_oETMODMZSazY4tWIYmOWLw_aqT6zY9l';
@@ -219,7 +225,7 @@ async function marcaDoArquivo(f) {
   return lerMarca(await ler(Math.max(0, f.size - 512 * 1024), f.size));
 }
 function conferir() {
-  tela.innerHTML = `<div class="conf"><div><h1 class="D" style="font-size:24px">Conferir um arquivo</h1>
+  tela.innerHTML = `<div class="conf"><div><button class="bt2" data-volta style="margin-bottom:14px">‹ Clientes</button><h1 class="D" style="font-size:24px">Conferir um arquivo</h1>
     <p class="sub" style="margin-top:8px">Achou um modelo seu por aí? Escolha o arquivo ou cole o texto da licença: o painel mostra de quem é a compra e se a licença é verdadeira.</p></div>
     <div class="card bloco"><b>Arquivo</b><span class="lab">ZIP ou 3MF. Ele é lido no seu aparelho e não é enviado.</span>
       <label class="bt" style="cursor:pointer;justify-self:start">Escolher arquivo<input type="file" id="arq" accept=".zip,.3mf,.txt" hidden></label></div>
@@ -227,6 +233,7 @@ function conferir() {
       <textarea class="campo" id="txt" rows="4" placeholder="Pedido: M7K2Q9XA&#10;Código de verificação: …"></textarea>
       <button class="bt2" id="ok-txt" style="justify-self:start">Conferir texto</button></div>
     <div id="res" aria-live="polite"></div></div>`;
+  $('[data-volta]').onclick = () => ir('clientes');
   const mostra = async (marca, deOnde) => {
     const r = $('#res');
     if (!marca) { r.innerHTML = `<div class="card" style="padding:16px"><b>Nenhuma marca da Malha ${deOnde}.</b><p class="sub" style="margin:6px 0 0">O arquivo não veio da loja, ou a licença foi apagada. Os arquivos que saem da loja têm a marca escondida.</p></div>`; return; }
@@ -267,12 +274,13 @@ function linhaModelo(m) {
     <button class="estrela" aria-pressed="${m.ordem < 0}" aria-label="Destaque da loja: ${esc(m.nome)}" title="Destaque: aparece em primeiro na loja" data-dest="${esc(m.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></button>
     <button class="sw" role="switch" aria-checked="${!!m.publicado}" aria-label="${esc(m.nome)} no ar" data-ar="${esc(m.id)}"></button></div>`;
 }
-function marcaAba() { document.querySelectorAll('[data-ir]').forEach((b) => b.setAttribute('aria-current', b.dataset.ir === aba ? 'page' : 'false')); }
-function ir(a) { aba = a; marcaAba(); window.scrollTo(0, 0); return a === 'desempenho' ? telaDesempenho() : a === 'modelos' ? telaModelos() : a === 'conferir' ? conferir() : a === 'saude' ? telaSaude() : telaVendas(); }
+function marcaAba() { document.querySelectorAll('[data-ir]').forEach((b) => b.setAttribute('aria-current', b.dataset.ir === (aba === 'conferir' ? 'clientes' : aba) ? 'page' : 'false')); }
+function ir(a) { aba = a; marcaAba(); window.scrollTo(0, 0); return a === 'desempenho' ? telaDesempenho() : a === 'modelos' ? telaModelos() : a === 'clientes' ? telaClientes() : a === 'conferir' ? conferir() : a === 'saude' ? telaSaude() : telaVendas(); }
 async function carrega() {
   const ate = periodo.p ? hojeBR() : periodo.ate, de = periodo.p ? menosDias(ate, periodo.p - 1) : periodo.de;
   D = await api(`/api/painel?de=${de}&ate=${ate}`);
-  document.querySelectorAll('.n-erros').forEach((b) => { b.textContent = D.erros24h; b.hidden = !D.erros24h; });
+  document.querySelectorAll('.n-erros:not(.n-com)').forEach((b) => { b.textContent = D.erros24h; b.hidden = !D.erros24h; });
+  seloComentarios(D.comentarios);
   previas().catch(() => {});
 }
 
@@ -488,6 +496,67 @@ async function telaDesempenho() {
     <div class="card bloco"><b>De onde vieram</b>${R.origens.length ? R.origens.map((o) => `<div class="barra"><div class="l"><span>${ORIGEM_NOME[o.origem] || 'Outros'}</span><b>${Math.round(o.n / R.visitas * 100)}%</b></div><div class="tr"><i style="width:${o.n / R.visitas * 100}%"></i></div></div>`).join('') : '<p class="sub" style="margin-top:8px">Nenhuma visita neste período.</p>'}</div></div>
   <p class="lab" style="margin:12px 0 90px">A porcentagem é quantos dos que viram pegaram o arquivo. A contagem começou em 23/12/2026, então nada de antes entra aqui. Visitas das contas da casa não contam.</p>`;
   tela.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { perDes = +b.dataset.d; telaDesempenho(); });
+}
+/* Clientes (opção A de 23/12/2026): comentários esperando, cupons, e-mail de lançamento e o atalho para Conferir arquivo */
+function seloComentarios(n) { document.querySelectorAll('.n-com').forEach((b) => { b.textContent = n; b.hidden = !n; }); }
+const dia = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
+async function telaClientes(recado = '') {
+  tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>';
+  let C;
+  try { [, C] = await Promise.all([D ? null : carrega(), api('/api/painel/clientes')]); }
+  catch (e) { if (e.message !== 'login') tela.innerHTML = '<p class="msg erro" style="padding:40px 0">Não consegui abrir. Tente de novo.</p>'; return; }
+  if (aba !== 'clientes') return;
+  const esp = C.comentarios.filter((c) => c.status !== 'aprovado'), ok = C.comentarios.filter((c) => c.status === 'aprovado'), indo = C.lancamentos.find((l) => l.faltam);
+  seloComentarios(esp.length);
+  const coment = (c) => `<div class="coment"><div class="corpo">${c.foto ? `<a class="ft" href="${esc(c.foto)}" target="_blank" rel="noopener" aria-label="Abrir a foto de ${esc(c.nome)}" style="background-image:url('${esc(c.foto)}')"></a>` : ''}<div style="min-width:0"><p>${esc(c.texto)}</p><span class="lab">${esc(c.nome)} · ${esc(c.modelo)} · ${dia(c.criado)}<br>${esc(c.email)}</span></div></div>
+    <div class="acoes">${c.status === 'aprovado' ? '' : `<button class="bt" data-aprova="${esc(c.id)}">Aprovar</button>`}<button class="bt2" data-apaga="${esc(c.id)}">${c.status === 'aprovado' ? 'Tirar da loja' : 'Recusar'}</button></div></div>`;
+  const vencido = (c) => c.ate && c.ate < Date.now(), acabou = (c) => c.limite && c.usos >= c.limite;
+  tela.innerHTML = `<p class="msg ok" id="recado" role="status" style="margin-top:12px">${esc(recado)}</p><div class="cli" style="margin-top:0"><div class="col">
+    <section class="card bloco"><h2>Comentários esperando</h2>${esp.map(coment).join('') || '<p class="sub" style="font-size:14px">Nenhum comentário esperando.</p>'}</section>
+    ${ok.length ? `<details class="card bloco recolhe"><summary><b>Na loja (${ok.length})</b><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>${ok.map(coment).join('')}</details>` : ''}</div>
+  <div class="col"><section class="card bloco"><h2>Cupons <button class="bt2" data-novo-c>+ Novo</button></h2>
+      <form id="fc" hidden><div class="duas"><label>Código<input class="campo" name="codigo" placeholder="NATAL20" maxlength="20" pattern="[A-Za-z0-9]{3,20}" title="De 3 a 20 letras e números, sem espaço" autocapitalize="characters" autocomplete="off" required style="text-transform:uppercase"></label><label>Desconto (%)<input class="campo" name="pct" type="number" inputmode="numeric" min="1" max="90" required></label></div>
+        <div class="duas"><label>Vale até (opcional)<input class="campo" name="ate" type="date" min="${hojeBR()}"></label><label>Limite de usos (opcional)<input class="campo" name="limite" type="number" inputmode="numeric" min="1"></label></div>
+        <p class="lab">Vale para todos os modelos pagos, uma vez por cliente. O preço nunca fica abaixo de R$ 1,00.</p><p class="msg erro" id="msg-c" role="alert"></p><div class="bts"><button class="bt">Criar cupom</button><button class="bt2" type="button" data-novo-c>Cancelar</button></div></form>
+      ${C.cupons.map((c) => `<div class="cupom-l"><span class="t"><b>${esc(c.codigo)}</b> · ${c.pct}%<br><span class="lab">${c.usos}${c.limite ? ' de ' + c.limite : ''} uso(s)${c.ate ? ' · até ' + dia(c.ate) : ''}${vencido(c) ? ' · venceu' : acabou(c) ? ' · esgotou' : ''}</span></span><button class="sw" role="switch" aria-checked="${!!c.ativo}" aria-label="Cupom ${esc(c.codigo)} ligado" data-cupom="${esc(c.codigo)}"></button></div>`).join('') || '<p class="sub" style="font-size:14px">Nenhum cupom. Na loja, "Tem cupom?" só aparece quando há um ligado.</p>'}</section>
+    <section class="card bloco" id="lanc"><h2>E-mail de lançamento</h2>${indo ? `<p style="font-size:14px">Enviando "${esc(indo.assunto)}": <b>${indo.enviados}</b> de ${indo.enviados + indo.faltam}.</p><p class="lab" style="margin:6px 0 12px">Sai aos poucos, até ${C.porDia} por dia, para sobrar e-mail para códigos de entrada e compras.</p><button class="bt2 perigo" id="parar">Parar o envio</button>`
+      : `<p style="font-size:14px">Avise quem está na lista: <b>${C.pessoas}</b> pessoa(s)${C.sairam ? `, ${C.sairam} saíram` : ''}. Nada é enviado antes de você ver a prévia e confirmar.</p>${C.modelos.length ? '<button class="bt" id="prep" style="margin-top:12px">Preparar e-mail</button>' : '<p class="lab" style="margin-top:8px">Ponha um modelo no ar primeiro.</p>'}`}
+      ${C.lancamentos.filter((l) => l !== indo).map((l) => `<p class="lab" style="margin-top:10px">${dia(l.criado)} · ${esc(l.assunto)} · ${l.enviados} enviado(s)</p>`).join('')}</section>
+    <button class="card bloco" id="ir-conf" style="text-align:left"><b style="font-weight:500">Conferir arquivo ›</b><br><span class="lab">Descubra de quem é a compra de um arquivo que você achou por aí.</span></button></div></div>`;
+  const faz = async (b, caminho, dados, feito) => { b.disabled = true; try { await api(caminho, dados); telaClientes(feito); } catch (e) { b.disabled = false; if (e.message !== 'login') { $('#recado').className = 'msg erro'; $('#recado').textContent = 'Não mudou agora. Tente de novo.'; scrollTo(0, 0); } } };
+  tela.querySelectorAll('[data-aprova]').forEach((b) => b.onclick = () => faz(b, '/api/painel/comentario', { id: b.dataset.aprova, aprovar: true }, 'Aprovado. Aparece na loja em até 1 minuto.'));
+  tela.querySelectorAll('[data-apaga]').forEach((b) => b.onclick = () => { if (confirm('Apagar este comentário e a foto? Não dá para desfazer.')) faz(b, '/api/painel/comentario', { id: b.dataset.apaga }, 'Comentário apagado.'); });
+  tela.querySelectorAll('[data-cupom]').forEach((b) => b.onclick = () => faz(b, '/api/painel/cupom', { codigo: b.dataset.cupom, ativo: b.getAttribute('aria-checked') !== 'true' }, 'Cupom atualizado.'));
+  tela.querySelectorAll('[data-novo-c]').forEach((b) => b.onclick = () => { $('#fc').hidden = !$('#fc').hidden; if (!$('#fc').hidden) $('#fc [name=codigo]').focus(); });
+  $('#fc').onsubmit = async (e) => {
+    e.preventDefault(); const b = $('.bt', e.target); b.disabled = true;
+    try { await api('/api/painel/cupom', Object.fromEntries(new FormData(e.target))); telaClientes('Cupom criado.'); }
+    catch (er) { b.disabled = false; $('#msg-c').textContent = { 'ja-existe': 'Já existe um cupom com esse código.', codigo: 'Use de 3 a 20 letras e números, sem espaço.', pct: 'O desconto vai de 1 a 90%.', limite: 'O limite precisa ser 1 ou mais.', ate: 'Escolha uma data de hoje em diante.' }[er.message] || 'Não criou agora. Tente de novo.'; }
+  };
+  $('#ir-conf').onclick = () => ir('conferir');
+  if (indo) $('#parar').onclick = (e) => { if (confirm(`Parar o envio? ${indo.faltam} pessoa(s) não vão receber.`)) faz(e.target, '/api/painel/lancamento', { acao: 'parar' }, 'Envio parado.'); };
+  if ($('#prep')) $('#prep').onclick = () => preparaEmail(C);
+}
+function preparaEmail(C, marcados = []) {
+  const el = $('#lanc');
+  el.innerHTML = `<h2>Quais modelos?</h2><form id="fl-m">${C.modelos.map((m) => `<label class="esc-m"><input type="checkbox" name="m" value="${esc(m.id)}"${marcados.includes(m.id) ? ' checked' : ''}><span class="ft" style="background-image:url('${esc(m.foto)}')"></span><span class="t">${esc(m.nome)}<br><span class="lab">${m.preco ? reais(m.preco) : 'Sem custo'}${m.avisado ? ` · já avisado em ${dia(m.avisado)}` : ''}</span></span></label>`).join('')}
+    <p class="msg erro" role="alert"></p><div class="bts"><button class="bt">Ver a prévia</button><button class="bt2" type="button" data-cancela>Cancelar</button></div></form>`;
+  $('[data-cancela]', el).onclick = () => telaClientes();
+  $('#fl-m').onsubmit = async (e) => {
+    e.preventDefault(); const ids = new FormData(e.target).getAll('m'), msg = $('.msg', el), b = $('.bt', el);
+    if (!ids.length || ids.length > 10) { msg.textContent = 'Escolha de 1 a 10 modelos.'; return; }
+    b.disabled = true; let p;
+    try { p = await api('/api/painel/lancamento', { acao: 'previa', modelos: ids }); } catch (er) { b.disabled = false; msg.textContent = 'Não consegui montar a prévia. Tente de novo.'; return; }
+    el.innerHTML = `<h2>Prévia</h2><p style="font-size:14px;margin-bottom:10px"><span class="lab">Assunto</span><br>${esc(p.assunto)}</p><iframe title="Prévia do e-mail" sandbox></iframe>
+      <p class="msg" role="status" style="margin:10px 0"></p><div class="bts"><button class="bt" data-env${C.pessoas ? '' : ' disabled'}>Enviar para ${C.pessoas} pessoa(s)</button><button class="bt2" data-teste>Mandar um teste para mim</button><button class="bt2" data-volta-m>Voltar</button></div>
+      <p class="lab" style="margin-top:10px">O teste vai só para os e-mails da casa. O envio sai aos poucos, até ${C.porDia} por dia.</p>`;
+    $('iframe', el).srcdoc = p.html; $('[data-volta-m]', el).onclick = () => preparaEmail(C, ids);
+    const manda = async (acao, certo) => { const bs = el.querySelectorAll('button'), r = $('.msg', el); bs.forEach((x) => x.disabled = true); r.className = 'msg'; r.textContent = 'Enviando…';
+      try { certo(await api('/api/painel/lancamento', { acao, modelos: ids })); } catch (er) { r.className = 'msg erro'; r.textContent = { 'em-andamento': 'Já há um envio em andamento.', 'email-falhou': 'O teste não saiu. Veja a aba Saúde.', 'sem-conta': 'Nenhum e-mail da casa cadastrado.', modelos: 'Um desses modelos saiu do ar.' }[er.message] || 'Não foi agora. Tente de novo.'; }
+      bs.forEach((x) => x.disabled = false); if (!C.pessoas) $('[data-env]', el) && ($('[data-env]', el).disabled = true); };
+    $('[data-teste]', el).onclick = () => manda('teste', (j) => { $('.msg', el).className = 'msg ok'; $('.msg', el).textContent = `Teste enviado para ${j.n} e-mail(s) da casa.`; });
+    $('[data-env]', el).onclick = () => { if (confirm(`Enviar "${p.assunto}" para ${C.pessoas} pessoa(s)? Depois de sair, não dá para desfazer.`)) manda('enviar', (j) => telaClientes(`Envio começou para ${j.pessoas} pessoa(s).`)); };
+  };
 }
 /* arquivos da pasta do Drive sem modelo: cada um abre o cadastro com nome e link prontos */
 async function doDrive() {

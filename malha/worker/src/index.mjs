@@ -5,7 +5,11 @@
    POST /api/confirmar {email, codigo} → {token}  (vale 90 dias)
    POST /api/sair
    GET  /api/eu                    e-mail, nome e "Meus arquivos" (pedidos pagos e Pix pendentes)
-   POST /api/comprar  {modelo, licenca, nome?}  cria o Pix (ou libera, se grátis) → pedido com QR
+   POST /api/cupom    {codigo, modelo}  confere o cupom e devolve o preço com desconto (sem login)
+   GET  /api/comentarios?modelo=ID  "Quem imprimiu": só os aprovados
+   POST /api/comentario (formulário: modelo, nome, texto, foto JPEG)  só de quem pegou o arquivo; espera a aprovação no painel
+   GET|POST /sair/ID/TOKEN         sair da lista do e-mail de lançamento (e voltar)
+   POST /api/comprar  {modelo, licenca, nome?, cupom?}  cria o Pix (ou libera, se grátis) → pedido com QR
    GET  /api/pedido/ID             situação do Pix (confere no Mercado Pago se ainda pendente)
    POST /api/baixar   {pedido}     link de download de uso único, 10 min; quantas vezes quiser
    GET  /d/ID                      o ZIP do Drive com LICENCA.txt do comprador dentro
@@ -18,6 +22,10 @@
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
    GET  /api/painel/desempenho     visitas, toques, Pix, vendas e downloads por modelo, origem das visitas e dicas (aba Desempenho)
    GET  /api/painel/drive          arquivos da pasta do Drive que ainda não têm modelo cadastrado
+   GET  /api/painel/clientes       comentários, cupons e e-mail de lançamento (aba Clientes)
+   POST /api/painel/comentario {id, aprovar}  aprova, ou apaga o comentário e a foto
+   POST /api/painel/cupom {codigo, pct, ate?, limite?} cria | {codigo, ativo} liga ou desliga
+   POST /api/painel/lancamento {acao: previa|teste|enviar|parar, modelos}  o envio entra na fila e sai no cron
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
    POST /api/painel/excluir {id}   sem pedidos: apaga o modelo e as fotos; com pedidos: tira da loja e do painel, e quem comprou continua baixando
@@ -34,7 +42,7 @@
 import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailLancamento, paginaSair } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -42,7 +50,7 @@ const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da 
 const CODIGOS_POR_IP = 10, TENTATIVAS_POR_IP = 30;
 // palpites por código: 5 por IP (um estranho sozinho não queima o código do cliente) e 15 no total (contra quem usa muitos IPs)
 const PALPITES_POR_IP = 5, PALPITES_POR_CODIGO = 15, FALHAS_ACESSO_POR_IP = 20;
-const MP = 'https://api.mercadopago.com';
+const MP = 'https://api.mercadopago.com', LINKS = 'https://malha.nossoprojeto3d.com.br';
 
 const cors = (req) => {
   const o = req.headers.get('origin');
@@ -88,15 +96,15 @@ async function emailDoDia(env) {
   const r = await um(env, 'select qtd from emails where dia = ?', dia);
   return { dia, qtd: r ? r.qtd : 0 };
 }
-async function mandaEmail(env, para, assunto, html, texto) {
+async function mandaEmail(env, para, assunto, html, texto, headers) {
   // reserva a vaga antes de enviar (atômico); se a Brevo falhar, devolve
   const dia = new Date().toISOString().slice(0, 10), teto = tetos(await planoBrevo(env, { um }));
   const vaga = await um(env, 'insert into emails (dia, qtd) values (?, 1) on conflict(dia) do update set qtd = qtd + 1 where qtd < ? returning qtd', dia, teto.emails);
   if (!vaga) { await saude(env, 'brevo', false, 0, 'limite do dia'); throw new Error('limite de e-mails'); }
   const t0 = agora();
-  const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+  const r = await fetch((env.BREVO_URL || 'https://api.brevo.com') + '/v3/smtp/email', {
     method: 'POST', headers: { 'api-key': env.BREVO_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ sender: { name: 'Malha', email: env.REMETENTE }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto }),
+    body: JSON.stringify({ sender: { name: 'Malha', email: env.REMETENTE }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto, headers }),
   });
   await saude(env, 'brevo', r.ok, agora() - t0, r.ok ? '' : await r.text());
   if (!r.ok) { await roda(env, 'update emails set qtd = qtd - 1 where dia = ?', dia); throw new Error('brevo ' + r.status); }
@@ -193,8 +201,8 @@ async function listaVitrine(env) {
   return l;
 }
 async function modelos(req, env) {
-  const [l, manut] = await Promise.all([listaVitrine(env), manutencao(env)]);
-  return new Response(JSON.stringify({ modelos: l.map(abreModelo), manutencao: manut }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
+  const [l, manut, cupom] = await Promise.all([listaVitrine(env), manutencao(env), um(env, 'select 1 from cupons where ativo = 1 and (ate is null or ate > ?) limit 1', agora())]);
+  return new Response(JSON.stringify({ modelos: l.map(abreModelo), manutencao: manut, cupom: !!cupom }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
 }
 
 /* contagem por dia, modelo, evento e origem: só números, nada que identifique a pessoa */
@@ -234,20 +242,27 @@ async function comprar(req, env, cl) {
   const b = await corpo(req), licenca = b.licenca === 'comercial' ? 'comercial' : 'pessoal';
   const m = await um(env, 'select * from modelos where id = ? and publicado = 1', String(b.modelo || ''));
   if (!m) return erro(req, 'modelo', 404);
-  const valor = licenca === 'comercial' ? m.preco_comercial : m.preco;
+  let valor = licenca === 'comercial' ? m.preco_comercial : m.preco;
   if (valor == null) return erro(req, 'sem-licenca-comercial');
-  if (b.nome && String(b.nome).trim()) await roda(env, 'update clientes set nome = ? where id = ?', String(b.nome).replace(/[\x00-\x1f\x7f\x85\u2028\u2029\u202a-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, 80), cl.id);
+  if (b.nome && String(b.nome).trim()) await roda(env, 'update clientes set nome = ? where id = ?', limpaTextoCliente(b.nome, 80), cl.id);
   /* já tem esse arquivo com essa licença (ou melhor)? não cobra de novo */
   const ja = await um(env, `select * from pedidos where cliente = ? and modelo = ? and status = 'pago' and (licenca = ? or licenca = 'comercial')`, cl.id, m.id, licenca);
   if (ja) return json(req, { pedido: pedidoPublico(ja, m), jaTinha: true });
   const id = idPedido(), t = agora();
+  let cupom = null;
+  if (valor && b.cupom) {
+    cupom = await cupomVale(env, b.cupom);
+    if (!cupom) return erro(req, 'cupom');
+    valor = comCupom(valor, cupom.pct);
+  }
   if (!valor) {
     await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, status, criado, pago) values (?,?,?,?,0,'pago',?,?)`, id, cl.id, m.id, licenca, t, t);
     return json(req, { pedido: pedidoPublico(await um(env, 'select * from pedidos where id = ?', id), m) });
   }
   /* Pix pendente igual e ainda válido: devolve o mesmo QR */
-  const aberto = await um(env, `select * from pedidos where cliente = ? and modelo = ? and licenca = ? and status = 'pendente' and expira > ?`, cl.id, m.id, licenca, t + 3 * 60e3);
+  const aberto = await um(env, `select * from pedidos where cliente = ? and modelo = ? and licenca = ? and valor = ? and status = 'pendente' and expira > ?`, cl.id, m.id, licenca, valor, t + 3 * 60e3);
   if (aberto) return json(req, { pedido: pedidoPublico(aberto, m) });
+  if (cupom && !(await usaCupom(env, cupom, id, cl.id, t))) return erro(req, 'cupom-usado');
   if (contaTeste(env, cl.email)) {
     await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, mp, status, qr, qr64, expira, criado) values (?,?,?,?,?,?,'pendente',?,?,?,?)`,
       id, cl.id, m.id, licenca, valor, 'teste:' + id, 'TESTE-MALHA-NAO-PAGUE', QR_TESTE, t + 30 * 60e3, t);
@@ -260,11 +275,156 @@ async function comprar(req, env, cl) {
       description: 'Malha: ' + m.nome, payer: { email: cl.email },
       transactions: { payments: [{ amount: (valor / 100).toFixed(2), payment_method: { id: 'pix', type: 'bank_transfer' }, expiration_time: 'PT30M' }] },
     }, id);
-  } catch (e) { return erro(req, 'pix-falhou', 502); }
+  } catch (e) { if (cupom) await roda(env, 'delete from cupom_usos where pedido = ?', id); return erro(req, 'pix-falhou', 502); }
   const pm = o.transactions.payments[0].payment_method;
   await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, mp, status, qr, qr64, expira, criado) values (?,?,?,?,?,?,'pendente',?,?,?,?)`,
     id, cl.id, m.id, licenca, valor, o.id, pm.qr_code, pm.qr_code_base64, t + 30 * 60e3, t);
   return json(req, { pedido: pedidoPublico(await um(env, 'select * from pedidos where id = ?', id), m) });
+}
+
+/* cupom: conta o que foi pago e o Pix que ainda pode ser pago (assim um limite de 10 não vira 15 vendas) */
+const USO_VALE = `(p.status = 'pago' or ((p.status is null or p.status = 'pendente') and u.ate > ?))`;
+const USOS = `(select count(*) from cupom_usos u left join pedidos p on p.id = u.pedido where u.cupom = c.codigo and ${USO_VALE})`;
+const cupomVale = (env, codigo) => um(env, `select c.* from cupons c where codigo = ? and ativo = 1 and (ate is null or ate > ?) and (limite is null or ${USOS} < limite)`, codigoCupom(codigo), agora(), agora());
+// reserva o uso numa instrução só: pedidos ao mesmo tempo não passam do limite nem de um uso por cliente
+async function usaCupom(env, c, pedido, cliente, t) {
+  const r = await roda(env, `insert into cupom_usos (pedido, cupom, cliente, ate) select ?, c.codigo, ?, ? from cupons c where c.codigo = ? and (c.limite is null or ${USOS} < c.limite)
+    and not exists (select 1 from cupom_usos u left join pedidos p on p.id = u.pedido where u.cupom = c.codigo and u.cliente = ? and ${USO_VALE})`, pedido, cliente, t + 33 * 60e3, c.codigo, t, cliente, t);
+  return !!r.meta.changes;
+}
+async function cupom(req, env) {
+  if (await estourou(env, await chaveIp(req, env, 'cupom'), 30, 3600e3)) return erro(req, 'tentativas', 429); // contra quem tenta adivinhar
+  const b = await corpo(req), m = await um(env, 'select preco from modelos where id = ? and publicado = 1', String(b.modelo || ''));
+  if (!m || !m.preco) return erro(req, 'modelo', 404);
+  const c = await cupomVale(env, b.codigo);
+  return c ? json(req, { codigo: c.codigo, pct: c.pct, valor: comCupom(m.preco, c.pct) }) : erro(req, 'cupom');
+}
+
+/* ---------- "Quem imprimiu" ---------- */
+const urlFoto = (req, id) => (id ? new URL('/f/' + id, req.url).href : '');
+async function comentarios(req, env, modelo) {
+  const l = await todos(env, `select id, nome, texto, foto, criado from comentarios where modelo = ? and status = 'aprovado' order by criado desc limit 40`, modelo);
+  return new Response(JSON.stringify({ comentarios: l.map((c) => ({ ...c, foto: urlFoto(req, c.foto) })) }), { headers: { ...cors(req), 'content-type': 'application/json', 'cache-control': 'public, max-age=60' } });
+}
+async function comentar(req, env, cl) {
+  if (Number(req.headers.get('content-length')) > 2e6) return erro(req, 'grande', 413);
+  const f = await req.formData().catch(() => null);
+  if (!f) return erro(req, 'formulario');
+  const modelo = String(f.get('modelo') || ''), nome = limpaTextoCliente(f.get('nome'), 40), texto = limpaTextoCliente(f.get('texto'), 500), arq = f.get('foto');
+  if (nome.length < 2 || texto.length < 3) return erro(req, 'campos');
+  if (!(await um(env, `select 1 from pedidos where cliente = ? and modelo = ? and status = 'pago'`, cl.id, modelo))) return erro(req, 'sem-arquivo', 403);
+  if (await estourou(env, 'comentario:' + cl.id, 10, DIA)) return erro(req, 'tentativas', 429);
+  let foto = null;
+  if (arq && typeof arq !== 'string' && arq.size) {
+    const b = await arq.arrayBuffer(), i = new Uint8Array(b, 0, Math.min(3, b.byteLength));
+    if (b.byteLength > 1.5e6) return erro(req, 'grande', 413);
+    if (i[0] !== 0xff || i[1] !== 0xd8 || i[2] !== 0xff) return erro(req, 'tipo'); // a página sempre manda JPEG
+    foto = aleatorio(16, 'abcdefghijklmnopqrstuvwxyz0123456789');
+    await env.FOTOS.put(foto, b, { metadata: { tipo: 'image/jpeg' } });
+  }
+  const antes = await um(env, 'select foto from comentarios where modelo = ? and cliente = ?', modelo, cl.id);
+  // mandar de novo troca o anterior; o id novo impede aprovar um texto que mudou depois de lido no painel
+  await roda(env, `insert into comentarios (id, modelo, cliente, nome, texto, foto, criado) values (?,?,?,?,?,?,?) on conflict(modelo, cliente) do update set
+    id = excluded.id, nome = excluded.nome, texto = excluded.texto, foto = excluded.foto, criado = excluded.criado, status = 'esperando'`, aleatorio(12), modelo, cl.id, nome, texto, foto, agora());
+  if (antes && antes.foto) await env.FOTOS.delete(antes.foto);
+  return json(req, { ok: true });
+}
+async function julgaComentario(req, env) {
+  const b = await corpo(req), id = String(b.id || '');
+  const c = b.aprovar ? await um(env, `update comentarios set status = 'aprovado' where id = ? returning id`, id) : await um(env, 'delete from comentarios where id = ? returning id, foto', id);
+  if (!c) return erro(req, 'comentario', 404);
+  if (c.foto) await env.FOTOS.delete(c.foto);
+  return json(req, { ok: true });
+}
+
+/* ---------- e-mail de lançamento ---------- */
+const NA_FILA = 'enviado is null and falhas < 3';
+const casa = (env) => JSON.stringify(String(env.CONTAS_TESTE || '').split(',').map((e) => normalizaEmail(e)).filter(Boolean));
+const NA_LISTA = 'c.id not in (select cliente from sem_aviso) and c.email not in (select value from json_each(?))'; // sem quem saiu e sem as contas da casa
+const tokenSair = async (env, id) => (await sha256('sair:' + id + ':' + env.SEGREDO)).slice(0, 24);
+const linkSair = async (env, id) => `${LINKS}/sair/${id}/${await tokenSair(env, id)}`;
+async function sair(req, env, resto) {
+  const [id, tk] = resto.split('/');
+  if (!/^\d{1,12}$/.test(id) || tk !== await tokenSair(env, id)) return Response.redirect(env.LOJA, 302);
+  let fora = false, feito = false;
+  if (req.method === 'POST') {
+    feito = true; fora = (await req.text()) !== 'volta=1';
+    if (fora) { await roda(env, 'insert into sem_aviso (cliente, quando) values (?, ?) on conflict(cliente) do nothing', id, agora()); await roda(env, `delete from lancamento_fila where cliente = ? and ${NA_FILA}`, id); }
+    else await roda(env, 'delete from sem_aviso where cliente = ?', id);
+  } else fora = !!(await um(env, 'select 1 from sem_aviso where cliente = ?', id));
+  return new Response(paginaSair(fora, env.LOJA, feito), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+}
+// modelos no ar, na ordem escolhida, com a imagem JPEG da prévia (o Outlook não mostra WebP)
+async function modelosDoEmail(env, ids) {
+  const l = await todos(env, 'select id, nome, preco, fotos from modelos where publicado = 1 and excluido = 0 and id in (select value from json_each(?))', JSON.stringify(ids)), tem = await ogs(env);
+  return ids.map((id) => l.find((m) => m.id === id)).filter(Boolean).map((m) => ({ id: m.id, nome: m.nome, preco: m.preco, imagem: m.id in tem ? `${LINKS}/og/${encodeURIComponent(m.id)}` : JSON.parse(m.fotos)[0] || '' }));
+}
+async function lancamento(req, env) {
+  const b = await corpo(req);
+  if (b.acao === 'parar') { await roda(env, `delete from lancamento_fila where ${NA_FILA}`); return json(req, { ok: true }); }
+  const ids = [...new Set((Array.isArray(b.modelos) ? b.modelos : []).map(String))], l = ids.length && ids.length <= 10 ? await modelosDoEmail(env, ids) : [];
+  if (!l.length || l.length !== ids.length) return erro(req, 'modelos');
+  const e = emailLancamento(l, { loja: env.LOJA, sair: env.LOJA });
+  if (b.acao === 'previa') return json(req, { assunto: e.assunto, html: casca(e.html) });
+  if (b.acao === 'teste') {
+    const para = JSON.parse(casa(env));
+    if (!para.length) return erro(req, 'sem-conta');
+    try { for (const p of para) await mandaEmail(env, p, '[Teste] ' + e.assunto, casca(e.html), e.texto); } catch { return erro(req, 'email-falhou', 502); }
+    return json(req, { ok: true, n: para.length });
+  }
+  if (b.acao !== 'enviar') return erro(req, 'acao');
+  const id = aleatorio(10);
+  const [n, f] = await env.DB.batch([ // dois toques no botão não viram dois envios
+    env.DB.prepare(`insert into lancamentos (id, modelos, assunto, criado) select ?, ?, ?, ? where not exists (select 1 from lancamento_fila where ${NA_FILA})`).bind(id, JSON.stringify(ids), e.assunto, agora()),
+    env.DB.prepare(`insert into lancamento_fila (lancamento, cliente) select l.id, c.id from lancamentos l, clientes c where l.id = ? and ${NA_LISTA}`).bind(id, casa(env)),
+  ]);
+  return n.meta.changes ? json(req, { ok: true, pessoas: f.meta.changes }) : erro(req, 'em-andamento', 409);
+}
+/* cron: 5 por vez (o plano grátis deixa 50 consultas ao D1 por execução, somando tudo do cron), sempre deixando RESERVA_COMPRAS para códigos de entrada e compras */
+async function enviaFila(env) {
+  const l = await todos(env, `select f.lancamento, f.cliente, c.email, l.modelos from lancamento_fila f join clientes c on c.id = f.cliente join lancamentos l on l.id = f.lancamento where ${NA_FILA} limit 5`);
+  if (!l.length) return;
+  const plano = tetos(await planoBrevo(env, { um })), ms = await modelosDoEmail(env, JSON.parse(l[0].modelos));
+  if (!ms.length) return void await roda(env, `delete from lancamento_fila where lancamento = ? and ${NA_FILA}`, l[0].lancamento); // saíram todos do ar
+  if (plano.restam != null && plano.restam <= RESERVA_COMPRAS + 10) return; // o saldo é lido a cada 2 min
+  const cabem = Math.max(0, plano.emails - RESERVA_COMPRAS - (await emailDoDia(env)).qtd);
+  for (const p of l.slice(0, cabem)) {
+    // marca antes de mandar: se o Worker cair no meio, ninguém recebe duas vezes
+    if (!(await roda(env, `update lancamento_fila set enviado = ? where lancamento = ? and cliente = ? and ${NA_FILA}`, agora(), p.lancamento, p.cliente)).meta.changes) continue;
+    const s = await linkSair(env, p.cliente), e = emailLancamento(ms, { loja: env.LOJA, sair: s });
+    try { await mandaEmail(env, p.email, e.assunto, casca(e.html), e.texto, { 'List-Unsubscribe': `<${s}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }); }
+    catch (er) { // só endereço recusado gasta tentativa; Brevo fora do ar espera a próxima rodada
+      const recusado = er.message === 'brevo 400';
+      await roda(env, 'update lancamento_fila set enviado = null, falhas = falhas + ? where lancamento = ? and cliente = ?', recusado ? 1 : 0, p.lancamento, p.cliente);
+      if (!recusado) return;
+    }
+  }
+}
+
+/* aba Clientes do painel */
+async function clientes(req, env) {
+  const [com, cup, lan, pessoas, sairam, ms] = await Promise.all([
+    todos(env, `select k.id, k.nome, k.texto, k.foto, k.status, k.criado, m.nome as modelo, c.email from comentarios k join modelos m on m.id = k.modelo join clientes c on c.id = k.cliente order by k.status = 'aprovado', k.criado desc limit 100`),
+    todos(env, `select c.*, ${USOS} as usos from cupons c order by ativo desc, criado desc`, agora()),
+    todos(env, `select l.*, (select count(*) from lancamento_fila f where f.lancamento = l.id and enviado is not null) as enviados, (select count(*) from lancamento_fila f where f.lancamento = l.id and ${NA_FILA}) as faltam from lancamentos l order by criado desc limit 50`),
+    um(env, `select count(*) as n from clientes c where ${NA_LISTA}`, casa(env)),
+    um(env, 'select count(*) as n from sem_aviso'),
+    todos(env, 'select id, nome, preco, fotos from modelos where publicado = 1 and excluido = 0 order by criado desc'),
+  ]);
+  const avisado = (id) => (lan.find((l) => JSON.parse(l.modelos).includes(id)) || {}).criado || null;
+  return json(req, { comentarios: com.map((c) => ({ ...c, foto: urlFoto(req, c.foto) })), cupons: cup, pessoas: pessoas.n, sairam: sairam.n, porDia: tetos(await planoBrevo(env, { um })).emails - RESERVA_COMPRAS,
+    lancamentos: lan.slice(0, 5).map(({ modelos, ...l }) => l), modelos: ms.map((m) => ({ id: m.id, nome: m.nome, preco: m.preco, foto: JSON.parse(m.fotos)[0] || '', avisado: avisado(m.id) })) });
+}
+async function salvaCupom(req, env) {
+  const b = await corpo(req), codigo = codigoCupom(b.codigo);
+  if (!codigo) return erro(req, 'codigo');
+  if ('ativo' in b) { const r = await roda(env, 'update cupons set ativo = ? where codigo = ?', b.ativo ? 1 : 0, codigo); return r.meta.changes ? json(req, { ok: true }) : erro(req, 'cupom', 404); }
+  const pct = Number(b.pct), limite = b.limite ? Number(b.limite) : null, ate = b.ate ? Date.parse(b.ate + 'T23:59:59-03:00') : null; // vale até o fim do dia
+  if (!Number.isInteger(pct) || pct < 1 || pct > 90) return erro(req, 'pct');
+  if (limite !== null && (!Number.isInteger(limite) || limite < 1)) return erro(req, 'limite');
+  if (ate !== null && !(ate > agora())) return erro(req, 'ate');
+  const r = await roda(env, 'insert into cupons (codigo, pct, ate, limite, criado) values (?,?,?,?,?) on conflict(codigo) do nothing', codigo, pct, ate, limite, agora());
+  return r.meta.changes ? json(req, { ok: true }) : erro(req, 'ja-existe', 409);
 }
 
 /* pergunta ao Mercado Pago; se pagou, libera, manda o e-mail e deixa o aviso para o robô */
@@ -473,7 +633,7 @@ async function painel(req, env) {
       where p.status = 'pago' and p.pago >= ? and p.pago < ? and ${SEM_TESTE} order by p.pago desc limit 10`, ini, fim),
     downloads: { ok: dl.ok || 0, falhas: dl.falhas || 0 },
     emails: { hoje: (await emailDoDia(env)).qtd, limite: tetos(await planoBrevo(env, { um })).emails },
-    ogs: await ogs(env),
+    ogs: await ogs(env), comentarios: (await um(env, `select count(*) as n from comentarios where status = 'esperando'`)).n,
     modelos: (await todos(env, `select m.*, (select count(*) from pedidos p where p.modelo = m.id and p.status = 'pago' and ${SEM_TESTE}) as vendas from modelos m where excluido = 0 order by ordem, criado desc`)).map(abreModelo),
     saude: { drive: await falhas('drive'), brevo: await falhas('brevo'), mp: await falhas('mp') },
     erros24h: (await um(env, 'select count(*) as n from saude where ok = 0 and quando > ?', Math.max(agora() - DIA, await errosLidos(env)))).n,
@@ -506,6 +666,8 @@ async function excluiModelo(req, env) {
   const m = await um(env, 'select id, fotos from modelos where id = ? and excluido = 0', String((await corpo(req)).id || ''));
   if (!m) return erro(req, 'modelo', 404);
   const pedidos = (await um(env, 'select count(*) as n from pedidos where modelo = ?', m.id)).n;
+  const coment = await todos(env, 'delete from comentarios where modelo = ? returning foto', m.id);
+  await Promise.all(coment.filter((c) => c.foto).map((c) => env.FOTOS.delete(c.foto)));
   if (pedidos) { // apagar quebraria Meus arquivos, o download e o histórico de vendas
     await roda(env, 'update modelos set excluido = 1, publicado = 0, ordem = 0, atualizado = ? where id = ?', agora(), m.id);
     return json(req, { ok: true, apagado: false });
@@ -656,6 +818,9 @@ export default {
         let id; try { id = decodeURIComponent(c.slice(3)); } catch { return Response.redirect(env.LOJA || 'https://nossoprojeto3d.com.br/stl/', 302); }
         return await compartilhar(req, env, id);
       }
+      if ((M === 'GET' || M === 'POST') && c.startsWith('/sair/')) return await sair(req, env, c.slice(6));
+      if (M === 'GET' && c === '/api/comentarios') return await comentarios(req, env, u.searchParams.get('modelo') || '');
+      if (M === 'POST' && c === '/api/cupom') return await cupom(req, env);
       if (M === 'GET' && c === '/api/modelos') return await modelos(req, env);
       if (M === 'POST' && c === '/api/evento') return await evento(req, env);
       if (M === 'POST' && c === '/api/entrar') return await entrar(req, env);
@@ -673,6 +838,10 @@ export default {
         if (M === 'GET' && c === '/api/painel') return await painel(req, env);
         if (M === 'GET' && c === '/api/painel/desempenho') return await desempenho(req, env);
         if (M === 'GET' && c === '/api/painel/drive') return await semCadastro(req, env);
+        if (M === 'GET' && c === '/api/painel/clientes') return await clientes(req, env);
+        if (M === 'POST' && c === '/api/painel/comentario') return await julgaComentario(req, env);
+        if (M === 'POST' && c === '/api/painel/cupom') return await salvaCupom(req, env);
+        if (M === 'POST' && c === '/api/painel/lancamento') return await lancamento(req, env);
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
         if (M === 'POST' && c === '/api/painel/og') return await salvaOg(req, env, u);
@@ -696,6 +865,7 @@ export default {
       if (c.startsWith('/api/') && !cl) return erro(req, 'login', 401);
       if (M === 'POST' && c === '/api/sair') { await roda(env, 'delete from sessoes where hash = ?', await sha256((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''))); return json(req, { ok: true }); }
       if (M === 'GET' && c === '/api/eu') return await eu(req, env, cl);
+      if (M === 'POST' && c === '/api/comentario') return await comentar(req, env, cl);
       if (M === 'POST' && c === '/api/comprar') return await comprar(req, env, cl);
       if (M === 'GET' && c.startsWith('/api/pedido/')) return await verPedido(req, env, cl, c.slice(12));
       if (M === 'POST' && c === '/api/baixar') return await baixar(req, env, cl);
@@ -708,6 +878,7 @@ export default {
   },
   async scheduled(ev, env, ctx) {
     ctx.waitUntil(confereTodos(env));
+    ctx.waitUntil(enviaFila(env).catch((e) => console.error('fila', e)));
     ctx.waitUntil(alertas(env, { um, todos, roda }).catch((e) => console.error('alertas', e))); // erros e limites grátis → WhatsApp
   },
 };
