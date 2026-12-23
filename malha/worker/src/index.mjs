@@ -42,7 +42,7 @@
 import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailLancamento, paginaSair } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailLancamento, paginaSair } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -248,6 +248,7 @@ async function comprar(req, env, cl) {
   /* já tem esse arquivo com essa licença (ou melhor)? não cobra de novo */
   const ja = await um(env, `select * from pedidos where cliente = ? and modelo = ? and status = 'pago' and (licenca = ? or licenca = 'comercial')`, cl.id, m.id, licenca);
   if (ja) return json(req, { pedido: pedidoPublico(ja, m), jaTinha: true });
+  if (JSON.parse(m.ficha).makerworld) return erro(req, 'makerworld'); // baixa lá; quem pegou aqui antes já saiu no jaTinha
   const id = idPedido(), t = agora();
   let cupom = null;
   if (valor && b.cupom) {
@@ -592,7 +593,7 @@ async function desempenho(req, env) {
   if (!p) return erro(req, 'periodo');
   const ini = Math.max(p.ini, INICIO_CONTAGEM);
   const [ms, ev, og, gerados, pagos] = await Promise.all([
-    todos(env, 'select id, nome, preco, fotos, publicado from modelos where excluido = 0'),
+    todos(env, 'select id, nome, preco, fotos, ficha, publicado from modelos where excluido = 0'),
     todos(env, 'select modelo, evento, sum(n) as n from metricas where dia >= ? and dia <= ? group by modelo, evento', p.de, p.ate),
     todos(env, `select origem, sum(n) as n from metricas where dia >= ? and dia <= ? and evento = 'visita' group by origem order by n desc`, p.de, p.ate),
     todos(env, `select modelo, count(*) as n from pedidos p where valor > 0 and criado >= ? and criado < ? and ${SEM_TESTE} group by modelo`, ini, p.fim),
@@ -601,9 +602,10 @@ async function desempenho(req, env) {
   ]);
   const n = (m, e) => (ev.find((x) => x.modelo === m && x.evento === e) || {}).n || 0;
   const modelos = ms.map((m) => {
-    const g = gerados.find((x) => x.modelo === m.id), v = pagos.find((x) => x.modelo === m.id) || {};
+    const g = gerados.find((x) => x.modelo === m.id), v = pagos.find((x) => x.modelo === m.id) || {}, fora = !!JSON.parse(m.ficha).makerworld;
     return { id: m.id, nome: m.nome, preco: m.preco, publicado: m.publicado, foto: JSON.parse(m.fotos)[0] || '', viu: n(m.id, 'viu'), tocou: n(m.id, 'tocou'), compartilhou: n(m.id, 'compartilhou'), filamento: n(m.id, 'filamento'),
-      pix: g ? g.n : 0, pegaram: v.n || 0, baixaram: v.baixaram || 0, total: v.total || 0 };
+      pix: g ? g.n : 0, fora, pegaram: fora ? n(m.id, 'tocou') : v.n || 0, // no MakerWorld só dá para saber quem foi para lá
+      baixaram: v.baixaram || 0, total: v.total || 0 };
   }).filter((m) => m.publicado || m.viu || m.pegaram).sort((a, b) => b.viu - a.viu || b.pegaram - a.pegaram);
   return json(req, { periodo: { de: p.de, ate: p.ate }, inicio: INICIO_CONTAGEM, visitas: n('', 'visita'), origens: og, modelos, dicas: dicas(modelos) });
 }
@@ -679,9 +681,9 @@ async function excluiModelo(req, env) {
 }
 
 async function poeNoAr(req, env) {
-  const b = await corpo(req), m = await um(env, 'select id, drive from modelos where id = ? and excluido = 0', String(b.id || ''));
+  const b = await corpo(req), m = await um(env, 'select id, drive, ficha from modelos where id = ? and excluido = 0', String(b.id || ''));
   if (!m) return erro(req, 'modelo', 404);
-  if (b.publicado && !m.drive) return erro(req, 'sem-zip');
+  if (b.publicado && !m.drive && !JSON.parse(m.ficha).makerworld) return erro(req, 'sem-zip');
   await roda(env, 'update modelos set publicado = ?, atualizado = ? where id = ?', b.publicado ? 1 : 0, agora(), m.id);
   return json(req, { ok: true });
 }
@@ -709,8 +711,13 @@ async function salvaModelo(req, env) {
   const preco = centavos(b.preco) || 0, comercial = precoComercial(preco);
   if (preco < 0 || preco > 100000 || (comercial != null && (comercial < 100 || comercial > 300000))) return erro(req, 'preco');
   if (preco > 0 && preco < 100) return erro(req, 'preco'); // o Pix do MP pede pelo menos R$ 1
-  const drive = idDrive(b.drive);
-  if (b.publicado && !drive) return erro(req, 'sem-zip');
+  const drive = idDrive(b.drive), ficha = b.ficha && typeof b.ficha === 'object' ? { ...b.ficha } : {};
+  if (ficha.makerworld) {
+    ficha.makerworld = linkMakerWorld(ficha.makerworld);
+    if (!ficha.makerworld) return erro(req, 'makerworld');
+    if (preco) return erro(req, 'preco');
+  }
+  if (b.publicado && !drive && !ficha.makerworld) return erro(req, 'sem-zip');
   if (drive && preco > 0 && await abertoNoDrive(drive)) return erro(req, 'drive-publico');
   let arq = null;
   if (drive) {
@@ -727,7 +734,7 @@ async function salvaModelo(req, env) {
     values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) on conflict(id) do update set nome=excluded.nome, descricao=excluded.descricao, preco=excluded.preco, preco_comercial=excluded.preco_comercial,
     fotos=excluded.fotos, cores=excluded.cores, ficha=excluded.ficha, drive=excluded.drive, arquivo=excluded.arquivo, tamanho=excluded.tamanho, conteudo=excluded.conteudo,
     publicado=excluded.publicado, atualizado=excluded.atualizado`, // ordem só muda pelo Destaque
-    id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, JSON.stringify((Array.isArray(b.fotos) ? b.fotos : []).filter(chaveFoto).slice(0, 20)), JSON.stringify(limpaCores(b.cores)), JSON.stringify(b.ficha && typeof b.ficha === 'object' ? b.ficha : {}),
+    id, nome, String(b.descricao || '').slice(0, 2000), preco, comercial, JSON.stringify((Array.isArray(b.fotos) ? b.fotos : []).filter(chaveFoto).slice(0, 20)), JSON.stringify(limpaCores(b.cores)), JSON.stringify(ficha),
     drive || null, arq && arq.nome, arq && arq.tamanho, JSON.stringify(arq ? arq.conteudo : []), b.publicado ? 1 : 0, 0, t, t);
   return json(req, { modelo: abreModelo(await um(env, 'select * from modelos where id = ?', id)) });
 }

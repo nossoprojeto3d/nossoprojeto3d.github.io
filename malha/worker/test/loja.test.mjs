@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto } from '../src/loja.mjs';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto, linkMakerWorld } from '../src/loja.mjs';
 
 test('limite de códigos: 1 por minuto, 5 por hora', () => {
   const t = 10_000_000;
@@ -83,7 +83,15 @@ test('dicas do desempenho', () => {
   assert.deepEqual(dicas([m('a', 990, 400, 40), m('b', 990, 300, 3), m('c', 990, 60, 15)]).map((d) => d.id + ':' + d.tipo), ['b:converte-pouco', 'c:divulgar']);
   assert.deepEqual(dicas([m('a', 990, 100, 1, 8)]), [{ id: 'a', tipo: 'pix', n: 7 }]);
   assert.deepEqual(dicas([m('a', 990, 400, 4), m('b', 0, 400, 200)]), []); // pago não se compara com sem custo
+  assert.deepEqual(dicas([{ ...m('a', 0, 400, 300), fora: true }, m('b', 0, 400, 40)]), []); // MakerWorld não se compara com o que baixa aqui
   assert.deepEqual(dicas([m('a', 990, 5, 0), m('b', 990, 9, 9), m('c', 0, 0, 0)]), []); // pouca visita: sem dica
+});
+test('link do MakerWorld: limpo, e só de lá', () => {
+  assert.equal(linkMakerWorld(' https://makerworld.com/pt/models/2655564-mini-jesus?from=search#profileId-3290637 '), 'https://makerworld.com/pt/models/2655564-mini-jesus#profileId-3290637');
+  assert.equal(linkMakerWorld('https://www.makerworld.com/models/123'), 'https://makerworld.com/models/123');
+  assert.equal(linkMakerWorld('https://makerworld.com/zh-hans/models/12-x/#comments'), 'https://makerworld.com/zh-hans/models/12-x');
+  for (const s of ['', null, 'javascript:alert(1)', 'http://makerworld.com/models/1', 'https://makerworld.com.golpe.com/models/1', 'https://golpe.com/https://makerworld.com/models/1', 'https://makerworld.com@golpe.com/models/1', 'https://makerworld.com/pt/@eu', 'https://makerworld.com/models/1"onclick=x'])
+    assert.equal(linkMakerWorld(s), '', String(s));
 });
 test('nome a partir do arquivo do Drive', () => {
   assert.equal(nomeDoArquivo('suporte_de-fone  v2.3MF'), 'Suporte de fone v2');

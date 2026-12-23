@@ -133,6 +133,10 @@ img{display:block;max-width:100%}
   .encomenda li span{background:#ffffff2e;color:#fff}
   .encomenda .bt{width:auto;background:#fff;color:#3b45a8;border:0;padding:0 20px}
 }
+/* modelo que baixa no MakerWorld: de quem é, e os pagos antes de a pessoa sair */
+.mw{display:inline-flex;margin-top:10px;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;color:color-mix(in srgb,var(--ok) 78%,var(--ink));background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.nossos .cab{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.nossos .secao{margin:0!important}
+.nossos .grade{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:2px 0 8px}.nossos .info{padding:8px 10px}.nossos .nome{font-size:13px}.nossos .bolas{display:none}
 /* modelo */
 .ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;border-radius:10px}
 .ficha>div{padding:10px 12px;border-right:1px solid var(--h)}.ficha>div:last-child{border-right:0}
@@ -371,8 +375,9 @@ const bolas = (m) => `<span class="bolas">${(m.cores || []).slice(0, 4).map((c) 
 const fichaCurta = (m) => [m.ficha && m.ficha.tempo, m.ficha && m.ficha.filamento].filter(Boolean).map((x) => `<span class="pill">${esc(x)}</span>`).join('');
 // vitrine com poucos modelos: lugares "em breve" completam a 1ª fileira (2 no celular, 4 ou 5 no computador)
 const breve = (n) => n >= 5 ? '' : Array.from({ length: 5 - n }, (_, i) => `<div class="card breve${n + i >= 2 ? ' so-pc' : ''}${n + i >= 4 ? ' so-largo' : ''}" aria-hidden="true"><div class="foto"></div><div class="t"><span>Novo modelo em breve</span></div></div>`).join('');
+const fora = (m) => (m.ficha || {}).makerworld || ''; // link do MakerWorld, já conferido pelo Worker
 const cartao = (m) => `<a class="card item" href="#/m/${esc(m.id)}"><div class="foto" style="background-image:url('${esc(capa(m))}')" role="img" aria-label="${esc(m.nome)}"></div>
-  <div class="info"><div class="nome">${esc(m.nome)}</div><div class="pe"><span class="${m.preco ? '' : 'gratis'}">${reais(m.preco)}</span>${bolas(m)}</div></div></a>`;
+  <div class="info"><div class="nome">${esc(m.nome)}</div><div class="pe"><span class="${m.preco ? '' : 'gratis'}">${reais(m.preco)}</span>${fora(m) ? '<span class="lab">MakerWorld</span>' : bolas(m)}</div></div></a>`;
 
 function marcaAba(aba) { document.querySelectorAll('[data-aba]').forEach((a) => a.toggleAttribute('aria-current', a.dataset.aba === aba)); }
 function pare() { clearInterval(S.timer); S.timer = null; }
@@ -401,13 +406,13 @@ async function telaLoja() {
 const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const categoria = (m) => (m.ficha && m.ficha.categoria) || '';
 const acha = (m, b) => { const t = semAcento([m.nome, categoria(m), m.ficha && m.ficha.autor, m.descricao].join(' ')); return semAcento(b).split(/\s+/).every((p) => t.includes(p)); };
-/* vitrine da home: busca, Todos | Comunidade | Pagos | categorias do painel (c:Nome) e ordem; só ela é refeita ao trocar, para não perder o foco da busca */
+/* vitrine da home: busca, Todos | Sem custo | Pagos | categorias do painel (c:Nome) e ordem; só ela é refeita ao trocar, para não perder o foco da busca */
 function vitrine() {
   const l = S.modelos, el = $('#vitrine'); if (!el) return;
   const passa = { '': () => true, gratis: (m) => !m.preco, pagos: (m) => m.preco };
   [...new Set(l.map(categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach((c) => passa['c:' + c] = (m) => categoria(m) === c);
   if (!passa[S.filtro]) S.filtro = '';
-  const nomes = { '': 'Todos', gratis: 'Comunidade', pagos: 'Pagos' };
+  const nomes = { '': 'Todos', gratis: 'Sem custo', pagos: 'Pagos' };
   let lista = l.filter((m) => passa[S.filtro](m) && acha(m, S.busca));
   if (S.ordem === 'baixados') lista = [...lista].sort((a, b) => (b.baixados || 0) - (a.baixados || 0));
   const padrao = !S.filtro && !S.busca && S.ordem === 'novos', rolou = $('.chips', el)?.scrollLeft || 0;
@@ -423,8 +428,10 @@ function vitrine() {
 }
 
 /* "Veja também": primeiro os da mesma categoria, depois os mais baixados */
+const porParecido = (m) => (a, b) => (categoria(b) === categoria(m)) - (categoria(a) === categoria(m)) || (b.baixados || 0) - (a.baixados || 0);
+const nossos = (m) => fora(m) ? S.modelos.filter((x) => x.preco).sort(porParecido(m)).slice(0, 3) : [];
 function parecidos(m) {
-  const l = S.modelos.filter((x) => x.id !== m.id).sort((a, b) => (categoria(b) === categoria(m)) - (categoria(a) === categoria(m)) || (b.baixados || 0) - (a.baixados || 0)).slice(0, 5);
+  const ja = nossos(m), l = S.modelos.filter((x) => x.id !== m.id && !ja.includes(x)).sort(porParecido(m)).slice(0, 5);
   return l.length ? `<section class="veja"><h2 class="secao">Veja também</h2><div class="grade">${l.map(cartao).join('')}</div></section>` : '';
 }
 
@@ -444,14 +451,16 @@ async function telaModelo(id) {
       <div class="pontos" aria-hidden="true">${m.fotos.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}</div>
     <div class="info-m">
       <div class="titulo-m"><h1 class="D" style="font-size:30px">${esc(m.nome)}</h1><button class="bt2 compartilha" id="compartilha" type="button" aria-label="Compartilhar ${esc(m.nome)}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>Compartilhar</span></button></div>
-      <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${so1(m) || 'ZIP'}</b></div></div>
-      ${!m.preco && f.autor ? `<p class="autor">Modelo de <b>${esc(f.autor)}</b>. Uso conforme a licença do autor.</p>` : ''}
+      <div class="card ficha"><div><span class="lab">Tempo</span><b>${esc(f.tempo || '—')}</b></div><div><span class="lab">Filamento</span><b>${esc(f.filamento || '—')}</b></div><div><span class="lab">Arquivos</span><b>${fora(m) ? 'MakerWorld' : so1(m) || 'ZIP'}</b></div></div>
+      ${fora(m) ? `<div><span class="mw">${f.autor ? 'Modelo de ' + esc(f.autor) : 'Feito por nós'} · no MakerWorld</span></div>
+      ${nossos(m).length ? `<section class="nossos"><div class="cab"><h2 class="secao">Feitos por nós</h2><a class="link" href="#/" data-pagos>Ver todos</a></div><div class="grade">${nossos(m).map(cartao).join('')}</div></section>` : ''}` : ''}
+      ${!fora(m) && !m.preco && f.autor ? `<p class="autor">Modelo de <b>${esc(f.autor)}</b>. Uso conforme a licença do autor.</p>` : ''}
       ${m.descricao ? `<p class="desc">${linkifica(m.descricao)}</p>` : ''}
       ${m.cores.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 4px">Cores que usamos</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
       ${COMERCIAL && m.preco && m.preco_comercial ? `<div class="card licencas" role="group" aria-label="Licença"><button aria-pressed="true" data-lic="pessoal"><span class="lab">Uso pessoal</span><b>${reais(m.preco)}</b></button><button aria-pressed="false" data-lic="comercial"><span class="lab">Comercial (vender as peças)</span><b>${reais(m.preco_comercial)}</b></button></div>` : ''}
-      ${m.conteudo.length ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}${m.preco ? '<div><span>LICENCA.txt (com o seu nome)</span><span></span></div>' : ''}</div>` : ''}
+      ${m.conteudo.length && !fora(m) ? `<h2 class="secao" style="font-size:15px;margin:18px 0 8px">${so1(m) ? 'O arquivo' : 'O que vem no ZIP'}</h2><div class="card arquivos" style="margin:0">${m.conteudo.map((a) => `<div><span>${esc(a.nome.split('/').pop())}</span><span class="sub">${mb(a.tamanho)}</span></div>`).join('')}${m.preco ? '<div><span>LICENCA.txt (com o seu nome)</span><span></span></div>' : ''}</div>` : ''}
       <div class="barra">${m.preco ? '<label class="aceite"><input type="checkbox" id="aceite"><span>Sei que, depois de baixar, não cabe desistência.</span></label>' : ''}${m.preco && S.temCupom ? '<div class="cupom" id="cupom"></div>' : ''}<div class="in"><div><div class="lab" id="lic-rot">${m.preco && COMERCIAL ? 'Uso pessoal' : 'Preço'}</div><div style="font-weight:600;font-size:20px" id="lic-preco">${reais(m.preco)}</div></div>
-        <button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar'}</button></div></div>
+        ${fora(m) ? `<a class="bt" id="comprar" href="${esc(fora(m))}" target="_blank" rel="noopener">Baixar no MakerWorld ↗</a>` : `<button class="bt" id="comprar">${m.preco ? 'Comprar com Pix' : 'Baixar'}</button>`}</div></div>
       ${m.preco ? `<div class="card regra"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
         <div><p><b>Reembolso em até 7 dias, se você ainda não baixou.</b> Arquivo com defeito, a gente corrige ou devolve. <a class="link" href="#/termos">Termos</a></p>
         </div></div>` : ''}
@@ -468,6 +477,7 @@ async function telaModelo(id) {
     const n = (atual() + +b.dataset.seta + pts.length) % pts.length;
     fs.scrollTo({ left: n * fs.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
   if (pts.length) fs.onscroll = () => pts.forEach((p, i) => p.classList.toggle('on', i === atual()));
+  const vp = $('[data-pagos]'); if (vp) vp.onclick = () => { S.filtro = 'pagos'; S.busca = ''; };
   tela.querySelectorAll('.cor a').forEach((a) => a.addEventListener('click', () => conta('filamento', m.id)));
   $('#compartilha').onclick = async () => {
     conta('compartilhou', m.id);
@@ -497,6 +507,7 @@ async function telaModelo(id) {
   if (caixa) fechado();
   $('#comprar').onclick = async (ev) => {
     conta('tocou', m.id);
+    if (fora(m)) return; // é um link: o navegador abre o MakerWorld
     const ac = $('#aceite');
     if (ac && !ac.checked) { aviso('Marque a confirmação antes de comprar.'); ac.focus(); return; }
     if (!S.token) { sessionStorage.setItem('malha.depois', JSON.stringify({ modelo: m.id, licenca: lic, cupom: cupom && cupom.codigo })); location.hash = '#/entrar'; return; }
@@ -522,6 +533,7 @@ async function quemImprimiu(m) {
   const el = $('#quem'); let l = [];
   try { l = (await api('/api/comentarios?modelo=' + encodeURIComponent(m.id))).comentarios; } catch (e) {}
   if (!el.isConnected) return;
+  if (fora(m) && !l.length) return; // quem baixa no MakerWorld comenta lá
   el.classList.toggle('curta', l.length > 8);
   el.innerHTML = `<div class="cab"><h2 class="secao">Quem imprimiu${l.length ? `<small>${l.length}</small>` : ''}</h2><button class="bt2" type="button" data-minha>+ Mostrar a minha</button></div>
     ${l.length ? `<div class="trilho">${l.map((c, i) => `<button type="button" class="card cq${c.foto ? '' : ' sem'}" data-c="${i}">${c.foto ? `<span class="foto" style="display:block;background-image:url('${esc(c.foto)}')" role="img" aria-label="Peça impressa por ${esc(c.nome)}"></span>` : ''}<span class="c"><span class="tx">${esc(c.texto)}</span>${pessoa(c)}</span></button>`).join('')}</div><button class="bt2 mais" type="button">Ver todos</button>`
@@ -859,7 +871,7 @@ async function telaMeus(filtro) {
 function telaTermos() {
   marcaAba('');
   tela.innerHTML = `<article class="termos"><h1 class="D">Termos da Malha</h1>
-  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo comprado leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Os modelos da comunidade vão como o autor publicou, sem licença da Malha: vale a licença do autor original, citado na descrição. Você pode baixar quantas vezes quiser, enquanto o arquivo estiver disponível na loja.</p>
+  <h2>O que você recebe</h2><p>O arquivo do modelo, pronto para abrir no fatiador: um 3MF, ou um ZIP quando o modelo tem várias partes. Cada arquivo comprado leva a licença com o seu nome, e-mail e o número do pedido (no ZIP, num LICENCA.txt). Os modelos da comunidade vão como o autor publicou, sem licença da Malha: vale a licença do autor original, citado na descrição. Alguns modelos sem custo ficam no MakerWorld: o botão abre a página de lá, e o download segue as regras daquele site. Você pode baixar quantas vezes quiser, enquanto o arquivo estiver disponível na loja.</p>
   <h2>Licença pessoal</h2><p>Imprima para você ou para dar de presente. Não venda as peças impressas e não repasse, venda ou publique os arquivos.</p>
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. Antes de pagar, você confirma que sabe que o arquivo fica disponível na hora e que, depois do download, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>

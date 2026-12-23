@@ -92,6 +92,12 @@ export function idDrive(s) {
   return m ? m[1] : '';
 }
 
+/* link de um modelo do MakerWorld, limpo (sem ?from=…) e com o perfil de impressão, se tiver; qualquer outro endereço vira '' */
+export function linkMakerWorld(s) {
+  const m = String(s || '').trim().match(/^https:\/\/(?:www\.)?makerworld\.com\/((?:[a-z]{2}(?:-[a-z]{2,4})?\/)?models\/\d+[\w-]*)\/?(?:\?[^#\s]*)?(#profileId-\d+)?(?:#\S*)?$/i);
+  return m ? `https://makerworld.com/${m[1]}${m[2] || ''}` : '';
+}
+
 /* licença comercial: 3x o uso pessoal, arredondado para cima até terminar em ,90 (grátis não tem comercial) */
 export function precoComercial(pessoal) {
   if (!pessoal) return null;
@@ -124,12 +130,12 @@ export function eventoValido(b) {
 /* resposta do Drive sem conta Google: terminou no próprio Drive = aberto para qualquer pessoa; no login do Google = fechado */
 export const arquivoAberto = (status, url) => status === 200 && /^https:\/\/(drive|drive\.usercontent)\.google\.com\//.test(url);
 
-/* dicas da aba Desempenho: cada modelo é comparado com os do mesmo tipo (pago com pago, comunidade com comunidade), e só com visita suficiente para não enganar */
+/* dicas da aba Desempenho: cada modelo é comparado com os do mesmo tipo (pago com pago, sem custo com sem custo, MakerWorld com MakerWorld), e só com visita suficiente para não enganar */
 export const VISITAS_PARA_DICA = 30;
 export function dicas(modelos) {
   const l = [], taxa = (m) => m.pegaram / m.viu;
-  for (const pago of [true, false]) {
-    const g = modelos.filter((m) => !!m.preco === pago && m.viu >= VISITAS_PARA_DICA);
+  for (const tipo of ['pago', 'sem', 'fora']) {
+    const pago = tipo === 'pago', g = modelos.filter((m) => (m.fora ? 'fora' : m.preco ? 'pago' : 'sem') === tipo && m.viu >= VISITAS_PARA_DICA);
     const viu = g.reduce((s, m) => s + m.viu, 0), media = viu ? g.reduce((s, m) => s + m.pegaram, 0) / viu : 0, meio = viu / (g.length || 1);
     for (const m of g) {
       if (pago && m.pix - m.pegaram >= 3 && m.pix - m.pegaram > m.pegaram) l.push({ id: m.id, tipo: 'pix', n: m.pix - m.pegaram });
