@@ -472,10 +472,10 @@ async function verPedido(req, env, cl, id) {
 }
 
 async function eu(req, env, cl) {
-  const l = await todos(env, `select p.*, m.nome as m_nome, m.fotos as m_fotos, m.conteudo as m_conteudo, m.cores as m_cores
+  const l = await todos(env, `select p.*, m.nome as m_nome, m.fotos as m_fotos, m.conteudo as m_conteudo, m.cores as m_cores, m.arquivo as m_arquivo
     from pedidos p join modelos m on m.id = p.modelo where p.cliente = ? and (p.status = 'pago' or (p.status = 'pendente' and p.expira > ?)) order by p.criado desc`, cl.id, agora());
   return json(req, { email: cl.email, nome: cl.nome, painel: contaTeste(env, cl.email), arquivos: l.map((p) => ({ id: p.id, status: p.status, licenca: p.licenca, valor: p.valor, criado: p.criado, pago: p.pago,
-    modelo: { id: p.modelo, nome: p.m_nome, fotos: JSON.parse(p.m_fotos), conteudo: JSON.parse(p.m_conteudo), cores: JSON.parse(p.m_cores) } })) });
+    modelo: { id: p.modelo, nome: p.m_nome, fotos: JSON.parse(p.m_fotos), conteudo: JSON.parse(p.m_conteudo), cores: JSON.parse(p.m_cores), tipo: tipoArquivo(p.m_arquivo) || 'zip' } })) });
 }
 
 /* ---------- download ---------- */
