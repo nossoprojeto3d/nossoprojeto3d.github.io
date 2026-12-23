@@ -169,7 +169,8 @@ body:has(.cupom) .aviso{bottom:calc(var(--abas) + 184px)}
 .cq .c{padding:12px;display:grid;gap:10px;flex:1;align-content:space-between}.cq .tx{font-size:14px;line-height:1.45;color:var(--m);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.cq.sem .tx{-webkit-line-clamp:9}
 .pess{display:flex;gap:8px;align-items:center;font-size:13px;min-width:0}.pess .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a2)}.pess b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quem .mais{display:none}
-.folha .in.esq{text-align:left}.folha .in{max-height:calc((100dvh - 24px) / var(--z));overflow-y:auto}.folha label{display:grid;gap:6px;font-size:13px;color:var(--m)}.folha textarea.campo{min-height:96px;resize:vertical}.folha .ver-foto{width:100%;border-radius:10px;max-height:calc(60dvh / var(--z));object-fit:contain;background:var(--s2)}
+.folha .in.esq{text-align:left}.folha .in{max-height:calc((100dvh - 24px) / var(--z));overflow-y:auto}.passo{display:flex;gap:12px;padding-top:12px;border-top:1px solid var(--h);font-size:14px;line-height:1.45;color:var(--m)}.passo i{font-style:normal;font-weight:600;width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a2)}.passo b{display:block;font-weight:500;color:var(--ink)}.passo span{min-width:0;overflow-wrap:anywhere}
+.folha label{display:grid;gap:6px;font-size:13px;color:var(--m)}.folha textarea.campo{min-height:96px;resize:vertical}.folha .ver-foto{width:100%;border-radius:10px;max-height:calc(60dvh / var(--z));object-fit:contain;background:var(--s2)}
 .desc{color:var(--m);font-size:15px;line-height:1.55;margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}.desc a{color:var(--a2)}
 /* entrar */
 .centro{max-width:400px;margin:0 auto;text-align:center;padding-top:40px}
@@ -507,9 +508,9 @@ async function telaModelo(id) {
 /* "Quem imprimiu": comentários aprovados no painel; só quem pegou o arquivo manda o seu */
 const haQuanto = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? 'hoje' : d < 2 ? 'ontem' : d < 30 ? `há ${d} dias` : 'em ' + new Date(t).toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' }); };
 const pessoa = (c) => `<span class="pess"><span class="av" aria-hidden="true">${esc([...c.nome][0].toUpperCase())}</span><span style="min-width:0"><b>${esc(c.nome)}</b><span class="lab">${haQuanto(c.criado)}</span></span></span>`;
-function folha(rotulo, miolo) {
+function folha(rotulo, miolo, fechar = '<button class="link" type="button" data-fecha>Fechar</button>') {
   const f = document.createElement('div'), antes = document.activeElement; f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', rotulo);
-  f.innerHTML = `<div class="card in esq">${miolo}<button class="link" type="button" data-fecha>Fechar</button></div>`;
+  f.innerHTML = `<div class="card in esq">${miolo}${fechar}</div>`;
   const fecha = () => { f.remove(); removeEventListener('keydown', tecla); removeEventListener('hashchange', fecha); if (antes && antes.isConnected) antes.focus(); };
   const tecla = (e) => { if (e.key === 'Escape') fecha(); };
   f.onclick = (e) => { if (e.target === f || e.target.closest('[data-fecha]')) fecha(); };
@@ -717,7 +718,7 @@ async function telaOk(id) {
     <h1 class="D">${a.valor ? 'Pagamento recebido' : 'Liberado!'}</h1><p class="sub">${esc(m.nome)} está liberado e fica guardado em Meus arquivos.</p>
     ${m.conteudo.length ? `<div class="card arquivos">${m.conteudo.map((x) => `<div><span>${esc(x.nome.split('/').pop())}</span><span class="sub">${mb(x.tamanho)}</span></div>`).join('')}</div>` : ''}
     ${temBambu(m) ? `<button class="bt cheio" style="margin-top:16px" data-bambu="${esc(a.id)}" data-nome="${esc(m.nome)}">Abrir no Bambu Studio</button>` : ''}
-    <button class="${temBambu(m) ? 'bt2' : 'bt'} cheio" style="margin-top:${temBambu(m) ? 10 : 16}px" data-baixar="${esc(a.id)}">${so1(m) ? 'Baixar' : 'Baixar tudo'}${total ? ` (${so1(m) || 'ZIP'}, ${mb(total)})` : ''}</button>
+    <button class="${temBambu(m) ? 'bt2' : 'bt'} cheio" style="margin-top:${temBambu(m) ? 10 : 16}px" data-baixar="${esc(a.id)}"${daZip(m)}>${so1(m) ? 'Baixar' : 'Baixar tudo'}${total ? ` (${so1(m) || 'ZIP'}, ${mb(total)})` : ''}</button>
     ${temBambu(m) ? '<p class="lab" style="margin-top:10px">O Bambu Studio pergunta se você confia no site: toque em Sim.</p>' : ''}
     <p class="lab" style="margin-top:10px">Baixe quantas vezes quiser. Fica guardado em Meus arquivos.</p>
     </div><div>
@@ -729,7 +730,7 @@ async function telaOk(id) {
 
 /* navegador de dentro do Instagram, Facebook e Threads não baixa arquivo: fica carregando para sempre */
 const NO_APP = /Instagram|FBAN|FBAV|FB_IAB|Barcelona/i.test(navigator.userAgent), IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-function abreFora(url) {
+function abreFora(url, depois) {
   const fora = IOS ? 'x-safari-' + url : 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
   const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Abrir o download fora do Instagram');
   f.innerHTML = `<div class="card in"><b class="D" style="font-size:19px">Abra no ${IOS ? 'Safari' : 'Chrome'} para baixar</b>
@@ -740,7 +741,7 @@ function abreFora(url) {
     <button class="link" type="button" data-fecha>Fechar</button></div>`;
   document.body.appendChild(f);
   f.onclick = async (e) => {
-    if (e.target === f || e.target.closest('[data-fecha]')) f.remove();
+    if (e.target === f || e.target.closest('[data-fecha]')) { f.remove(); depois(); }
     if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(url); aviso('Link copiado. Cole no ' + (IOS ? 'Safari.' : 'Chrome.')); } catch (er) { prompt('Copie o link:', url); } }
   };
 }
@@ -794,6 +795,19 @@ function ligaBambu() {
     setTimeout(() => { b.disabled = false; }, 3000);
   });
 }
+/* modelo em ZIP: ensina a descompactar depois do download (opção A de 23/12/2026) */
+const daZip = (m) => m.tipo === 'zip' ? ` data-zip="${esc(JSON.stringify(m.conteudo.map((x) => x.nome.split('/').pop()).filter((n) => /\.3mf$/i.test(n))))}"` : '';
+function ensinaZip(b, titulo) {
+  if (!b.dataset.zip || localStorage.getItem('malha.zip-visto')) return;
+  const l = JSON.parse(b.dataset.zip), n = l.length, varios = n > 1, mac = /Mac/.test(navigator.platform);
+  const abre = varios ? 'Abra o 3MF que você quer imprimir' : 'Abra o arquivo 3MF', noFatiador = 'Ele abre no Bambu Studio ou no fatiador que você usa.';
+  const passos = CELULAR ? [['Baixe no computador', 'O fatiador é programa de computador. Entre na Malha por lá, com o mesmo e-mail, e abra Meus arquivos.'], ['Descompacte o ZIP', 'No Mac, dê dois cliques nele. No Windows, clique com o botão direito e escolha Extrair tudo.'], [abre, noFatiador]]
+    : [['Abra a pasta Downloads e descompacte o ZIP', mac ? 'Dê dois cliques nele.' : 'Clique nele com o botão direito e escolha Extrair tudo.'], ['Entre na pasta que apareceu', n && n < 5 ? `Dentro ${varios ? 'estão' : 'está'}: ${l.map(esc).join(', ')}.` : 'Os arquivos do modelo estão dentro.'], [abre, 'Dê dois cliques nele. ' + noFatiador]];
+  const { f, fecha } = folha('Como abrir o ZIP', `<b class="D" style="font-size:19px">${titulo}</b><p class="sub" style="font-size:14px">${varios ? `Ele tem ${n} modelos dentro. ` : ''}Veja como abrir:</p>
+    ${passos.map(([a, d], i) => `<div class="passo"><i>${i + 1}</i><span><b>${a}</b>${d}</span></div>`).join('')}`,
+    '<button class="bt cheio" type="button" data-fecha>Entendi</button><button class="link" type="button" data-nunca>Não mostrar de novo</button>');
+  $('[data-nunca]', f).onclick = () => { localStorage.setItem('malha.zip-visto', '1'); fecha(); };
+}
 function ligaBaixar() {
   ligaBambu();
   tela.querySelectorAll('[data-baixar]').forEach((b) => b.onclick = async () => {
@@ -804,13 +818,13 @@ function ligaBaixar() {
     const volta = () => { b.innerHTML = antes; b.disabled = false; b.removeAttribute('aria-busy'); };
     try {
       const { url, fetch: podeFetch } = await api('/api/baixar', { pedido }); S.eu = null;
-      if (NO_APP) { abreFora(url); volta(); return; }
+      if (NO_APP) { abreFora(url, () => ensinaZip(b, 'Este modelo vem em ZIP')); volta(); return; }
       if (!CELULAR && podeFetch) { // Worker antigo (sem CORS no /d/) não manda fetch: segue pelo link
         const r = await baixaAqui(url, b, grande);
-        if (r === 'barrado') folhaBarrado(pedido); else aviso('Download concluído. Confira na pasta Downloads.');
+        if (r === 'barrado') folhaBarrado(pedido); else { aviso('Download concluído. Confira na pasta Downloads.'); ensinaZip(b, 'ZIP baixado'); }
         volta(); return;
       }
-      location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.');
+      location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.'); ensinaZip(b, 'Seu ZIP está baixando');
       setTimeout(volta, 4000);
     } catch (e) { aviso(e.message === 'devolvido' ? 'Esse pedido foi reembolsado, então o download foi encerrado.' : /^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.'); volta(); }
   });
@@ -835,7 +849,7 @@ async function telaMeus(filtro) {
     ${lista.length ? lista.map((a) => `<div class="card meu"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b>
       <div class="lab">${a.valor ? 'Comprado ' + quando(a.pago) + (a.licenca === 'comercial' ? ' · comercial' : '') : 'Da comunidade'}</div></div>
       ${temBambu(a.modelo) ? `<button class="bt2" data-bambu="${esc(a.id)}" data-nome="${esc(a.modelo.nome)}" aria-label="Abrir ${esc(a.modelo.nome)} no Bambu Studio">Abrir no Bambu Studio</button>` : ''}
-      <button class="bt2" data-baixar="${esc(a.id)}" aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
+      <button class="bt2" data-baixar="${esc(a.id)}"${daZip(a.modelo)} aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
       : `<p class="vazio">Nada aqui ainda. <a class="link" href="#/">Ver os modelos</a></p>`}
     ${encomenda()}</div>`;
   tela.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => telaMeus(b.dataset.f));
