@@ -123,3 +123,22 @@ export function eventoValido(b) {
 
 /* resposta do Drive sem conta Google: terminou no próprio Drive = aberto para qualquer pessoa; no login do Google = fechado */
 export const arquivoAberto = (status, url) => status === 200 && /^https:\/\/(drive|drive\.usercontent)\.google\.com\//.test(url);
+
+/* dicas da aba Desempenho: cada modelo é comparado com os do mesmo tipo (pago com pago, comunidade com comunidade), e só com visita suficiente para não enganar */
+export const VISITAS_PARA_DICA = 30;
+export function dicas(modelos) {
+  const l = [], taxa = (m) => m.pegaram / m.viu;
+  for (const pago of [true, false]) {
+    const g = modelos.filter((m) => !!m.preco === pago && m.viu >= VISITAS_PARA_DICA);
+    const viu = g.reduce((s, m) => s + m.viu, 0), media = viu ? g.reduce((s, m) => s + m.pegaram, 0) / viu : 0, meio = viu / (g.length || 1);
+    for (const m of g) {
+      if (pago && m.pix - m.pegaram >= 3 && m.pix - m.pegaram > m.pegaram) l.push({ id: m.id, tipo: 'pix', n: m.pix - m.pegaram });
+      else if (g.length > 1 && media && m.viu >= meio && taxa(m) < media / 2) l.push({ id: m.id, tipo: 'converte-pouco' });
+      else if (g.length > 1 && m.viu < meio && m.pegaram >= 3 && taxa(m) > media * 1.5) l.push({ id: m.id, tipo: 'divulgar' });
+    }
+  }
+  return l.slice(0, 4);
+}
+
+// "suporte_de-fone v2.3mf" → "Suporte de fone v2"
+export const nomeDoArquivo = (a) => { const n = String(a || '').replace(/\.(zip|3mf)$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };

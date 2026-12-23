@@ -16,6 +16,8 @@
    POST /api/mp                    aviso do Mercado Pago (só dispara uma conferência na API, não confia no corpo)
    Painel (token do Supabase de quem é de achadinhos_membros):
    GET  /api/painel                vendas, modelos e saúde (Drive, Brevo, Mercado Pago)
+   GET  /api/painel/desempenho     visitas, toques, Pix, vendas e downloads por modelo, origem das visitas e dicas (aba Desempenho)
+   GET  /api/painel/drive          arquivos da pasta do Drive que ainda não têm modelo cadastrado
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
    POST /api/painel/excluir {id}   sem pedidos: apaga o modelo e as fotos; com pedidos: tira da loja e do painel, e quem comprou continua baixando
@@ -29,10 +31,10 @@
    POST /api/painel/og?id=&foto=   corpo = JPEG da prévia do link do modelo (feito no painel a partir da 1ª foto)
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
    GET  /api/avisos                avisos de venda, erros e limites grátis ainda não mandados, com os números que recebem (e marca como mandados; os alertas saem de alertas.mjs no cron) */
-import { infoArquivo, pedaco } from './drive.mjs';
+import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -414,15 +416,50 @@ async function acesso(req, env, confere) {
   return false;
 }
 
+/* ?de=AAAA-MM-DD&ate=AAAA-MM-DD → início e fim em ms (dias de Brasília) */
+function periodoDe(u, max = 400) {
+  const dia = (d) => new Date(d + 'T00:00:00-03:00').getTime(), ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || ''), br = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const ate = ok(u.searchParams.get('ate')) ? u.searchParams.get('ate') : br(agora());
+  const de = ok(u.searchParams.get('de')) ? u.searchParams.get('de') : br(dia(ate) - 6 * DIA);
+  const ini = dia(de), fim = dia(ate) + DIA;
+  return ini < fim && fim - ini <= max * DIA ? { de, ate, ini, fim } : null;
+}
+/* GET /api/painel/desempenho?de&ate: visitas e toques vêm de metricas; Pix, pago e baixado, dos pedidos.
+   Nada antes de INICIO_CONTAGEM: sem as visitas daquela época, a conversão sairia errada. */
+const INICIO_CONTAGEM = Date.parse('2026-12-23T11:47:00Z');
+async function desempenho(req, env) {
+  const p = periodoDe(new URL(req.url), 4000);
+  if (!p) return erro(req, 'periodo');
+  const ini = Math.max(p.ini, INICIO_CONTAGEM);
+  const [ms, ev, og, gerados, pagos] = await Promise.all([
+    todos(env, 'select id, nome, preco, fotos, publicado from modelos where excluido = 0'),
+    todos(env, 'select modelo, evento, sum(n) as n from metricas where dia >= ? and dia <= ? group by modelo, evento', p.de, p.ate),
+    todos(env, `select origem, sum(n) as n from metricas where dia >= ? and dia <= ? and evento = 'visita' group by origem order by n desc`, p.de, p.ate),
+    todos(env, `select modelo, count(*) as n from pedidos p where valor > 0 and criado >= ? and criado < ? and ${SEM_TESTE} group by modelo`, ini, p.fim),
+    todos(env, `select modelo, count(*) as n, sum(valor) as total, sum(exists (select 1 from downloads d where d.pedido = p.id and d.usado is not null)) as baixaram
+      from pedidos p where status = 'pago' and pago >= ? and pago < ? and ${SEM_TESTE} group by modelo`, ini, p.fim),
+  ]);
+  const n = (m, e) => (ev.find((x) => x.modelo === m && x.evento === e) || {}).n || 0;
+  const modelos = ms.map((m) => {
+    const g = gerados.find((x) => x.modelo === m.id), v = pagos.find((x) => x.modelo === m.id) || {};
+    return { id: m.id, nome: m.nome, preco: m.preco, publicado: m.publicado, foto: JSON.parse(m.fotos)[0] || '', viu: n(m.id, 'viu'), tocou: n(m.id, 'tocou'), compartilhou: n(m.id, 'compartilhou'), filamento: n(m.id, 'filamento'),
+      pix: g ? g.n : 0, pegaram: v.n || 0, baixaram: v.baixaram || 0, total: v.total || 0 };
+  }).filter((m) => m.publicado || m.viu || m.pegaram).sort((a, b) => b.viu - a.viu || b.pegaram - a.pegaram);
+  return json(req, { periodo: { de: p.de, ate: p.ate }, inicio: INICIO_CONTAGEM, visitas: n('', 'visita'), origens: og, modelos, dicas: dicas(modelos) });
+}
+/* GET /api/painel/drive: arquivos ZIP/3MF da pasta que ainda não são de nenhum modelo (nem dos excluídos) */
+async function semCadastro(req, env) {
+  let l;
+  try { l = await listaArquivos(JSON.parse(env.DRIVE_CONTA)); } catch (e) { return erro(req, 'drive', 502); }
+  const usados = new Set((await todos(env, 'select drive from modelos where drive is not null')).map((m) => m.drive));
+  return json(req, { arquivos: l.filter((a) => tipoArquivo(a.name) && !usados.has(a.id)).map((a) => ({ id: a.id, arquivo: a.name, nome: nomeDoArquivo(a.name), tamanho: +a.size || 0 })) });
+}
+
 /* GET /api/painel?de=AAAA-MM-DD&ate=AAAA-MM-DD (dias de Brasília, ate incluso; padrão: últimos 7 dias) */
 async function painel(req, env) {
-  const t = agora(), u = new URL(req.url), dia = (d) => new Date(d + 'T00:00:00-03:00').getTime();
-  const hojeTxt = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
-  const ate = ok(u.searchParams.get('ate')) ? u.searchParams.get('ate') : hojeTxt;
-  const de = ok(u.searchParams.get('de')) ? u.searchParams.get('de') : new Date(dia(ate) - 6 * DIA).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  const ini = dia(de), fim = dia(ate) + DIA;
-  if (!(ini < fim) || fim - ini > 400 * DIA) return erro(req, 'periodo');
+  const t = agora(), per = periodoDe(new URL(req.url));
+  if (!per) return erro(req, 'periodo');
+  const { de, ate, ini, fim } = per;
   const falhas = async (tipo) => ({
     falhas24h: (await um(env, 'select count(*) as n from saude where tipo = ? and ok = 0 and quando > ?', tipo, t - DIA)).n,
     ultimaFalha: await um(env, 'select quando, detalhe from saude where tipo = ? and ok = 0 order by quando desc limit 1', tipo),
@@ -634,6 +671,8 @@ export default {
       if (c.startsWith('/api/painel')) {
         if (!(await acesso(req, env, membro))) return erro(req, 'login', 401);
         if (M === 'GET' && c === '/api/painel') return await painel(req, env);
+        if (M === 'GET' && c === '/api/painel/desempenho') return await desempenho(req, env);
+        if (M === 'GET' && c === '/api/painel/drive') return await semCadastro(req, env);
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
         if (M === 'POST' && c === '/api/painel/og') return await salvaOg(req, env, u);

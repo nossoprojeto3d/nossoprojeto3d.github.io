@@ -40,3 +40,15 @@ export async function pedaco(conta, id, de, ate) {
   if (r.status !== 206) throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 300)}`);
   return r;
 }
+
+// Todos os arquivos que a conta de serviço enxerga (a pasta da Malha e as subpastas), do mais novo ao mais antigo.
+export async function listaArquivos(conta) {
+  const l = []; let pag = '';
+  do {
+    const r = await fetch('https://www.googleapis.com/drive/v3/files?' + new URLSearchParams({ q: "trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+      fields: 'nextPageToken,files(id,name,size)', orderBy: 'createdTime desc', pageSize: '1000', ...(pag ? { pageToken: pag } : {}) }), { headers: { authorization: 'Bearer ' + await tokenDrive(conta) } });
+    if (!r.ok) throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    const j = await r.json(); l.push(...(j.files || [])); pag = j.nextPageToken || '';
+  } while (pag && l.length < 5000);
+  return l;
+}

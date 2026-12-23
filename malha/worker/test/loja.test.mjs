@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, arquivoAberto } from '../src/loja.mjs';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto } from '../src/loja.mjs';
 
 test('limite de códigos: 1 por minuto, 5 por hora', () => {
   const t = 10_000_000;
@@ -77,4 +77,15 @@ test('arquivo do Drive aberto ou fechado', () => {
   assert.equal(arquivoAberto(200, 'https://drive.usercontent.google.com/download?id=1'), true);
   assert.equal(arquivoAberto(200, 'https://accounts.google.com/v3/signin/identifier?continue=https://drive.usercontent.google.com/'), false);
   assert.equal(arquivoAberto(404, 'https://drive.google.com/uc'), false);
+});
+test('dicas do desempenho', () => {
+  const m = (id, preco, viu, pegaram, pix = pegaram) => ({ id, preco, viu, pegaram, pix });
+  assert.deepEqual(dicas([m('a', 990, 400, 40), m('b', 990, 300, 3), m('c', 990, 60, 15)]).map((d) => d.id + ':' + d.tipo), ['b:converte-pouco', 'c:divulgar']);
+  assert.deepEqual(dicas([m('a', 990, 100, 1, 8)]), [{ id: 'a', tipo: 'pix', n: 7 }]);
+  assert.deepEqual(dicas([m('a', 990, 400, 4), m('b', 0, 400, 200)]), []); // pago não se compara com sem custo
+  assert.deepEqual(dicas([m('a', 990, 5, 0), m('b', 990, 9, 9), m('c', 0, 0, 0)]), []); // pouca visita: sem dica
+});
+test('nome a partir do arquivo do Drive', () => {
+  assert.equal(nomeDoArquivo('suporte_de-fone  v2.3MF'), 'Suporte de fone v2');
+  assert.equal(nomeDoArquivo('.zip'), '');
 });

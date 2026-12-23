@@ -62,6 +62,19 @@ a{color:var(--a2)}
 .erro-l>summary{font-size:14px}.erro-l code{display:block;margin-top:6px}
 /* Vendas numa coluna só (15/12/2026): total em cima, lista embaixo */
 .uma{display:grid;gap:20px;max-width:820px}
+/* Desempenho (opção A de 23/12/2026): números, dicas e ranking; no computador as dicas e a origem ficam ao lado */
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kp .card{padding:12px 14px}.kp b{display:block;font:600 22px var(--titulo);margin-top:2px}
+.des{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}.des .bloco{padding:14px 16px}.des .dicas{background:color-mix(in srgb,var(--a) 9%,var(--s1));border-color:color-mix(in srgb,var(--a) 35%,var(--h))}
+.dicas p{font-size:14px;line-height:1.45;margin-top:8px;color:var(--m)}.dicas p b{color:var(--ink);font-weight:500}
+.rk summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:11px 14px;min-height:64px}.rk summary::-webkit-details-marker{display:none}.rk details+details{border-top:1px solid var(--h)}
+.rk .pos{width:18px;font-size:13px;color:var(--sub);flex:none}.rk .ft{width:44px;height:44px;border-radius:9px;background:var(--s2) center/cover;flex:none}.rk .t{flex:1;min-width:0}.rk .t b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .tr{display:block;height:7px;background:var(--s2);border-radius:99px;margin:6px 0 5px;overflow:hidden}.rk .tr i{display:block;height:100%;background:var(--a);border-radius:99px}
+.rk .dir{text-align:right;flex:none;min-width:74px}.rk .dir b{font:500 15px var(--mono);display:block}.rk .seta{margin-left:0}
+.rk .mais{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;padding:2px 14px 14px 42px}.rk .mais b{display:block;font:500 15px var(--mono)}
+.des .barra{margin-top:10px}.des .barra .tr i{background:var(--a)}
+@media (min-width:600px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:1100px){.des{grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto 1fr;align-items:start}.des .rk{grid-row:1/3;grid-column:1}}
+.do-drive{margin:0 0 14px}.do-drive .cab{padding:14px 10px 6px}
 .barra{margin-top:12px}.barra .l{display:flex;justify-content:space-between;gap:10px;font-size:14px}.barra .l b{font:500 13px var(--mono);white-space:nowrap}
 .barra .tr{height:10px;background:var(--s2);border-radius:99px;margin-top:5px;overflow:hidden}.barra .tr i{display:block;height:100%;border-radius:99px}
 .colunas{display:flex;gap:6px;height:110px;margin-top:12px}.colunas span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;min-width:0}
@@ -152,11 +165,11 @@ textarea.campo{min-height:96px;resize:vertical}
 <header class="wrap topo so-cel"><a class="bt2 volta-loja" href="../">‹ Loja</a><span class="marca"><img src="../simbolo.svg" alt="">Malha</span><span class="lab quem"></span></header>
 <div class="casca">
   <nav class="lateral" aria-label="Painel"><span class="marca" style="margin:4px 0 18px"><img src="../simbolo.svg" alt="">Malha <small>painel</small></span>
-    <button data-ir="vendas">Vendas</button><button data-ir="modelos">Modelos</button><button data-ir="conferir">Conferir arquivo</button><button data-ir="saude">Saúde<b class="n-erros" hidden></b></button>
+    <button data-ir="vendas">Vendas</button><button data-ir="desempenho">Desempenho</button><button data-ir="modelos">Modelos</button><button data-ir="conferir">Conferir arquivo</button><button data-ir="saude">Saúde<b class="n-erros" hidden></b></button>
     <a href="../" style="margin-top:auto">‹ Voltar para a loja</a><div class="card conta"><span class="av" id="av"></span><span class="t"><span class="u" id="conta-u"></span><span class="lab d" id="conta-d"></span></span><button class="bt2" id="sair">Sair</button></div></nav>
   <main class="wrap" id="tela"><p class="sub" style="padding:40px 0">Abrindo…</p></main>
 </div>
-<nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="conferir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>Conferir</button><button data-ir="saude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Saúde<b class="n-erros" hidden></b></button></nav>
+<nav class="abas" aria-label="Painel" hidden><button data-ir="vendas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10M10 19V5M16 19v-6M22 19H2"/></svg>Vendas</button><button data-ir="desempenho"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Desempenho</button><button data-ir="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5M12 12v10"/></svg>Modelos</button><button data-ir="conferir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z M8.5 12l2.5 2.5 4.5-5"/></svg>Conferir</button><button data-ir="saude"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Saúde<b class="n-erros" hidden></b></button></nav>
 <script>
 const API = location.hostname === 'localhost' ? 'http://localhost:8788' : 'https://malha.auto-insta.workers.dev';
 const SB_URL = 'https://sruvkpqzpjqeqkesqffq.supabase.co', SB_KEY = 'sb_publishable_oETMODMZSazY4tWIYmOWLw_aqT6zY9l';
@@ -255,7 +268,7 @@ function linhaModelo(m) {
     <button class="sw" role="switch" aria-checked="${!!m.publicado}" aria-label="${esc(m.nome)} no ar" data-ar="${esc(m.id)}"></button></div>`;
 }
 function marcaAba() { document.querySelectorAll('[data-ir]').forEach((b) => b.setAttribute('aria-current', b.dataset.ir === aba ? 'page' : 'false')); }
-function ir(a) { aba = a; marcaAba(); window.scrollTo(0, 0); return a === 'modelos' ? telaModelos() : a === 'conferir' ? conferir() : a === 'saude' ? telaSaude() : telaVendas(); }
+function ir(a) { aba = a; marcaAba(); window.scrollTo(0, 0); return a === 'desempenho' ? telaDesempenho() : a === 'modelos' ? telaModelos() : a === 'conferir' ? conferir() : a === 'saude' ? telaSaude() : telaVendas(); }
 async function carrega() {
   const ate = periodo.p ? hojeBR() : periodo.ate, de = periodo.p ? menosDias(ate, periodo.p - 1) : periodo.de;
   D = await api(`/api/painel?de=${de}&ate=${ate}`);
@@ -452,15 +465,50 @@ async function telaVendas() {
   });
   if ($('#fd')) $('#fd').onsubmit = (ev) => { ev.preventDefault(); const F = new FormData(ev.target); if (F.get('de') && F.get('ate') && F.get('de') <= F.get('ate')) { periodo = { p: 0, de: F.get('de'), ate: F.get('ate') }; telaVendas(); } };
 }
+const DICA = { pix: (d) => `${d.n} Pix gerados e não pagos. Veja se o preço aparece claro antes do botão.`, 'converte-pouco': () => 'muita visita e pouca gente pega. Confira preço e fotos.', divulgar: () => 'pouca visita, mas quem vê costuma pegar. Vale divulgar.' };
+const ORIGEM_NOME = { instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', google: 'Google', tiktok: 'TikTok', youtube: 'YouTube', link: 'Link compartilhado', direto: 'Direto', outro: 'Outros' };
+const INICIO_CONTAGEM = '2026-12-23'; // igual ao do Worker; é o começo do "Tudo"
+let perDes = 7;
+async function telaDesempenho() {
+  tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>';
+  const ate = hojeBR(), pedido = perDes;
+  let R;
+  try { [, R] = await Promise.all([D ? null : carrega(), api(`/api/painel/desempenho?de=${pedido ? menosDias(ate, pedido - 1) : INICIO_CONTAGEM}&ate=${ate}`)]); }
+  catch (e) { if (e.message !== 'login') tela.innerHTML = '<p class="msg erro" style="padding:40px 0">Não consegui abrir o desempenho. Tente de novo.</p>'; return; }
+  if (aba !== 'desempenho' || pedido !== perDes) return;
+  const l = R.modelos, soma = (k) => l.reduce((s, m) => s + m[k], 0), topo = Math.max(1, ...l.map((m) => m.viu)), n = (x) => x.toLocaleString('pt-BR');
+  const taxa = (m) => m.viu ? Math.min(100, Math.round(m.pegaram / m.viu * 100)) + '%' : '–', nome = (id) => esc((l.find((m) => m.id === id) || {}).nome);
+  tela.innerHTML = `<div class="per" role="group" aria-label="Período">${[['Hoje', 1], ['7 dias', 7], ['30 dias', 30], ['Tudo', 0]].map(([t, v]) => `<button data-d="${v}" style="flex:1 1 0" aria-pressed="${v === pedido}">${t}</button>`).join('')}</div>
+  <div class="kp">${[['Visitas na loja', n(R.visitas)], ['Tocaram no botão', n(soma('tocou'))], ['Pegaram', n(soma('pegaram'))], ['Vendas', reais(soma('total'))]].map(([a, b]) => `<div class="card"><span class="lab">${a}</span><b>${b}</b></div>`).join('')}</div>
+  <div class="des"><div class="card bloco dicas"><b>Vale olhar</b>${R.dicas.length ? R.dicas.map((d) => `<p><b>${nome(d.id)}</b>: ${DICA[d.tipo](d)}</p>`).join('') : '<p>Nada chama atenção neste período. As dicas aparecem quando os modelos passam de 30 visitas.</p>'}</div>
+    <div class="card rk">${l.map((m, i) => `<details><summary><span class="pos">${i + 1}</span><span class="ft" style="background-image:url('${esc(m.foto)}')"></span>
+        <span class="t"><b>${esc(m.nome)}</b><span class="tr"><i style="width:${m.viu / topo * 100}%"></i></span><span class="lab">${n(m.viu)} viram · ${n(m.pegaram)} pegaram</span></span>
+        <span class="dir"><b>${taxa(m)}</b><span class="lab">${m.preco ? reais(m.total) : 'Sem custo'}</span></span><svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="mais">${[['Viram', m.viu], ['Tocaram', m.tocou], ...(m.preco || m.pix ? [['Pix gerado', m.pix]] : []), ['Pegaram', m.pegaram], ['Baixaram', m.baixaram], ['Compartilharam', m.compartilhou], ['Filamento', m.filamento]].map(([a, b]) => `<span><span class="lab">${a}</span><b>${n(b)}</b></span>`).join('')}</div></details>`).join('') || '<p class="sub" style="padding:16px">Nenhum modelo no ar.</p>'}</div>
+    <div class="card bloco"><b>De onde vieram</b>${R.origens.length ? R.origens.map((o) => `<div class="barra"><div class="l"><span>${ORIGEM_NOME[o.origem] || 'Outros'}</span><b>${Math.round(o.n / R.visitas * 100)}%</b></div><div class="tr"><i style="width:${o.n / R.visitas * 100}%"></i></div></div>`).join('') : '<p class="sub" style="margin-top:8px">Nenhuma visita neste período.</p>'}</div></div>
+  <p class="lab" style="margin:12px 0 90px">A porcentagem é quantos dos que viram pegaram o arquivo. A contagem começou em 23/12/2026, então nada de antes entra aqui. Visitas das contas da casa não contam.</p>`;
+  tela.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { perDes = +b.dataset.d; telaDesempenho(); });
+}
+/* arquivos da pasta do Drive sem modelo: cada um abre o cadastro com nome e link prontos */
+async function doDrive() {
+  const el = $('#do-drive'); let l;
+  try { l = (await api('/api/painel/drive')).arquivos; } catch (e) { if (el.isConnected) el.innerHTML = '<p class="lab" style="margin-bottom:12px">Não consegui ler a pasta do Drive agora.</p>'; return; }
+  if (!el.isConnected || !l.length) return;
+  el.innerHTML = `<div class="card lista do-drive"><div class="cab"><b>${l.length} arquivo${l.length > 1 ? 's' : ''} no Drive sem cadastro</b><p class="lab">Toque em Cadastrar para completar foto, preço e categoria. O modelo nasce fora do ar.</p></div>
+    ${l.map((a, i) => `<div class="linha"><span class="t"><b>${esc(a.nome || a.arquivo)}</b><span class="lab">${esc(a.arquivo)} · ${(a.tamanho / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB</span></span><button class="bt2" data-cad="${i}" aria-label="Cadastrar ${esc(a.nome || a.arquivo)}">Cadastrar</button></div>`).join('')}</div>`;
+  el.querySelectorAll('[data-cad]').forEach((b) => b.onclick = () => { const a = l[b.dataset.cad]; window.scrollTo(0, 0); editar({ nome: a.nome, drive: a.id, fotos: [], cores: [], ficha: {}, publicado: 0 }); });
+}
 async function telaModelos() {
   if (!D) { tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>'; try { await carrega(); } catch (e) { return; } }
   if (aba !== 'modelos') return;
   const no = D.modelos.filter((m) => m.publicado).length;
   tela.innerHTML = `<h2 style="margin-top:16px"><span>Modelos <span class="lab">${no} no ar · ${D.modelos.length - no} fora</span></span><button class="bt so-pc" data-novo>+ Novo modelo</button></h2>
+    <div id="do-drive"></div>
     <div class="card lista">${D.modelos.map(linhaModelo).join('') || '<p class="sub" style="padding:16px">Nenhum modelo ainda. Toque em + Novo modelo.</p>'}</div>
     <p class="msg erro" id="msg-ar" style="margin-top:8px"></p>
     <p class="lab" style="margin:4px 0 90px">Na loja, os modelos aparecem do mais novo para o mais antigo. A estrela põe um modelo em primeiro lugar.</p>
     <button class="bt fab" data-novo>+ Novo modelo</button>`;
+  doDrive();
   tela.querySelectorAll('[data-novo]').forEach((b) => b.onclick = () => editar({ fotos: [], cores: [], ficha: {}, publicado: 0 }));
   tela.querySelectorAll('[data-id]').forEach((b) => b.onclick = () => editar(D.modelos.find((m) => m.id === b.dataset.id)));
   tela.querySelectorAll('[data-dest]').forEach((b) => b.onclick = async () => {
