@@ -17,7 +17,7 @@
 :root{--verde:#0a7a4b;--escuro:#075c3a;--ouro:#f5bd16;--tx:#10261c;--tx2:#4c6056;--bg:#f2f7f4;--linha:#d0ded6;--borda:#7f9a8c;--bola:#e0ece5;--erro:#b3261e}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--tx);font:400 1rem/1.45 Archivo,system-ui,sans-serif;min-height:100dvh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font:400 1rem/1.45 Archivo,system-ui,sans-serif;min-height:100dvh;overflow-x:clip;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--ouro);outline-offset:2px;box-shadow:0 0 0 2px var(--tx)}
@@ -28,19 +28,22 @@ header>div{max-width:33rem;margin:0 auto}main{max-width:35rem;margin:0 auto}
 h1{font-size:1.5rem;font-stretch:112%;font-weight:800;line-height:1.15}
 header p{color:#d3eade;font-size:.9375rem;margin-top:.25rem}
 main{padding:1rem 1rem calc(6rem + env(safe-area-inset-bottom))}
-h2{font-size:1.25rem;font-weight:800;line-height:1.25;margin-bottom:.75rem}
+h2{font-size:1.25rem;font-weight:800;line-height:1.25;margin-bottom:.75rem;text-wrap:balance;overflow-wrap:anywhere}
 label{display:block;font-weight:600;margin-bottom:1rem}
 input{display:block;width:100%;min-height:3rem;margin-top:.375rem;padding:.5rem .75rem;background:#fff;border:1.5px solid var(--borda);border-radius:.625rem;font-weight:400}
-.vol{display:grid;grid-template-columns:repeat(8,1fr);margin:0 -.125rem 1rem}
-.vol button{padding:.125rem;aspect-ratio:1;border-radius:50%}
-.vol span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#fff;border:1.5px solid var(--borda);font-weight:700;transition:background .12s,transform .12s}
+.vol{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));margin:0 -.125rem 1rem}
+/* a proporção fica no span: no botão, o Safari soma o padding e a bola sai oval e vaza da tela */
+.vol button{display:block;min-width:0;padding:.125rem;border-radius:50%}
+.vol span{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:50%;background:#fff;border:1.5px solid var(--borda);font-weight:700;transition:background .12s,transform .12s}
 .vol button:active span{transform:scale(.9)}
 .vol [aria-pressed=true] span{background:var(--verde);border-color:var(--verde);color:#fff}
 .bt{display:block;width:100%;min-height:3rem;padding:.625rem 1rem;border-radius:.75rem;background:var(--ouro);font-weight:800}
 .bt:active{filter:brightness(.92)}
 .bt[aria-disabled=true]{background:#dde6e1;color:var(--tx2);cursor:default}
 .bt.s{background:#fff;border:1.5px solid var(--borda);font-weight:700}
-.acao{position:sticky;bottom:calc(4.25rem + env(safe-area-inset-bottom));padding:.5rem 0;background:var(--bg)}
+/* só fica fixo com os 6 escolhidos: antes disso ele esconderia as últimas dezenas em tela baixa */
+.acao{padding:.5rem 0;background:var(--bg)}
+.acao.pronta{position:sticky;bottom:calc(3.75rem + env(safe-area-inset-bottom))}
 .acao .bt+.bt{margin-top:.5rem}
 .msg{color:var(--erro);font-weight:600;margin-bottom:.5rem}
 .msg:empty{display:none}
@@ -55,7 +58,7 @@ li b{font-weight:600;overflow-wrap:anywhere;min-width:0}
 .pix p{overflow-wrap:anywhere}.pix .bt{margin-top:.75rem}
 .ok{color:var(--escuro);font-weight:700}
 .nota{color:var(--tx2)}.regra{margin-top:1.5rem}
-nav{position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);padding-inline:max(0px,calc((100vw - 35rem)/2))}
+nav{box-shadow:0 6rem 0 6rem #fff;clip-path:inset(-1px 0 -12rem);position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);padding-inline:max(0px,calc((100vw - 35rem)/2))}
 nav button{flex:1;min-height:3.75rem;font-weight:700;color:var(--tx2);border-top:3px solid transparent}
 nav [aria-pressed=true]{color:var(--escuro);border-color:var(--escuro)}
 nav :focus-visible{outline-offset:-4px;box-shadow:none}
@@ -70,7 +73,7 @@ body[data-aba=meu] #todos,body[data-aba=todos] #meu{display:none}
 #adm form,#adm .bt{margin-bottom:1rem}
 #adm section+section{margin-top:2rem}
 .sem-abas main{padding-bottom:calc(2rem + env(safe-area-inset-bottom))}
-.sem-abas .acao{position:static}
+.sem-abas .acao.pronta{bottom:env(safe-area-inset-bottom)}
 @media (max-width:359px){.b{width:1.625rem;height:1.625rem;font-size:.75rem}.g .b{width:2.5rem;height:2.5rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -129,6 +132,7 @@ function formJogo(el, { titulo, rotulo, nome = '', numeros = [], salvar, cancela
     const falta = 6 - sel.size;
     bt.textContent = falta ? (falta === 1 ? 'Falta 1 número' : `Faltam ${falta} números`) : 'Confirmar jogo';
     bt.setAttribute('aria-disabled', falta > 0);
+    bt.parentNode.classList.toggle('pronta', !falta);
   };
   pinta();
   el.querySelector('.vol').onclick = (e) => {
@@ -174,14 +178,14 @@ function pintaMeu() {
     return;
   }
   el.innerHTML = `<h2>${esc(j.nome)}, seu jogo está confirmado</h2>${bolas(j.numeros, 'g')}
-    ${D.cota || D.pix || D.meu.pago ? `<div class="pix">${D.meu.pago ? '<p class="ok">Pagamento confirmado</p>' : `<p><b>${D.cota ? `Sua cota: ${real(D.cota)}` : 'Pagamento pendente'}</b></p>${D.pix ? `<p>Pix: ${esc(D.pix)}</p><button class="bt" id="pix">Copiar chave Pix</button>` : ''}`}</div>` : ''}
+    ${D.cota || D.pix || D.meu.pago ? `<div class="pix">${D.meu.pago ? '<p class="ok">Pagamento confirmado</p>' : `<p><b>${D.cota ? `Sua cota: ${real(D.cota)}` : 'Pagamento pendente'}</b></p>${D.pix ? `<p>Pix: ${esc(D.pix)}</p><button class="bt" id="pix">Copiar chave Pix</button>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}`}</div>` : ''}
     ${D.aberto ? `<button class="bt s" id="trocar">Trocar meus números</button><p class="nota" style="margin-top:.75rem">Você pode trocar até ${quando(D.fecha)}, neste mesmo aparelho.</p>` : '<p class="nota">O prazo para trocar já passou.</p>'}`;
   if ($('pix')) $('pix').onclick = (e) => copiar(D.pix, e.currentTarget);
   if ($('trocar')) $('trocar').onclick = () => { editando = true; pintaMeu(); };
 }
 function pintaTodos() {
   const n = D.jogos.length, eu = D.meu?.id;
-  $('sub').textContent = `${n} ${n === 1 ? 'jogo' : 'jogos'} · ${D.aberto ? 'fecha' : 'fechou'} ${quando(D.fecha)}`;
+  $('sub').textContent = `${D.cota ? `Cota ${real(D.cota)}` : `${n} ${n === 1 ? 'jogo' : 'jogos'}`} · ${D.aberto ? 'fecha' : 'fechou'} ${quando(D.fecha)}`;
   document.querySelector('[data-ir=todos]').textContent = `Todos (${n})`;
   const l = [...D.jogos].sort((a, b) => (b.id === eu) - (a.id === eu));
   $('todos').innerHTML = '<h2>Todos os jogos</h2>' + (n ? `<ul>${l.map((j) => `<li class="${j.id === eu ? 'eu' : ''}"><b>${esc(j.nome)}${j.id === eu ? ' (você)' : ''}</b>${bolas(j.numeros)}</li>`).join('')}</ul>` : `<p>${D.aberto ? 'Ninguém jogou ainda. Seja a primeira pessoa.' : 'Ninguém enviou jogo.'}</p>`);
