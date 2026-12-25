@@ -42,6 +42,7 @@ input{display:block;width:100%;min-height:3rem;margin-top:.375rem;padding:.5rem 
 .bt[aria-disabled=true]{background:#dde6e1;color:var(--tx2);cursor:default}
 .bt.s{background:#fff;border:1.5px solid var(--borda);font-weight:700}
 /* só fica fixo com os 6 escolhidos: antes disso ele esconderia as últimas dezenas em tela baixa */
+.sorte{margin-bottom:1rem}
 .acao{padding:.5rem 0;background:var(--bg)}
 .acao.pronta{position:sticky;bottom:calc(3.75rem + env(safe-area-inset-bottom))}
 .acao .bt+.bt{margin-top:.5rem}
@@ -65,7 +66,9 @@ nav :focus-visible{outline-offset:-4px;box-shadow:none}
 body[data-aba=meu] #todos,body[data-aba=todos] #meu{display:none}
 ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first-child{padding-top:0}.meus .g{margin:0}
 .pilha{display:grid;gap:.375rem;flex:none}
-.pix .nota{margin-top:.75rem}#mais{margin-bottom:1.5rem}
+.pix .nota{margin-top:.75rem}.pix .chave{margin-top:1.25rem}
+.qr{width:min(100%,15rem);margin:1rem auto 0;background:#fff;border-radius:.75rem;overflow:hidden}.qr svg{display:block;width:100%;height:auto}
+#mais{margin-bottom:1.5rem}
 /* modo registrar e comprovantes */
 .ln{display:flex;justify-content:space-between;gap:1rem}
 .bar{height:.5rem;border-radius:1rem;background:var(--linha);margin:.375rem 0 1rem;overflow:hidden}.bar i{display:block;height:100%;background:var(--verde)}
@@ -114,6 +117,7 @@ dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-heigh
 </main>
 <dialog id="zoom" aria-label="Comprovante ampliado"><button>Fechar</button><img alt=""></dialog>
 <nav id="abas" aria-label="Partes do bolão" hidden><button data-ir="meu" aria-pressed="true">Meu jogo</button><button data-ir="todos" aria-pressed="false">Todos</button></nav>
+<script src="qrcode.js"></script>
 <script>
 const API = location.hostname === 'localhost' ? 'http://localhost:8790' : 'https://bolao.auto-insta.workers.dev';
 const $ = (id) => document.getElementById(id);
@@ -142,6 +146,21 @@ const quando = (ms) => {
   return `${p.day}/${p.month} às ${+p.hour}h${p.minute === '00' ? '' : p.minute}`;
 };
 const bolas = (ns, g = '') => `<span class="bs ${g}">${ns.map((n) => `<span class="b">${dz(n)}</span>`).join('')}</span>`;
+/* código do Pix copia e cola (BR Code do Banco Central), já com o valor; o app do banco mostra o nome real do dono da chave */
+function pixCopiaCola(chave, centavos) {
+  if (!/^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[^\s@]+@[^\s@]+|\d{11}|\d{14}|\+55\d{10,11})$/i.test(chave)) return ''; // chave em outro formato: fica só o copiar chave
+  const c = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const s = c('00', '01') + c('26', c('00', 'br.gov.bcb.pix') + c('01', chave)) + c('52', '0000') + c('53', '986') + (centavos ? c('54', (centavos / 100).toFixed(2)) : '')
+    + c('58', 'BR') + c('59', 'BOLAO DA VIRADA') + c('60', 'GOIANIA') + c('62', c('05', '***')) + '6304';
+  let r = 0xFFFF;
+  for (const x of s) { r ^= x.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) r = (r & 0x8000 ? (r << 1) ^ 0x1021 : r << 1) & 0xFFFF; }
+  return s + r.toString(16).toUpperCase().padStart(4, '0');
+}
+function qrPix(codigo) {
+  if (!codigo || !window.qrcode) return '';
+  const q = qrcode(0, 'M'); q.addData(codigo); q.make();
+  return `<div class="qr">${q.createSvgTag({ scalable: true, margin: 4, alt: 'QR Code do Pix' })}</div>`;
+}
 async function copiar(texto, bt) {
   let foi = true;
   try { await navigator.clipboard.writeText(texto); } catch {
@@ -161,14 +180,15 @@ document.addEventListener('click', (e) => {
 $('zoom').querySelector('button').onclick = () => $('zoom').close();
 
 /* formulário com o volante; serve ao participante e ao organizador */
-function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salvar, cancelar, botao = 'Confirmar jogo' }) {
+function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salvar, cancelar, botao = 'Confirmar jogo', sorteio = true }) {
   const sel = new Set(numeros);
   el.innerHTML = `<h2>${titulo}</h2><form novalidate>${soNumeros ? `<input type="hidden" name="nome" value="${esc(nome)}">` : `<label>${rotulo}<input name="nome" maxlength="40" autocomplete="name" value="${esc(nome)}"></label>`}
-    <div class="vol" role="group" aria-label="Números de 1 a 60">${Array.from({ length: 60 }, (_, i) => `<button type="button" data-n="${i + 1}" aria-pressed="${sel.has(i + 1)}"><span>${dz(i + 1)}</span></button>`).join('')}</div>
+    ${sorteio ? '<button type="button" class="bt s sorte"></button>' : ''}<div class="vol" role="group" aria-label="Números de 1 a 60">${Array.from({ length: 60 }, (_, i) => `<button type="button" data-n="${i + 1}" aria-pressed="${sel.has(i + 1)}"><span>${dz(i + 1)}</span></button>`).join('')}</div>
     <div class="acao"><p class="msg" role="alert"></p><button class="bt"></button>${cancelar ? '<button type="button" class="bt s" data-x>Cancelar</button>' : ''}</div></form>`;
-  const f = el.querySelector('form'), msg = el.querySelector('.msg'), bt = el.querySelector('.bt');
+  const f = el.querySelector('form'), msg = el.querySelector('.msg'), bt = el.querySelector('.acao .bt'), sorte = el.querySelector('.sorte');
   const pinta = () => {
     const falta = 6 - sel.size;
+    if (sorte) sorte.textContent = !falta ? 'Sortear outros 6' : falta < 6 ? 'Sortear os que faltam' : 'Sortear números para mim';
     bt.textContent = falta ? (falta === 1 ? 'Falta 1 número' : `Faltam ${falta} números`) : botao;
     bt.setAttribute('aria-disabled', falta > 0);
     bt.parentNode.classList.toggle('pronta', !falta);
@@ -182,6 +202,12 @@ function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salv
     else if (sel.size < 6) sel.add(n);
     else { msg.textContent = 'Você já escolheu 6. Toque em um deles para tirar.'; return; }
     b.setAttribute('aria-pressed', sel.has(n)); pinta();
+  };
+  if (sorte) sorte.onclick = () => {
+    if (sel.size === 6) sel.clear(); // com menos de 6, mantém os que a pessoa já marcou
+    while (sel.size < 6) sel.add(crypto.getRandomValues(new Uint32Array(1))[0] % 60 + 1);
+    el.querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-pressed', sel.has(+b.dataset.n)));
+    msg.textContent = ''; pinta();
   };
   if (cancelar) el.querySelector('[data-x]').onclick = cancelar;
   let indo = false;
@@ -219,12 +245,13 @@ function pintaMeu() {
     });
     return;
   }
-  const deve = meus.filter((j) => !j.pago).length;
+  const deve = meus.filter((j) => !j.pago).length, cola = deve && D.pix ? pixCopiaCola(D.pix, deve * D.cota) : '';
   el.innerHTML = `<h2>${esc(nome)}, ${meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
     <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? `<span class="ok">${j.registrado ? 'Registrado na Caixa' : 'Pago'}</span>` : ''}${D.aberto && !j.registrado ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
     ${D.aberto ? '<button class="bt s" id="mais">Fazer mais um jogo</button>' : ''}
-    <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `<p>Pix: ${esc(D.pix)}</p><button class="bt" id="pix">Copiar chave Pix</button>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
+    <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `${qrPix(cola)}${cola ? `<button class="bt" id="cola">Copiar código Pix</button><p class="nota">No app do banco, escolha Pix copia e cola.${D.cota ? ' O valor já vai preenchido.' : ''}</p>` : ''}<p class="chave">Chave Pix: ${esc(D.pix)}</p><button class="bt${cola ? ' s' : ''}" id="pix">Copiar chave Pix</button><p class="nota">Já pagou? Não pague de novo, é só esperar a confirmação.</p>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
     <p class="nota">${D.aberto ? `Você pode trocar os números até ${quando(D.fecha)}, neste mesmo aparelho. Jogo pago não pode ser excluído.` : 'O prazo para trocar já passou.'}</p>`;
+  if ($('cola')) $('cola').onclick = (e) => copiar(cola, e.currentTarget);
   if ($('pix')) $('pix').onclick = (e) => copiar(D.pix, e.currentTarget);
   if ($('mais')) $('mais').onclick = () => abrirForm('novo');
   el.querySelectorAll('[data-m]').forEach((b) => {
@@ -336,7 +363,7 @@ function secaoRegistro() {
 const lerRes = () => { try { const r = JSON.parse(mem.ler('bolao.resultado')); return r?.length === 6 ? r : null; } catch { return null; } };
 function pedeRes() {
   scrollTo(0, 0);
-  formJogo($('adm'), { titulo: 'Quais números saíram?', nome: 'resultado', soNumeros: true, numeros: lerRes() || [], botao: 'Ver acertos', cancelar: pintaAdm,
+  formJogo($('adm'), { titulo: 'Quais números saíram?', nome: 'resultado', soNumeros: true, numeros: lerRes() || [], botao: 'Ver acertos', sorteio: false, cancelar: pintaAdm,
     salvar: async ({ numeros }) => { mem.por('bolao.resultado', JSON.stringify(numeros.sort((a, b) => a - b))); pintaRes(numeros); } });
 }
 const PREMIO = { 6: 'sena', 5: 'quina', 4: 'quadra' }, nAcertos = (n) => `${n} ${n === 1 ? 'acerto' : 'acertos'}`;
