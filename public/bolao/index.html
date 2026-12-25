@@ -66,6 +66,23 @@ body[data-aba=meu] #todos,body[data-aba=todos] #meu{display:none}
 ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first-child{padding-top:0}.meus .g{margin:0}
 .pilha{display:grid;gap:.375rem;flex:none}
 .pix .nota{margin-top:.75rem}#mais{margin-bottom:1.5rem}
+/* modo registrar e comprovantes */
+.ln{display:flex;justify-content:space-between;gap:1rem}
+.bar{height:.5rem;border-radius:1rem;background:var(--linha);margin:.375rem 0 1rem;overflow:hidden}.bar i{display:block;height:100%;background:var(--verde)}
+.gig{display:grid;place-items:center;width:min(10rem,28dvh);aspect-ratio:1;margin:1rem auto;border-radius:50%;background:var(--verde);color:#fff;font-size:min(5.75rem,16dvh);font-weight:800;line-height:1}
+.gig.conf{background:none;color:var(--escuro);font-size:1.5rem;text-align:center;line-height:1.2}
+.meio{text-align:center}.quem{font-size:1.125rem;overflow-wrap:anywhere}
+.seis{display:flex;justify-content:space-between;max-width:21rem;margin:1rem auto}.seis .b{width:2.75rem;height:2.75rem;font-size:1.125rem}.seis .f{background:var(--verde);color:#fff}.seis .a{background:var(--ouro)}
+#reg .bt{margin-bottom:.625rem}
+.grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.625rem;margin:1rem 0}
+.foto{display:block;width:100%;aspect-ratio:4/5;border:1.5px solid var(--borda);border-radius:.625rem;overflow:hidden;background:#fff}
+.foto img{display:block;width:100%;height:100%;object-fit:contain}
+.tira{width:100%;min-height:2.75rem;font-weight:600;text-decoration:underline}
+.mais{display:grid;place-content:center;text-align:center;aspect-ratio:4/5;margin:0;border:2px dashed var(--borda);border-radius:.625rem;font-weight:700;cursor:pointer}
+.mais:focus-within{outline:3px solid var(--ouro);outline-offset:2px}.mais input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
+dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#0b1712;overflow:auto}
+dialog img{display:block;width:100%;max-width:45rem;margin:0 auto}
+dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-height:3rem;padding-top:env(safe-area-inset-top);box-sizing:content-box;background:var(--escuro);color:#fff;font-weight:700}
 /* organizador */
 .adm li{flex-wrap:wrap}
 .adm li b{flex:1 1 8rem}
@@ -78,7 +95,7 @@ ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first
 #adm section+section{margin-top:2rem}
 .sem-abas main{padding-bottom:calc(2rem + env(safe-area-inset-bottom))}
 .sem-abas .acao.pronta{bottom:env(safe-area-inset-bottom)}
-@media (max-width:359px){.b{width:1.625rem;height:1.625rem;font-size:.75rem}.g .b{width:2.5rem;height:2.5rem}}
+@media (max-width:359px){.seis .b{width:2.5rem;height:2.5rem}.b{width:1.625rem;height:1.625rem;font-size:.75rem}.g .b{width:2.5rem;height:2.5rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -89,6 +106,7 @@ ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first
   <div id="pub" hidden><section id="meu"></section><section id="todos"></section><p class="nota regra">O prêmio de qualquer jogo é dividido em partes iguais entre todos os jogos pagos. Quem pagou 2 jogos recebe 2 partes.</p></div>
   <div id="adm" hidden></div>
 </main>
+<dialog id="zoom" aria-label="Comprovante ampliado"><button>Fechar</button><img alt=""></dialog>
 <nav id="abas" aria-label="Partes do bolão" hidden><button data-ir="meu" aria-pressed="true">Meu jogo</button><button data-ir="todos" aria-pressed="false">Todos</button></nav>
 <script>
 const API = location.hostname === 'localhost' ? 'http://localhost:8790' : 'https://bolao.auto-insta.workers.dev';
@@ -103,10 +121,12 @@ const ERROS = {
   'nome-usado': 'Já existe um jogo com esse nome. Se for outra pessoa, coloque o sobrenome. Se o jogo é seu, abra no aparelho em que você jogou ou fale com quem organiza.',
   pago: 'Jogo pago não pode ser excluído.', sumiu: 'Esse jogo não existe mais. Recarregue a página.',
   senha: 'Senha incorreta.', 'muitas-tentativas': 'Muitas tentativas. Espere uma hora e tente de novo.', config: 'Confira o valor e a data.',
+  registrado: 'Esse jogo já foi registrado na Caixa e não muda mais.', aberto: 'Espere o prazo acabar: até lá ainda dá para trocar números.',
+  foto: 'Não consegui ler essa imagem. Envie uma foto ou um print.', 'fotos-demais': 'O limite é de 100 comprovantes.', 'sem-foto': 'Adicione pelo menos um comprovante.',
 };
 const textoErro = (e) => ERROS[e.message] || 'Não consegui salvar. Confira a internet e tente de novo.';
 async function api(rota, tk, corpo) {
-  const r = await fetch(API + rota, { method: corpo ? 'POST' : 'GET', headers: { ...(tk && { authorization: 'Bearer ' + tk }), ...(corpo && { 'content-type': 'application/json' }) }, body: corpo && JSON.stringify(corpo) });
+  const r = await fetch(API + rota, { method: corpo ? 'POST' : 'GET', headers: { ...(tk && { authorization: 'Bearer ' + tk }), ...(corpo && { 'content-type': corpo instanceof Blob ? 'image/jpeg' : 'application/json' }) }, body: corpo instanceof Blob ? corpo : corpo && JSON.stringify(corpo) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.erro || 'rede');
   return d;
@@ -125,6 +145,14 @@ async function copiar(texto, bt) {
   bt.textContent = foi ? 'Copiado' : 'Não deu para copiar';
   setTimeout(() => { bt.textContent = antes; }, 1800);
 }
+
+const foto = (id, i, n) => `<button type="button" class="foto" data-foto="${id}"><img src="${API}/api/foto/${id}" alt="Comprovante ${i + 1} de ${n}. Toque para ampliar"></button>`;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-foto]'); if (!b) return;
+  const i = $('zoom').querySelector('img'), o = b.querySelector('img');
+  i.src = o.src; i.alt = o.alt.split('.')[0]; $('zoom').showModal(); $('zoom').scrollTop = 0;
+});
+$('zoom').querySelector('button').onclick = () => $('zoom').close();
 
 /* formulário com o volante; serve ao participante e ao organizador */
 function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salvar, cancelar }) {
@@ -174,7 +202,7 @@ const porPessoa = (jogos) => [...jogos.reduce((m, j) => m.set(j.nome, [...(m.get
 const nJogos = (n) => `${n} ${n === 1 ? 'jogo' : 'jogos'}`;
 function abrirForm(f) { form = f; pintaMeu(); scrollTo(0, 0); }
 function pintaMeu() {
-  const el = $('meu'), meus = D.meus.map((m) => ({ ...D.jogos.find((x) => x.id === m.id), pago: m.pago })), nome = meus[0]?.nome;
+  const el = $('meu'), meus = D.meus.map((m) => ({ ...D.jogos.find((x) => x.id === m.id), pago: m.pago, registrado: m.registrado })), nome = meus[0]?.nome;
   if (!D.aberto && !meus.length) { el.innerHTML = '<h2>Os envios acabaram</h2><p>O prazo para escolher números já passou. Veja os jogos de todo mundo na lista.</p>'; return; }
   if (D.aberto && (form || !meus.length)) {
     const j = meus.find((x) => x.id === form), ref = novoCodigo(); // ref repetida no reenvio: não duplica o jogo se a resposta se perder
@@ -187,7 +215,7 @@ function pintaMeu() {
   }
   const deve = meus.filter((j) => !j.pago).length;
   el.innerHTML = `<h2>${esc(nome)}, ${meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
-    <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? '<span class="ok">Pago</span>' : ''}${D.aberto ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
+    <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? `<span class="ok">${j.registrado ? 'Registrado na Caixa' : 'Pago'}</span>` : ''}${D.aberto && !j.registrado ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
     ${D.aberto ? '<button class="bt s" id="mais">Fazer mais um jogo</button>' : ''}
     <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `<p>Pix: ${esc(D.pix)}</p><button class="bt" id="pix">Copiar chave Pix</button>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
     <p class="nota">${D.aberto ? `Você pode trocar os números até ${quando(D.fecha)}, neste mesmo aparelho. Jogo pago não pode ser excluído.` : 'O prazo para trocar já passou.'}</p>`;
@@ -210,18 +238,29 @@ function pintaTodos() {
   const l = porPessoa(D.jogos).sort((a, b) => (b[0] === eu) - (a[0] === eu));
   $('todos').innerHTML = '<h2>Todos os jogos</h2>' + (n ? `<ul>${l.map(([nome, js]) => `<li class="${nome === eu ? 'eu' : ''}"><b>${esc(nome)}${nome === eu ? ' (você)' : ''}</b><div class="pilha">${js.map((j) => bolas(j.numeros)).join('')}</div></li>`).join('')}</ul>` : `<p>${D.aberto ? 'Ninguém jogou ainda. Seja a primeira pessoa.' : 'Ninguém enviou jogo.'}</p>`);
 }
-const pinta = () => { pintaMeu(); pintaTodos(); };
+// depois do prazo, com os comprovantes publicados, o site mostra só eles
+function pintaFotos() {
+  const n = D.fotos.length;
+  form = null; $('abas').hidden = true; document.body.classList.add('sem-abas'); document.body.dataset.aba = 'meu'; $('todos').innerHTML = '';
+  $('sub').textContent = `Fechado · ${D.registrados} ${D.registrados === 1 ? 'jogo registrado' : 'jogos registrados'}`;
+  $('meu').innerHTML = `<h2>Jogos registrados na Caixa</h2><p class="nota">Toque no comprovante para ampliar.</p><div class="grade">${D.fotos.map((f, i) => foto(f, i, n)).join('')}</div>`;
+}
+const pinta = () => {
+  if (D.fotos) return pintaFotos();
+  $('abas').hidden = false; document.body.classList.remove('sem-abas'); pintaMeu(); pintaTodos();
+};
 async function carregar() {
   try { D = await api('/api/bolao', codigo); } catch { if (!D) { $('sub').textContent = 'Sem conexão'; $('aviso').hidden = false; } return; }
-  $('aviso').hidden = true; $('pub').hidden = false; $('abas').hidden = false; pinta();
+  $('aviso').hidden = true; $('pub').hidden = false; pinta();
 }
 document.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => { abrirAba(b.dataset.ir); if (b.dataset.ir === 'todos') atualizar(); }; });
 // atualiza a lista sem apagar o que a pessoa está marcando
 async function atualizar() {
   if (!D || location.hash === '#admin') return;
   try {
-    const abertoAntes = D.aberto, preenchendo = !!document.querySelector('#meu form');
+    const abertoAntes = D.aberto, tinhaFotos = !!D.fotos, preenchendo = !!document.querySelector('#meu form');
     D = await api('/api/bolao', codigo);
+    if (D.fotos || tinhaFotos) return pinta();
     pintaTodos();
     if (!preenchendo || abertoAntes !== D.aberto) pintaMeu();
   } catch { /* sem internet: fica o que já estava na tela */ }
@@ -239,24 +278,91 @@ function pedeSenha(msg = '') {
     try { await adm(''); mem.por('bolao.senha', senha); } catch (x) { $('adm').querySelector('.msg').textContent = x.message === 'rede' || x instanceof TypeError ? 'Sem conexão. Tente de novo.' : textoErro(x); }
   };
 }
+/* modo registrar: um número por vez. O passo fica no aparelho, porque o iPhone recarrega a página ao voltar do app da Caixa */
+const guardaReg = (r) => mem.por('bolao.registrar', r && JSON.stringify(r));
+const lerReg = () => { try { return JSON.parse(mem.ler('bolao.registrar')); } catch { return null; } };
+function pintaReg() {
+  const pagos = A.jogos.filter((j) => j.pago), feitos = pagos.filter((j) => j.registrado).length, j = pagos.find((x) => !x.registrado);
+  if (!j) { guardaReg(null); pintaAdm(); $('provas')?.scrollIntoView(); return; }
+  const salvo = lerReg(), k = salvo?.id === j.id ? salvo.passo : 0, pos = pagos.indexOf(j), ant = pagos.slice(0, pos).filter((x) => x.registrado).at(-1), n = j.numeros[k];
+  guardaReg({ id: j.id, passo: k });
+  $('sub').textContent = 'Registrar na Caixa';
+  $('adm').innerHTML = `<div id="reg"><div class="ln"><b>Jogo ${pos + 1} de ${pagos.length}</b><span>${feitos} ${feitos === 1 ? 'registrado' : 'registrados'}</span></div><div class="bar"><i style="width:${feitos / pagos.length * 100}%"></i></div>
+    <p class="quem">Jogo de <b>${esc(j.nome)}</b></p><div aria-live="polite">${k < 6 ? `<div class="gig">${dz(n)}</div><p class="meio">Marque este na Caixa (${k + 1}º de 6)</p>` : '<div class="gig conf">Confira os 6 números</div><p class="meio">Estão iguais na Caixa?</p>'}</div>
+    <div class="seis">${j.numeros.map((x, i) => `<span class="b ${i < k ? 'f' : i === k ? 'a' : ''}">${dz(x)}</span>`).join('')}</div><p class="msg" role="alert"></p>
+    <button class="bt" id="vai">${k < 6 ? `Marquei o ${dz(n)}` : 'Registrei este jogo'}</button>${k ? '<button class="bt s" id="volta">Voltar um número</button>' : ant ? '<button class="bt s" id="volta">Voltar ao jogo anterior</button>' : ''}<button class="bt s" id="para">Parar e continuar depois</button></div>`;
+  const nasceu = Date.now(), passo = (p) => { guardaReg({ id: j.id, passo: p }); pintaReg(); };
+  let indo = false;
+  const marca = async (id, registrado) => {
+    if (indo) return; indo = true;
+    try { A = await api('/api/admin/registrar', senha, { id, registrado }); if (!registrado) guardaReg({ id, passo: 6 }); pintaReg(); } catch (x) { $('adm').querySelector('.msg').textContent = textoErro(x); indo = false; }
+  };
+  // toque duplo sem querer não pode pular número
+  $('vai').onclick = () => { if (Date.now() - nasceu < 350) return; k < 6 ? passo(k + 1) : marca(j.id, true); };
+  if ($('volta')) $('volta').onclick = () => { if (k) return passo(k - 1); if (confirm(`Desmarcar o jogo de ${ant.nome} para conferir de novo?`)) marca(ant.id, false); };
+  $('para').onclick = () => { guardaReg(null); pintaAdm(); scrollTo(0, 0); };
+}
+// foto do celular vem grande demais: vira JPEG menor, ainda legível (e perde o local onde foi tirada)
+async function reduz(arq) {
+  const i = new Image(), u = URL.createObjectURL(arq);
+  try {
+    i.src = u; await i.decode();
+    const e = Math.min(1, 1500 / i.naturalWidth, 4000 / i.naturalHeight), c = document.createElement('canvas');
+    c.width = Math.round(i.naturalWidth * e); c.height = Math.round(i.naturalHeight * e);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+    return await new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no(new Error('foto')), 'image/jpeg', 0.82));
+  } catch { throw new Error('foto'); } finally { URL.revokeObjectURL(u); }
+}
+function secaoRegistro() {
+  const pagos = A.jogos.filter((j) => j.pago), falta = pagos.filter((j) => !j.registrado).length, fora = A.jogos.length - pagos.length, n = A.fotos.length, fechou = Date.now() >= A.fecha;
+  const semPagar = fora ? `<p class="nota" style="margin-bottom:1rem">${fora === 1 ? '1 jogo não pago fica de fora.' : `${fora} jogos não pagos ficam de fora.`}</p>` : '';
+  if (!fechou) return `<section><h2>Registrar na Caixa</h2><p class="nota">Abre ${quando(A.fecha)}, quando ninguém mais puder trocar os números.</p></section>`;
+  let h = '';
+  if (falta) h += `<section><h2>Registrar na Caixa</h2><p class="resumo">${pagos.length - falta} de ${pagos.length} registrados</p>${semPagar}<button class="bt" id="registrar">${falta < pagos.length ? 'Continuar registrando' : 'Começar a registrar'}</button></section>`;
+  else if (!pagos.length) h += `<section><h2>Registrar na Caixa</h2><p class="nota">Nenhum jogo pago ainda. Marque quem pagou na lista abaixo.</p></section>`;
+  if ((pagos.length && !falta) || n) h += `<section id="provas"><h2>${falta ? 'Comprovantes' : pagos.length === 1 ? 'O jogo pago está registrado' : `Todos os ${pagos.length} jogos pagos estão registrados`}</h2>${falta ? '' : semPagar}<p class="nota">Envie as fotos ou os prints da Caixa. Antes, esconda o CPF e o QR Code: todo mundo com o link vai ver.</p>
+    <div class="grade">${A.fotos.map((f, i) => `<div>${foto(f, i, n)}<button class="tira" data-tira="${f}" aria-label="Tirar comprovante ${i + 1}">Tirar</button></div>`).join('')}<label class="mais"><span id="txMais">+<br>Adicionar</span><input type="file" accept="image/*" multiple id="arq"></label></div>
+    <p class="msg" role="alert" id="erroProva"></p>${A.publicado ? '<p class="ok" style="margin-bottom:1rem">No ar: o site mostra só os comprovantes.</p><button class="bt s" id="publicar">Tirar do ar e mostrar os jogos</button>' : n ? `<button class="bt" id="publicar">Publicar ${n === 1 ? 'comprovante' : `${n} comprovantes`}</button>` : ''}</section>`;
+  return h;
+}
+function ligaRegistro() {
+  if ($('registrar')) $('registrar').onclick = () => { pintaReg(); scrollTo(0, 0); };
+  const tenta = (p) => p.catch((x) => { $('erroProva').textContent = textoErro(x); });
+  if ($('publicar')) $('publicar').onclick = () => {
+    const falta = A.jogos.filter((j) => j.pago && !j.registrado).length;
+    if (A.publicado ? confirm('Tirar os comprovantes do ar? O site volta a mostrar a lista de jogos.') : confirm(`${falta ? `Atenção: ${falta === 1 ? 'falta registrar 1 jogo pago' : `faltam registrar ${falta} jogos pagos`}. ` : ''}Publicar? O site passa a mostrar só os comprovantes.`)) tenta(adm('/publicar', { publicado: !A.publicado }));
+  };
+  $('adm').querySelectorAll('[data-tira]').forEach((b) => { b.onclick = () => { if (confirm('Tirar este comprovante? Não dá para desfazer.')) tenta(adm('/foto-apagar', { id: b.dataset.tira })); }; });
+  if ($('arq')) $('arq').onchange = async (e) => {
+    const fs = [...e.target.files], falhas = [];
+    e.target.disabled = true;
+    for (const [i, f] of fs.entries()) {
+      $('txMais').textContent = `Enviando ${i + 1} de ${fs.length}…`;
+      try { A = await api('/api/admin/foto', senha, await reduz(f)); } catch (x) { falhas.push(textoErro(x)); }
+    }
+    pintaAdm();
+    if (falhas.length) $('erroProva').textContent = `${falhas.length} de ${fs.length} não ${falhas.length === 1 ? 'foi enviada' : 'foram enviadas'}. ${falhas[0]}`;
+  };
+}
 function pintaAdm() {
   const pagos = A.jogos.filter((j) => j.pago).length, n = A.jogos.length;
   $('sub').textContent = `Área de quem organiza · fecha ${quando(A.fecha)}`;
   const pessoas = porPessoa(A.jogos), pessoasPagas = pessoas.filter(([, js]) => js.every((j) => j.pago)).length;
   const local = new Date(A.fecha - 3 * 3600e3).toISOString().slice(0, 16); // horário de Brasília
-  $('adm').innerHTML = `<div class="adm"><section><h2>Jogos</h2><p class="resumo">${pessoasPagas} de ${pessoas.length} ${pessoas.length === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${A.cota ? ` · ${real(pagos * A.cota)} de ${real(n * A.cota)}` : ''}</p>
+  $('adm').innerHTML = `<div class="adm">${secaoRegistro()}<section><h2>Jogos</h2><p class="resumo">${pessoasPagas} de ${pessoas.length} ${pessoas.length === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${A.cota ? ` · ${real(pagos * A.cota)} de ${real(n * A.cota)}` : ''}</p>
     ${n ? '<button class="bt" id="lista">Copiar lista de apostas</button>' : ''}<button class="bt s" id="novo">Lançar jogo de alguém</button><p class="msg" role="alert" id="erroAdm"></p>
     ${n ? `<ul>${pessoas.map(([nome, js], i) => {
       const deve = js.filter((j) => !j.pago).length;
       return `<li class="pessoa"><b>${esc(nome)}</b><span class="nota">${nJogos(js.length)}${A.cota ? ` · ${real(js.length * A.cota)}` : ''}</span>
         <div class="acoes" data-p="${i}"><button data-a="pago" aria-pressed="${!deve}">${!deve ? 'Pago' : `Marcar pago${A.cota ? `: ${real(deve * A.cota)}` : ''}${deve < js.length ? ` (${nJogos(deve)})` : ''}`}</button></div>
-        ${js.map((j) => `<div class="jogo" data-id="${j.id}">${bolas(j.numeros)}<div class="acoes"><button data-a="editar">Editar</button>${j.pago ? '' : '<button data-a="apagar">Apagar</button>'}</div></div>`).join('')}</li>`;
+        ${js.map((j) => `<div class="jogo" data-id="${j.id}">${bolas(j.numeros)}<div class="acoes">${j.registrado ? '<button data-a="registrado" aria-pressed="true">Registrado</button>' : `<button data-a="editar">Editar</button>${j.pago ? '' : '<button data-a="apagar">Apagar</button>'}`}</div></div>`).join('')}</li>`;
     }).join('')}</ul>` : '<p>Nenhum jogo ainda. Mande o link no grupo.</p>'}</section>
     <section><h2>Ajustes do bolão</h2><form id="cfg"><label>Valor de cada jogo (R$)<input name="cota" inputmode="decimal" placeholder="Ex.: 35,00" value="${A.cota ? (A.cota / 100).toFixed(2).replace('.', ',') : ''}"></label>
     <label>Chave Pix<input name="pix" maxlength="200" autocomplete="off" value="${esc(A.pix)}"></label><label>Aceitar jogos até (horário de Brasília)<input type="datetime-local" name="fecha" required value="${local}"></label>
     <p class="msg" role="alert"></p><button class="bt">Salvar ajustes</button></form><button class="bt s" id="sair">Sair</button></section></div>`;
   const tenta = (p) => p.catch((x) => { $('erroAdm').textContent = textoErro(x); });
   const editar = (j) => formJogo($('adm'), { titulo: j ? 'Editar jogo' : 'Lançar jogo de alguém', rotulo: 'Nome', nome: j?.nome, numeros: j?.numeros, cancelar: pintaAdm, salvar: (b) => adm('/jogo', { ...b, id: j?.id }) });
+  ligaRegistro();
   $('novo').onclick = () => { editar(); scrollTo(0, 0); };
   $('sair').onclick = () => { mem.por('bolao.senha', null); senha = null; pedeSenha(); };
   if (n) $('lista').onclick = (e) => copiar(A.jogos.map((j) => `${j.numeros.map(dz).join(' ')} - ${j.nome}${j.pago ? '' : ' (não pagou)'}`).join('\n'), e.currentTarget);
@@ -268,6 +374,7 @@ function pintaAdm() {
         if (deve.length) tenta(adm('/pago', { ids: deve.map((x) => x.id), pago: true }));
         else if (confirm(`Desmarcar o pagamento de ${nome}?`)) tenta(adm('/pago', { ids: js.map((x) => x.id), pago: false }));
       }
+      else if (b.dataset.a === 'registrado') { if (confirm(`Desmarcar o registro do jogo de ${j.nome}?`)) tenta(adm('/registrar', { id: j.id, registrado: false })); }
       else if (b.dataset.a === 'editar') { editar(j); scrollTo(0, 0); }
       else if (confirm(`Apagar o jogo de ${j.nome}? Não dá para desfazer.`)) tenta(adm('/apagar', { id: j.id }));
     };
@@ -290,7 +397,7 @@ async function abrir() {
   $('adm').hidden = !ad; $('pub').hidden = true; $('abas').hidden = true; $('aviso').hidden = true;
   if (!ad) return carregar();
   if (!senha) return pedeSenha();
-  try { await adm(''); } catch (x) {
+  try { await adm(''); if (lerReg() && Date.now() >= A.fecha) pintaReg(); } catch (x) {
     if (x.message === 'senha') { mem.por('bolao.senha', null); pedeSenha('A senha mudou. Entre de novo.'); } else { $('sub').textContent = 'Sem conexão'; $('aviso').hidden = false; }
   }
 }

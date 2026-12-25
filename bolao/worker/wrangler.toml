@@ -11,3 +11,7 @@ workers_dev = true
 binding = "DB"
 database_name = "bolao"
 database_id = "6e76d44a-bba0-4d6c-b471-4e3a844c8d10"
+
+[[kv_namespaces]]
+binding = "FOTOS"
+id = "7d91ebf3d34343178a58076c82076803"
