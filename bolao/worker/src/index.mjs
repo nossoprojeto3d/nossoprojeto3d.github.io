@@ -66,7 +66,7 @@ async function jogo(env, dono, b) {
 
 async function participante(req, env, tk, p) {
   if (!/^[\w-]{32,64}$/.test(tk)) return erro(req, 'codigo');
-  if (await passou(req, env, 'jogo', 100)) return erro(req, 'muitas-tentativas', 429);
+  if (await passou(req, env, 'jogo', 300)) return erro(req, 'muitas-tentativas', 429);
   if (Date.now() >= (await um(env, 'select fecha from config where id = 1')).fecha) return erro(req, 'fechado', 403);
   const b = await req.json().catch(() => ({})), dono = await sha256(tk);
   const falha = p === '/api/jogo' ? await jogo(env, dono, b) : await apaga(env, b.id, dono);
@@ -131,7 +131,16 @@ async function admin(req, env, tk, p) {
   return painel(req, env);
 }
 
+// cópia de hora em hora fora do banco (KV), só quando algo mudou; o histórico de cada jogo fica na tabela historico
+async function copia(env, agora) {
+  const dados = JSON.stringify({ config: await um(env, 'select * from config where id = 1'), jogos: await todos(env, 'select * from jogos order by id'), historico: await todos(env, 'select * from historico order by id') });
+  if (dados === await env.FOTOS.get('copia:ultima')) return;
+  await env.FOTOS.put('copia:' + new Date(agora - 3 * 3600e3).toISOString().slice(0, 13), dados);
+  await env.FOTOS.put('copia:ultima', dados);
+}
+
 export default {
+  scheduled: (ev, env) => copia(env, ev.scheduledTime),
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     const p = new URL(req.url).pathname, tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');

@@ -1,4 +1,5 @@
 -- Banco D1 "bolao". Aplicar: npx wrangler d1 execute bolao --remote --file schema.sql  (local: --local)
+-- Depois rode também migra-historico.sql (histórico dos jogos e gatilhos)
 -- uma linha por jogo; a pessoa pode ter vários. dono: sha256 do código guardado no aparelho (null = lançado pelo organizador).
 -- chave: nome normalizado, não repete entre donos diferentes. ref: código do envio, para reenvio não duplicar o jogo
 create table if not exists jogos (

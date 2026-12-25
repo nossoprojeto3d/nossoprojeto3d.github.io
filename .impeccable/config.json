@@ -20,6 +20,24 @@
         ],
         "createdAt": "2026-12-13T15:58:36.064Z",
         "reason": "Inter só no texto; títulos em Space Grotesk (opção B escolhida pelo Junior em 13/12/2026)"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "public/bolao/index.html"
+        ],
+        "createdAt": "2026-12-25T06:46:44.300Z",
+        "reason": "Claude: o img do dialog #zoom nasce sem src de propósito; recebe a foto ao tocar no comprovante (testado)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/bolao/index.html"
+        ],
+        "createdAt": "2026-12-25T06:46:44.316Z",
+        "reason": "Claude: o dialog #zoom mostra a foto de borda a borda de propósito, para ler o comprovante no celular"
       }
     ]
   }

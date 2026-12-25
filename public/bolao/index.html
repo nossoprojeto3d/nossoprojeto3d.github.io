@@ -83,6 +83,12 @@ ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first
 dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#0b1712;overflow:auto}
 dialog img{display:block;width:100%;max-width:45rem;margin:0 auto}
 dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-height:3rem;padding-top:env(safe-area-inset-top);box-sizing:content-box;background:var(--escuro);color:#fff;font-weight:700}
+/* resultado */
+.b.f{background:var(--verde);color:#fff}
+.placar{background:var(--escuro);color:#fff;border-radius:.875rem;padding:.875rem;text-align:center;margin:1rem 0 .625rem;overflow-wrap:anywhere}.placar b{display:block;font-size:2rem;line-height:1.2}
+.premios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;text-align:center;margin-bottom:1.5rem}
+.premios div{background:#fff;border:1.5px solid var(--borda);border-radius:.75rem;padding:.375rem}.premios b{display:block;font-size:1.5rem;line-height:1.2}.premios .tem{background:var(--ouro);border-color:var(--ouro)}
+#res h3{font-size:1.125rem;margin-top:1.25rem}#res li strong{font-size:1.75rem;line-height:1}#res li>div{min-width:0}#res li .bs{margin-top:.375rem}#res .seis{margin:.75rem auto}#res .bt{margin-top:1rem}
 /* organizador */
 .adm li{flex-wrap:wrap}
 .adm li b{flex:1 1 8rem}
@@ -155,7 +161,7 @@ document.addEventListener('click', (e) => {
 $('zoom').querySelector('button').onclick = () => $('zoom').close();
 
 /* formulário com o volante; serve ao participante e ao organizador */
-function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salvar, cancelar }) {
+function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salvar, cancelar, botao = 'Confirmar jogo' }) {
   const sel = new Set(numeros);
   el.innerHTML = `<h2>${titulo}</h2><form novalidate>${soNumeros ? `<input type="hidden" name="nome" value="${esc(nome)}">` : `<label>${rotulo}<input name="nome" maxlength="40" autocomplete="name" value="${esc(nome)}"></label>`}
     <div class="vol" role="group" aria-label="Números de 1 a 60">${Array.from({ length: 60 }, (_, i) => `<button type="button" data-n="${i + 1}" aria-pressed="${sel.has(i + 1)}"><span>${dz(i + 1)}</span></button>`).join('')}</div>
@@ -163,7 +169,7 @@ function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salv
   const f = el.querySelector('form'), msg = el.querySelector('.msg'), bt = el.querySelector('.bt');
   const pinta = () => {
     const falta = 6 - sel.size;
-    bt.textContent = falta ? (falta === 1 ? 'Falta 1 número' : `Faltam ${falta} números`) : 'Confirmar jogo';
+    bt.textContent = falta ? (falta === 1 ? 'Falta 1 número' : `Faltam ${falta} números`) : botao;
     bt.setAttribute('aria-disabled', falta > 0);
     bt.parentNode.classList.toggle('pronta', !falta);
   };
@@ -323,9 +329,30 @@ function secaoRegistro() {
   if ((pagos.length && !falta) || n) h += `<section id="provas"><h2>${falta ? 'Comprovantes' : pagos.length === 1 ? 'O jogo pago está registrado' : `Todos os ${pagos.length} jogos pagos estão registrados`}</h2>${falta ? '' : semPagar}<p class="nota">Envie as fotos ou os prints da Caixa. Antes, esconda o CPF e o QR Code: todo mundo com o link vai ver.</p>
     <div class="grade">${A.fotos.map((f, i) => `<div>${foto(f, i, n)}<button class="tira" data-tira="${f}" aria-label="Tirar comprovante ${i + 1}">Tirar</button></div>`).join('')}<label class="mais"><span id="txMais">+<br>Adicionar</span><input type="file" accept="image/*" multiple id="arq"></label></div>
     <p class="msg" role="alert" id="erroProva"></p>${A.publicado ? '<p class="ok" style="margin-bottom:1rem">No ar: o site mostra só os comprovantes.</p><button class="bt s" id="publicar">Tirar do ar e mostrar os jogos</button>' : n ? `<button class="bt" id="publicar">Publicar ${n === 1 ? 'comprovante' : `${n} comprovantes`}</button>` : ''}</section>`;
+  if (pagos.length) h += `<section><h2>Conferir resultado</h2><p class="nota" style="margin-bottom:1rem">Quando sair o sorteio, coloque os 6 números e veja quem acertou mais. Só você vê.</p><button class="bt s" id="conferir">${lerRes() ? 'Ver acertos' : 'Colocar o resultado'}</button></section>`;
   return h;
 }
+/* validador: o resultado fica só no aparelho do organizador; contam os jogos pagos */
+const lerRes = () => { try { const r = JSON.parse(mem.ler('bolao.resultado')); return r?.length === 6 ? r : null; } catch { return null; } };
+function pedeRes() {
+  scrollTo(0, 0);
+  formJogo($('adm'), { titulo: 'Quais números saíram?', nome: 'resultado', soNumeros: true, numeros: lerRes() || [], botao: 'Ver acertos', cancelar: pintaAdm,
+    salvar: async ({ numeros }) => { mem.por('bolao.resultado', JSON.stringify(numeros.sort((a, b) => a - b))); pintaRes(numeros); } });
+}
+const PREMIO = { 6: 'sena', 5: 'quina', 4: 'quadra' }, nAcertos = (n) => `${n} ${n === 1 ? 'acerto' : 'acertos'}`;
+function pintaRes(r) {
+  const js = A.jogos.filter((j) => j.pago).map((j) => ({ ...j, a: j.numeros.filter((n) => r.includes(n)).length })).sort((a, b) => b.a - a.a || a.nome.localeCompare(b.nome, 'pt-BR'));
+  const max = js[0].a, nomes = [...new Set(js.filter((j) => j.a === max).map((j) => j.nome))], fora = A.jogos.length - js.length;
+  $('sub').textContent = 'Conferir resultado';
+  $('adm').innerHTML = `<div id="res"><h2>Resultado da Mega da Virada</h2><div class="seis">${r.map((n) => `<span class="b f">${dz(n)}</span>`).join('')}</div><button class="tira" id="corrige">Corrigir resultado</button>
+    <div class="placar">Melhor jogo<b>${nAcertos(max)}</b>${max ? esc(nomes.slice(0, 3).join(', ')) + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : '') : 'Ninguém acertou'}</div>
+    <div class="premios">${[6, 5, 4].map((k) => { const n = js.filter((j) => j.a === k).length; return `<div class="${n ? 'tem' : ''}"><b>${n}</b>${{ 6: 'Sena', 5: 'Quina', 4: 'Quadra' }[k]}</div>`; }).join('')}</div>
+    ${[6, 5, 4, 3, 2, 1, 0].map((k) => { const l = js.filter((j) => j.a === k); return l.length ? `<h3>${nAcertos(k)}${PREMIO[k] ? ` (${PREMIO[k]})` : ''}</h3><ul>${l.map((j) => `<li><div><b>${esc(j.nome)}</b>${j.registrado ? '' : '<span class="nota"> · não registrado na Caixa</span>'}<span class="bs">${j.numeros.map((n) => `<span class="b ${r.includes(n) ? 'f' : ''}">${dz(n)}</span>`).join('')}</span></div><strong aria-label="${nAcertos(k)}">${k}</strong></li>`).join('')}</ul>` : ''; }).join('')}
+    ${fora ? `<p class="nota" style="margin-top:1rem">${fora === 1 ? '1 jogo não pago ficou de fora.' : `${fora} jogos não pagos ficaram de fora.`}</p>` : ''}<button class="bt s" id="volta">Voltar</button></div>`;
+  $('corrige').onclick = pedeRes; $('volta').onclick = () => { pintaAdm(); scrollTo(0, 0); }; scrollTo(0, 0);
+}
 function ligaRegistro() {
+  if ($('conferir')) $('conferir').onclick = () => { const r = lerRes(); r ? pintaRes(r) : pedeRes(); };
   if ($('registrar')) $('registrar').onclick = () => { pintaReg(); scrollTo(0, 0); };
   const tenta = (p) => p.catch((x) => { $('erroProva').textContent = textoErro(x); });
   if ($('publicar')) $('publicar').onclick = () => {
