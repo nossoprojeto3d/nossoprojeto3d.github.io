@@ -260,3 +260,12 @@ App de celular para boxes de CrossFit que treinam prova híbrida (estilo HYROX; 
 - **Logo** (15/12/2026, conceito A "Bifurca"): a perna direita do H vira o Y. Na página é o SVG `LOGO` (cor = `currentColor`) dentro de `.marca`, no topo, na tela de entrar e no perfil; os ícones `icone-180/192/512.png` vêm do kit. Kit completo fora do repositório em `~/Claude/logos-criadas/hy/kit/` (mestres SVG, corte pequeno para menos de 48 px, assinaturas com "TREINO HÍBRIDO", versões preto/branco/amarelo, favicons, prancha e `GUIA.md`; gerador `~/Claude/logos-criadas/hy/monta_kit.py`). Amarelo sobre branco não pode (contraste 1,4:1). Antes de registrar a marca: busca no INPI.
 - **Textos**: aba `HY · Treino híbrido`; frase da tela de entrar "Seu box. Sua evolução."; nome na tela inicial do celular "HY" (`apple-mobile-web-app-title` e manifesto).
 - **Teste local**: `hy/worker/.dev.vars` (fora do git) com `CODIGO_NA_TELA=1` (o código de login volta na resposta e já vem preenchido) e `ADMINS=admin@hy.teste`; `npx wrangler d1 execute hy --local --file schema.sql`, `npx wrangler dev --port 8789` e `python3 -m http.server 4321` em `public/`.
+## Bolão da Virada (/bolao, construído em 24/12/2026)
+
+Bolão da Mega da Virada do Junior: cada pessoa marca 6 números pelo link, vê o próprio jogo e o de todos; cada pessoa = uma aposta. https://nossoprojeto3d.com.br/bolao/ (página) e https://bolao.auto-insta.workers.dev (Worker).
+
+- **Página** `public/bolao/index.html` (fora do Astro, HTML/CSS/JS puro, `noindex`). **Só layout de celular** (pedido do Junior): no computador é a mesma coluna no meio. Abas Meu jogo e Todos; sem login, um código no aparelho (`bolao.codigo`) diz qual jogo é da pessoa. O nome não repete.
+- **Organizador** em `/bolao/#admin`, com senha (segredo `SENHA`; cópia em `~/.config/bolao/senha.txt`): cota, chave Pix, prazo, marcar pago, lançar, editar, apagar e copiar a lista de apostas. O Pix cai direto na conta do Junior e ele confirma à mão; a chave só aparece para quem já jogou.
+- **Worker** `bolao/worker/` (rotas no topo de `src/index.mjs`; publicar: `cd bolao/worker && npx wrangler deploy`; testes: `node --test test/`). D1 `bolao` (`schema.sql`).
+- **Ano que vem**: guardar a lista, `delete from jogos` no D1 e mudar o prazo na área do organizador.
+- **Teste local**: `bolao/worker/.dev.vars` com `SENHA=...`, `npx wrangler d1 execute bolao --local --file schema.sql`, `npx wrangler dev --port 8790` e `python3 -m http.server 4321` em `public/`.

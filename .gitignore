@@ -29,3 +29,6 @@ malha/worker/.dev.vars
 
 # HY: segredos locais do servidor
 hy/worker/.dev.vars
+
+# Bolão: segredo local do servidor
+bolao/worker/.dev.vars

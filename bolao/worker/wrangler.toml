@@ -1,0 +1,13 @@
+# Bolão da Virada (nossoprojeto3d.com.br/bolao).
+# Publicar: cd bolao/worker && npx wrangler deploy (não vai sozinho no push do site).
+# Segredo: SENHA do organizador (npx wrangler secret put SENHA; cópia em ~/.config/bolao/senha.txt).
+name = "bolao"
+main = "src/index.mjs"
+compatibility_date = "2026-11-01"
+account_id = "2f0d4ffc032753fd4c4c951f4516020c"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bolao"
+database_id = "6e76d44a-bba0-4d6c-b471-4e3a844c8d10"
