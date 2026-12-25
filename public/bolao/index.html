@@ -63,9 +63,13 @@ nav button{flex:1;min-height:3.75rem;font-weight:700;color:var(--tx2);border-top
 nav [aria-pressed=true]{color:var(--escuro);border-color:var(--escuro)}
 nav :focus-visible{outline-offset:-4px;box-shadow:none}
 body[data-aba=meu] #todos,body[data-aba=todos] #meu{display:none}
+ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first-child{padding-top:0}.meus .g{margin:0}
+.pilha{display:grid;gap:.375rem;flex:none}
+.pix .nota{margin-top:.75rem}#mais{margin-bottom:1.5rem}
 /* organizador */
 .adm li{flex-wrap:wrap}
 .adm li b{flex:1 1 8rem}
+.adm .pessoa{padding:1rem 0;gap:.625rem}.jogo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;width:100%}.jogo .acoes{flex:1 1 8.5rem;width:auto}
 .acoes{display:flex;gap:.5rem;width:100%}
 .acoes button{flex:1;min-height:2.75rem;border-radius:.625rem;border:1.5px solid var(--borda);background:#fff;font-weight:600}
 .acoes [aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#fff}
@@ -97,6 +101,7 @@ const mem = { ler(k) { try { return localStorage.getItem(k); } catch { return nu
 const ERROS = {
   nome: 'Escreva seu nome.', numeros: 'Escolha 6 números.', fechado: 'O prazo acabou. Fale com quem organiza o bolão.',
   'nome-usado': 'Já existe um jogo com esse nome. Se for outra pessoa, coloque o sobrenome. Se o jogo é seu, abra no aparelho em que você jogou ou fale com quem organiza.',
+  pago: 'Jogo pago não pode ser excluído.', sumiu: 'Esse jogo não existe mais. Recarregue a página.',
   senha: 'Senha incorreta.', 'muitas-tentativas': 'Muitas tentativas. Espere uma hora e tente de novo.', config: 'Confira o valor e a data.',
 };
 const textoErro = (e) => ERROS[e.message] || 'Não consegui salvar. Confira a internet e tente de novo.';
@@ -122,9 +127,9 @@ async function copiar(texto, bt) {
 }
 
 /* formulário com o volante; serve ao participante e ao organizador */
-function formJogo(el, { titulo, rotulo, nome = '', numeros = [], salvar, cancelar }) {
+function formJogo(el, { titulo, rotulo, nome = '', soNumeros, numeros = [], salvar, cancelar }) {
   const sel = new Set(numeros);
-  el.innerHTML = `<h2>${titulo}</h2><form novalidate><label>${rotulo}<input name="nome" maxlength="40" autocomplete="name" value="${esc(nome)}"></label>
+  el.innerHTML = `<h2>${titulo}</h2><form novalidate>${soNumeros ? `<input type="hidden" name="nome" value="${esc(nome)}">` : `<label>${rotulo}<input name="nome" maxlength="40" autocomplete="name" value="${esc(nome)}"></label>`}
     <div class="vol" role="group" aria-label="Números de 1 a 60">${Array.from({ length: 60 }, (_, i) => `<button type="button" data-n="${i + 1}" aria-pressed="${sel.has(i + 1)}"><span>${dz(i + 1)}</span></button>`).join('')}</div>
     <div class="acao"><p class="msg" role="alert"></p><button class="bt"></button>${cancelar ? '<button type="button" class="bt s" data-x>Cancelar</button>' : ''}</div></form>`;
   const f = el.querySelector('form'), msg = el.querySelector('.msg'), bt = el.querySelector('.bt');
@@ -157,7 +162,7 @@ function formJogo(el, { titulo, rotulo, nome = '', numeros = [], salvar, cancela
 }
 
 /* ---------- participante ---------- */
-let D = null, editando = false;
+let D = null, form = null; // form: null = lista, 'novo' ou o id do jogo em edição
 let codigo = mem.ler('bolao.codigo');
 const novoCodigo = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
 function abrirAba(a) {
@@ -165,30 +170,45 @@ function abrirAba(a) {
   document.querySelectorAll('[data-ir]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.ir === a));
   scrollTo(0, 0);
 }
+const porPessoa = (jogos) => [...jogos.reduce((m, j) => m.set(j.nome, [...(m.get(j.nome) || []), j]), new Map())];
+const nJogos = (n) => `${n} ${n === 1 ? 'jogo' : 'jogos'}`;
+function abrirForm(f) { form = f; pintaMeu(); scrollTo(0, 0); }
 function pintaMeu() {
-  const el = $('meu'), j = D.meu && D.jogos.find((x) => x.id === D.meu.id);
-  if (!D.aberto && !j) { el.innerHTML = '<h2>Os envios acabaram</h2><p>O prazo para escolher números já passou. Veja os jogos de todo mundo na lista.</p>'; return; }
-  if (D.aberto && (!j || editando)) {
+  const el = $('meu'), meus = D.meus.map((m) => ({ ...D.jogos.find((x) => x.id === m.id), pago: m.pago })), nome = meus[0]?.nome;
+  if (!D.aberto && !meus.length) { el.innerHTML = '<h2>Os envios acabaram</h2><p>O prazo para escolher números já passou. Veja os jogos de todo mundo na lista.</p>'; return; }
+  if (D.aberto && (form || !meus.length)) {
+    const j = meus.find((x) => x.id === form), ref = novoCodigo(); // ref repetida no reenvio: não duplica o jogo se a resposta se perder
     formJogo(el, {
-      titulo: j ? 'Troque seus números' : 'Escolha seus 6 números', rotulo: 'Seu nome', nome: j?.nome, numeros: j?.numeros,
-      cancelar: j && (() => { editando = false; pintaMeu(); }),
-      // o código é guardado antes de enviar: se a resposta se perder, enviar de novo troca o mesmo jogo
-      salvar: async (b) => { codigo ||= novoCodigo(); mem.por('bolao.codigo', codigo); D = await api('/api/jogo', codigo, b); editando = false; pinta(); scrollTo(0, 0); },
+      titulo: j ? 'Troque seus números' : nome ? 'Escolha mais 6 números' : 'Escolha seus 6 números', rotulo: 'Seu nome', nome, soNumeros: nome && !j, numeros: j?.numeros,
+      cancelar: nome && (() => abrirForm(null)),
+      salvar: async (b) => { codigo ||= novoCodigo(); mem.por('bolao.codigo', codigo); D = await api('/api/jogo', codigo, { ...b, ...(j ? { id: j.id } : { ref }) }); form = null; pinta(); scrollTo(0, 0); },
     });
     return;
   }
-  el.innerHTML = `<h2>${esc(j.nome)}, seu jogo está confirmado</h2>${bolas(j.numeros, 'g')}
-    ${D.cota || D.pix || D.meu.pago ? `<div class="pix">${D.meu.pago ? '<p class="ok">Pagamento confirmado</p>' : `<p><b>${D.cota ? `Sua cota: ${real(D.cota)}` : 'Pagamento pendente'}</b></p>${D.pix ? `<p>Pix: ${esc(D.pix)}</p><button class="bt" id="pix">Copiar chave Pix</button>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}`}</div>` : ''}
-    ${D.aberto ? `<button class="bt s" id="trocar">Trocar meus números</button><p class="nota" style="margin-top:.75rem">Você pode trocar até ${quando(D.fecha)}, neste mesmo aparelho.</p>` : '<p class="nota">O prazo para trocar já passou.</p>'}`;
+  const deve = meus.filter((j) => !j.pago).length;
+  el.innerHTML = `<h2>${esc(nome)}, ${meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
+    <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? '<span class="ok">Pago</span>' : ''}${D.aberto ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
+    ${D.aberto ? '<button class="bt s" id="mais">Fazer mais um jogo</button>' : ''}
+    <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `<p>Pix: ${esc(D.pix)}</p><button class="bt" id="pix">Copiar chave Pix</button>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
+    <p class="nota">${D.aberto ? `Você pode trocar os números até ${quando(D.fecha)}, neste mesmo aparelho. Jogo pago não pode ser excluído.` : 'O prazo para trocar já passou.'}</p>`;
   if ($('pix')) $('pix').onclick = (e) => copiar(D.pix, e.currentTarget);
-  if ($('trocar')) $('trocar').onclick = () => { editando = true; pintaMeu(); };
+  if ($('mais')) $('mais').onclick = () => abrirForm('novo');
+  el.querySelectorAll('[data-m]').forEach((b) => {
+    b.onclick = async () => {
+      const id = +b.parentNode.dataset.id;
+      if (b.dataset.m === 'editar') return abrirForm(id);
+      if (!confirm('Excluir este jogo? Se você já fez o Pix dele, não exclua.')) return;
+      b.disabled = true;
+      try { D = await api('/api/apagar', codigo, { id }); pinta(); } catch (x) { await atualizar(); $('erroMeu').textContent = textoErro(x); b.disabled = false; }
+    };
+  });
 }
 function pintaTodos() {
-  const n = D.jogos.length, eu = D.meu?.id;
-  $('sub').textContent = `${D.cota ? `Cota ${real(D.cota)}` : `${n} ${n === 1 ? 'jogo' : 'jogos'}`} · ${D.aberto ? 'fecha' : 'fechou'} ${quando(D.fecha)}`;
+  const n = D.jogos.length, eu = D.jogos.find((j) => j.id === D.meus[0]?.id)?.nome;
+  $('sub').textContent = `${D.cota ? `${real(D.cota)} por jogo` : nJogos(n)} · ${D.aberto ? 'fecha' : 'fechou'} ${quando(D.fecha)}`;
   document.querySelector('[data-ir=todos]').textContent = `Todos (${n})`;
-  const l = [...D.jogos].sort((a, b) => (b.id === eu) - (a.id === eu));
-  $('todos').innerHTML = '<h2>Todos os jogos</h2>' + (n ? `<ul>${l.map((j) => `<li class="${j.id === eu ? 'eu' : ''}"><b>${esc(j.nome)}${j.id === eu ? ' (você)' : ''}</b>${bolas(j.numeros)}</li>`).join('')}</ul>` : `<p>${D.aberto ? 'Ninguém jogou ainda. Seja a primeira pessoa.' : 'Ninguém enviou jogo.'}</p>`);
+  const l = porPessoa(D.jogos).sort((a, b) => (b[0] === eu) - (a[0] === eu));
+  $('todos').innerHTML = '<h2>Todos os jogos</h2>' + (n ? `<ul>${l.map(([nome, js]) => `<li class="${nome === eu ? 'eu' : ''}"><b>${esc(nome)}${nome === eu ? ' (você)' : ''}</b><div class="pilha">${js.map((j) => bolas(j.numeros)).join('')}</div></li>`).join('')}</ul>` : `<p>${D.aberto ? 'Ninguém jogou ainda. Seja a primeira pessoa.' : 'Ninguém enviou jogo.'}</p>`);
 }
 const pinta = () => { pintaMeu(); pintaTodos(); };
 async function carregar() {
@@ -222,11 +242,17 @@ function pedeSenha(msg = '') {
 function pintaAdm() {
   const pagos = A.jogos.filter((j) => j.pago).length, n = A.jogos.length;
   $('sub').textContent = `Área de quem organiza · fecha ${quando(A.fecha)}`;
+  const pessoas = porPessoa(A.jogos), pessoasPagas = pessoas.filter(([, js]) => js.every((j) => j.pago)).length;
   const local = new Date(A.fecha - 3 * 3600e3).toISOString().slice(0, 16); // horário de Brasília
-  $('adm').innerHTML = `<div class="adm"><section><h2>Jogos</h2><p class="resumo">${pagos} de ${n} pagaram${A.cota ? ` · ${real(pagos * A.cota)} de ${real(n * A.cota)}` : ''}</p>
+  $('adm').innerHTML = `<div class="adm"><section><h2>Jogos</h2><p class="resumo">${pessoasPagas} de ${pessoas.length} ${pessoas.length === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${A.cota ? ` · ${real(pagos * A.cota)} de ${real(n * A.cota)}` : ''}</p>
     ${n ? '<button class="bt" id="lista">Copiar lista de apostas</button>' : ''}<button class="bt s" id="novo">Lançar jogo de alguém</button><p class="msg" role="alert" id="erroAdm"></p>
-    ${n ? `<ul>${A.jogos.map((j) => `<li><b>${esc(j.nome)}</b>${bolas(j.numeros)}<div class="acoes" data-id="${j.id}"><button data-a="pago" aria-pressed="${!!j.pago}">${j.pago ? 'Pago' : 'Marcar pago'}</button><button data-a="editar">Editar</button><button data-a="apagar">Apagar</button></div></li>`).join('')}</ul>` : '<p>Nenhum jogo ainda. Mande o link no grupo.</p>'}</section>
-    <section><h2>Ajustes do bolão</h2><form id="cfg"><label>Valor da cota (R$)<input name="cota" inputmode="decimal" placeholder="Ex.: 35,00" value="${A.cota ? (A.cota / 100).toFixed(2).replace('.', ',') : ''}"></label>
+    ${n ? `<ul>${pessoas.map(([nome, js], i) => {
+      const deve = js.filter((j) => !j.pago).length;
+      return `<li class="pessoa"><b>${esc(nome)}</b><span class="nota">${nJogos(js.length)}${A.cota ? ` · ${real(js.length * A.cota)}` : ''}</span>
+        <div class="acoes" data-p="${i}"><button data-a="pago" aria-pressed="${!deve}">${!deve ? 'Pago' : `Marcar pago${A.cota ? `: ${real(deve * A.cota)}` : ''}${deve < js.length ? ` (${nJogos(deve)})` : ''}`}</button></div>
+        ${js.map((j) => `<div class="jogo" data-id="${j.id}">${bolas(j.numeros)}<div class="acoes"><button data-a="editar">Editar</button>${j.pago ? '' : '<button data-a="apagar">Apagar</button>'}</div></div>`).join('')}</li>`;
+    }).join('')}</ul>` : '<p>Nenhum jogo ainda. Mande o link no grupo.</p>'}</section>
+    <section><h2>Ajustes do bolão</h2><form id="cfg"><label>Valor de cada jogo (R$)<input name="cota" inputmode="decimal" placeholder="Ex.: 35,00" value="${A.cota ? (A.cota / 100).toFixed(2).replace('.', ',') : ''}"></label>
     <label>Chave Pix<input name="pix" maxlength="200" autocomplete="off" value="${esc(A.pix)}"></label><label>Aceitar jogos até (horário de Brasília)<input type="datetime-local" name="fecha" required value="${local}"></label>
     <p class="msg" role="alert"></p><button class="bt">Salvar ajustes</button></form><button class="bt s" id="sair">Sair</button></section></div>`;
   const tenta = (p) => p.catch((x) => { $('erroAdm').textContent = textoErro(x); });
@@ -236,8 +262,12 @@ function pintaAdm() {
   if (n) $('lista').onclick = (e) => copiar(A.jogos.map((j) => `${j.numeros.map(dz).join(' ')} - ${j.nome}${j.pago ? '' : ' (não pagou)'}`).join('\n'), e.currentTarget);
   $('adm').querySelectorAll('[data-a]').forEach((b) => {
     b.onclick = () => {
-      const j = A.jogos.find((x) => x.id === +b.parentNode.dataset.id);
-      if (b.dataset.a === 'pago') tenta(adm('/pago', { id: j.id, pago: !j.pago }));
+      const j = A.jogos.find((x) => x.id === +b.closest('.jogo')?.dataset.id);
+      if (b.dataset.a === 'pago') {
+        const [nome, js] = pessoas[b.parentNode.dataset.p], deve = js.filter((x) => !x.pago);
+        if (deve.length) tenta(adm('/pago', { ids: deve.map((x) => x.id), pago: true }));
+        else if (confirm(`Desmarcar o pagamento de ${nome}?`)) tenta(adm('/pago', { ids: js.map((x) => x.id), pago: false }));
+      }
       else if (b.dataset.a === 'editar') { editar(j); scrollTo(0, 0); }
       else if (confirm(`Apagar o jogo de ${j.nome}? Não dá para desfazer.`)) tenta(adm('/apagar', { id: j.id }));
     };
@@ -247,7 +277,7 @@ function pintaAdm() {
     const f = e.target, v = f.cota.value.trim(), bt = f.querySelector('.bt');
     // "1.050,00" e "35.50" valem; o último separador com 1 ou 2 casas é o dos centavos
     const m = v.replace(/[R$\s]/g, '').match(/^(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,](\d{1,2}))?$/);
-    if (v && !m) { f.querySelector('.msg').textContent = 'Confira o valor da cota. Exemplo: 35,00'; f.cota.focus(); return; }
+    if (v && !m) { f.querySelector('.msg').textContent = 'Confira o valor. Exemplo: 35,00'; f.cota.focus(); return; }
     const cota = m ? +m[1].replace(/\./g, '') * 100 + +(m[2] || '').padEnd(2, '0') : 0;
     bt.textContent = 'Salvando…';
     try { await adm('/config', { cota, pix: f.pix.value, fecha: Date.parse(f.fecha.value.slice(0, 16) + ':00-03:00') }); const b = $('cfg').querySelector('.bt'); b.textContent = 'Ajustes salvos'; setTimeout(() => { b.textContent = 'Salvar ajustes'; }, 1800); }

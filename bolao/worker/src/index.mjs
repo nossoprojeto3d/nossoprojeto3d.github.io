@@ -1,10 +1,11 @@
 /* Bolão da Virada (https://bolao.auto-insta.workers.dev), atende nossoprojeto3d.com.br/bolao/.
    Participante (código do aparelho em authorization: Bearer; o Pix só vai para quem já jogou):
-   GET  /api/bolao                 prazo, cota, jogos de todos e o meu
-   POST /api/jogo {nome, numeros}  cria ou troca o meu jogo, até o prazo
+   GET  /api/bolao                          prazo, cota (por jogo), jogos de todos e os meus
+   POST /api/jogo {nome, numeros, id | ref} troca o jogo id ou cria outro, até o prazo (pago também troca)
+   POST /api/apagar {id}                    só jogo não pago
    Organizador (senha em authorization: Bearer):
    GET  /api/admin                 tudo, com quem pagou
-   POST /api/admin/config {cota, pix, fecha} · /jogo {id?, nome, numeros} · /pago {id, pago} · /apagar {id} */
+   POST /api/admin/config {cota, pix, fecha} · /jogo {id?, nome, numeros} · /pago {ids, pago} · /apagar {id} */
 import { lerNumeros, lerNome, chaveNome } from './regras.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321'];
@@ -31,32 +32,46 @@ async function passou(req, env, tipo, max, soma = 1) {
 
 async function bolao(req, env, tk) {
   const c = await um(env, 'select cota, pix, fecha from config where id = 1');
-  const jogos = (await todos(env, 'select id, nome, numeros from jogos order by criado')).map(comNumeros);
-  const meu = tk ? await um(env, 'select id, pago from jogos where dono = ?', await sha256(tk)) : null;
-  return json(req, { cota: c.cota, fecha: c.fecha, aberto: Date.now() < c.fecha, jogos, meu, pix: meu ? c.pix : '' });
+  const jogos = (await todos(env, 'select id, nome, numeros from jogos order by id')).map(comNumeros);
+  const meus = tk ? await todos(env, 'select id, pago from jogos where dono = ? order by id', await sha256(tk)) : [];
+  return json(req, { cota: c.cota, fecha: c.fecha, aberto: Date.now() < c.fecha, jogos, meus, pix: meus.length ? c.pix : '' });
 }
 
-async function grava(req, env, sql, ...p) {
-  try { await roda(env, sql, ...p); return null; } catch (e) {
-    if (/UNIQUE.*jogos\.chave/i.test(String(e.message))) return erro(req, 'nome-usado', 409);
-    throw e;
+// cria (com ref) ou troca (com id) um jogo da pessoa; o nome vale para todos os jogos dela
+async function jogo(env, dono, b) {
+  const nome = lerNome(b.nome), chave = chaveNome(nome), numeros = lerNumeros(b.numeros);
+  if (!nome) return 'nome';
+  if (!numeros) return 'numeros';
+  if (await um(env, 'select 1 from jogos where chave = ? and dono is not ? limit 1', chave, dono)) return 'nome-usado';
+  const n = JSON.stringify(numeros);
+  if (b.id) {
+    if (!(await roda(env, 'update jogos set numeros = ? where id = ? and dono = ?', n, b.id, dono)).meta.changes) return 'sumiu';
+  } else {
+    if (!/^[\w-]{16,64}$/.test(b.ref || '')) return 'codigo';
+    await roda(env, `insert into jogos (dono, ref, nome, chave, numeros, criado) values (?,?,?,?,?,?)
+      on conflict(ref) do update set numeros = excluded.numeros where dono = excluded.dono`, dono, b.ref, nome, chave, n, Date.now());
   }
+  await roda(env, 'update jogos set nome = ?, chave = ? where dono = ?', nome, chave, dono);
 }
 
-async function jogo(req, env, tk) {
+async function participante(req, env, tk, p) {
   if (!/^[\w-]{32,64}$/.test(tk)) return erro(req, 'codigo');
   if (await passou(req, env, 'jogo', 100)) return erro(req, 'muitas-tentativas', 429);
-  const c = await um(env, 'select fecha from config where id = 1');
-  if (Date.now() >= c.fecha) return erro(req, 'fechado', 403);
-  const b = await req.json().catch(() => ({})), nome = lerNome(b.nome), numeros = lerNumeros(b.numeros);
-  if (!nome) return erro(req, 'nome');
-  if (!numeros) return erro(req, 'numeros');
-  return await grava(req, env, 'insert into jogos (dono, nome, chave, numeros, criado) values (?,?,?,?,?) on conflict(dono) do update set nome = excluded.nome, chave = excluded.chave, numeros = excluded.numeros',
-    await sha256(tk), nome, chaveNome(nome), JSON.stringify(numeros), Date.now()) || bolao(req, env, tk);
+  if (Date.now() >= (await um(env, 'select fecha from config where id = 1')).fecha) return erro(req, 'fechado', 403);
+  const b = await req.json().catch(() => ({})), dono = await sha256(tk);
+  const falha = p === '/api/jogo' ? await jogo(env, dono, b) : await apaga(env, b.id, dono);
+  return falha ? erro(req, falha, 409) : bolao(req, env, tk);
+}
+
+// jogo pago nunca é apagado, nem pelo organizador (se marcou errado, desmarca antes)
+async function apaga(env, id, dono) {
+  const j = await um(env, 'select pago, dono from jogos where id = ?', id ?? 0);
+  if (!j || (dono && j.dono !== dono)) return 'sumiu';
+  if (!(await roda(env, 'delete from jogos where id = ? and pago = 0', id)).meta.changes) return 'pago';
 }
 
 const painel = async (req, env) => json(req, { ...(await um(env, 'select cota, pix, fecha from config where id = 1')),
-  jogos: (await todos(env, 'select id, nome, numeros, pago from jogos order by criado')).map(comNumeros) });
+  jogos: (await todos(env, 'select id, nome, numeros, pago from jogos order by id')).map(comNumeros) });
 
 async function admin(req, env, tk, p) {
   if (await passou(req, env, 'senha', 20, 0)) return erro(req, 'muitas-tentativas', 429);
@@ -70,13 +85,15 @@ async function admin(req, env, tk, p) {
     const nome = lerNome(b.nome), numeros = lerNumeros(b.numeros);
     if (!nome) return erro(req, 'nome');
     if (!numeros) return erro(req, 'numeros');
-    const falha = b.id
-      ? await grava(req, env, 'update jogos set nome = ?, chave = ?, numeros = ? where id = ?', nome, chaveNome(nome), JSON.stringify(numeros), b.id)
-      : await grava(req, env, 'insert into jogos (nome, chave, numeros, criado) values (?,?,?,?)', nome, chaveNome(nome), JSON.stringify(numeros), Date.now());
-    if (falha) return falha;
-  } else if (p === '/api/admin/pago' && b.id) await roda(env, 'update jogos set pago = ? where id = ?', b.pago ? 1 : 0, b.id);
-  else if (p === '/api/admin/apagar' && b.id) await roda(env, 'delete from jogos where id = ?', b.id);
-  else return erro(req, 'nao-achei', 404);
+    if (b.id) await roda(env, 'update jogos set nome = ?, chave = ?, numeros = ? where id = ?', nome, chaveNome(nome), JSON.stringify(numeros), b.id);
+    else await roda(env, 'insert into jogos (nome, chave, numeros, criado) values (?,?,?,?)', nome, chaveNome(nome), JSON.stringify(numeros), Date.now());
+  } else if (p === '/api/admin/pago' && Array.isArray(b.ids) && b.ids.length) {
+    // só os jogos que o organizador viu na tela: um jogo feito depois não entra como pago
+    await env.DB.batch(b.ids.slice(0, 100).map((id) => env.DB.prepare('update jogos set pago = ? where id = ?').bind(b.pago ? 1 : 0, id)));
+  } else if (p === '/api/admin/apagar') {
+    const falha = await apaga(env, b.id);
+    if (falha) return erro(req, falha, 409);
+  } else return erro(req, 'nao-achei', 404);
   return painel(req, env);
 }
 
@@ -86,7 +103,7 @@ export default {
     const p = new URL(req.url).pathname, tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
     try {
       if (p === '/api/bolao' && req.method === 'GET') return await bolao(req, env, tk);
-      if (p === '/api/jogo' && req.method === 'POST') return await jogo(req, env, tk);
+      if ((p === '/api/jogo' || p === '/api/apagar') && req.method === 'POST') return await participante(req, env, tk, p);
       if (p === '/api/admin' || (p.startsWith('/api/admin/') && req.method === 'POST')) return await admin(req, env, tk, p);
       return erro(req, 'nao-achei', 404);
     } catch (e) { console.error(e); return erro(req, 'interno', 500); }
