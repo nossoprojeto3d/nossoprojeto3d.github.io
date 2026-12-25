@@ -54,7 +54,7 @@ li b{font-weight:600;overflow-wrap:anywhere;min-width:0}
 .pix{border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);padding:1rem 0;margin-bottom:1rem}
 .pix p{overflow-wrap:anywhere}.pix .bt{margin-top:.75rem}
 .ok{color:var(--escuro);font-weight:700}
-.nota{color:var(--tx2)}
+.nota{color:var(--tx2)}.regra{margin-top:1.5rem}
 nav{position:fixed;z-index:2;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--linha);padding-bottom:env(safe-area-inset-bottom);padding-inline:max(0px,calc((100vw - 35rem)/2))}
 nav button{flex:1;min-height:3.75rem;font-weight:700;color:var(--tx2);border-top:3px solid transparent}
 nav [aria-pressed=true]{color:var(--escuro);border-color:var(--escuro)}
@@ -79,7 +79,7 @@ body[data-aba=meu] #todos,body[data-aba=todos] #meu{display:none}
 <header><div><h1>Bolão da Virada</h1><p id="sub">Carregando os jogos…</p></div></header>
 <main>
   <div id="aviso" role="alert" hidden><h2>Não consegui carregar o bolão</h2><p style="margin-bottom:1rem">Confira a internet e tente de novo.</p><button class="bt" id="denovo">Tentar de novo</button></div>
-  <div id="pub" hidden><section id="meu"></section><section id="todos"></section></div>
+  <div id="pub" hidden><section id="meu"></section><section id="todos"></section><p class="nota regra">O prêmio de qualquer jogo é dividido igualmente entre todos que pagaram.</p></div>
   <div id="adm" hidden></div>
 </main>
 <nav id="abas" aria-label="Partes do bolão" hidden><button data-ir="meu" aria-pressed="true">Meu jogo</button><button data-ir="todos" aria-pressed="false">Todos</button></nav>
