@@ -30,6 +30,7 @@ header{background:var(--escuro);color:#fff;padding:calc(1rem + env(safe-area-ins
 header>div{max-width:33rem;margin:0 auto}main{max-width:35rem;margin:0 auto}
 h1{font-size:1.5rem;font-stretch:112%;font-weight:800;line-height:1.15}
 header p{color:#d3eade;font-size:.9375rem;margin-top:.25rem}
+#premio{margin-top:.75rem;padding-top:.5rem;border-top:1px solid #ffffff33}#premio p:first-child{color:#fff;font-size:1rem}#premio b{color:var(--ouro)}
 main{padding:1rem 1rem calc(6rem + env(safe-area-inset-bottom))}
 h2{font-size:1.25rem;font-weight:800;line-height:1.25;margin-bottom:.75rem;text-wrap:balance;overflow-wrap:anywhere}
 label{display:block;font-weight:600;margin-bottom:1rem}
@@ -112,7 +113,7 @@ dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-heigh
 </style>
 </head>
 <body data-aba="meu">
-<header><div><h1>Bolão da Virada</h1><p id="sub">Carregando os jogos…</p></div></header>
+<header><div><h1>Bolão da Virada</h1><p id="sub">Carregando os jogos…</p><div id="premio" hidden></div></div></header>
 <main>
   <div id="aviso" role="alert" hidden><h2>Não consegui carregar o bolão</h2><p style="margin-bottom:1rem">Confira a internet e tente de novo.</p><button class="bt" id="denovo">Tentar de novo</button></div>
   <div id="pub" hidden><section id="meu"></section><section id="todos"></section><p class="nota regra">O prêmio de qualquer jogo é dividido em partes iguais entre todos os jogos pagos. Quem pagou 2 jogos recebe 2 partes.</p></div>
@@ -267,8 +268,16 @@ function pintaMeu() {
     };
   });
 }
+// estimativa da Caixa para o concurso 3100 (conferida em 25/12/2026); some na hora do sorteio
+const ESTIMATIVA = 1e9, SORTEIO = Date.parse('2027-01-01T11:00:00-03:00');
+const porExtenso = (v) => `R$ ${v.toLocaleString('pt-BR', { notation: 'compact', compactDisplay: 'long', maximumFractionDigits: 1 })}`;
+function pintaPremio(n) {
+  $('premio').hidden = Date.now() >= SORTEIO;
+  $('premio').innerHTML = `<p>Prêmio estimado: <b>${porExtenso(ESTIMATIVA)}</b></p>${n ? `<p>Se só o bolão acertar: ${porExtenso(ESTIMATIVA / n)} por jogo</p>` : ''}`;
+}
 function pintaTodos() {
   const n = D.jogos.length, eu = D.jogos.find((j) => j.id === D.meus[0]?.id)?.nome;
+  pintaPremio(n);
   $('sub').textContent = `${D.cota ? `${real(D.cota)} por jogo` : nJogos(n)} · ${D.aberto ? 'fecha' : 'fechou'} ${quando(D.fecha)}`;
   document.querySelector('[data-ir=todos]').textContent = `Todos (${n})`;
   const l = porPessoa(D.jogos).sort((a, b) => (b[0] === eu) - (a[0] === eu));
@@ -278,6 +287,7 @@ function pintaTodos() {
 function pintaFotos() {
   const n = D.fotos.length;
   form = null; $('abas').hidden = true; document.body.classList.add('sem-abas'); document.body.dataset.aba = 'meu'; $('todos').innerHTML = '';
+  pintaPremio(D.registrados);
   $('sub').textContent = `Fechado · ${D.registrados} ${D.registrados === 1 ? 'jogo registrado' : 'jogos registrados'}`;
   $('meu').innerHTML = `<h2>Jogos registrados na Caixa</h2><p class="nota">Toque no comprovante para ampliar.</p><div class="grade">${D.fotos.map((f, i) => foto(f, i, n)).join('')}</div>`;
 }
@@ -451,7 +461,7 @@ function pintaAdm() {
 async function abrir() {
   const ad = location.hash === '#admin';
   document.body.classList.toggle('sem-abas', ad);
-  $('adm').hidden = !ad; $('pub').hidden = true; $('abas').hidden = true; $('aviso').hidden = true;
+  $('adm').hidden = !ad; $('pub').hidden = true; $('abas').hidden = true; $('aviso').hidden = true; $('premio').hidden = true;
   if (!ad) return carregar();
   if (!senha) return pedeSenha();
   try { await adm(''); if (lerReg() && Date.now() >= A.fecha) pintaReg(); } catch (x) {
