@@ -800,9 +800,22 @@ function folhaBarrado(pedido) {
     if (e.target.closest('[data-nova]')) {
       const w = window.open('', '_blank'); // abre já no toque (senão o navegador barra o pop-up); se algo fechar, fecha só essa aba
       try { const { url } = await api('/api/baixar', { pedido }); if (w) w.location.href = url; else location.href = url; f.remove(); }
-      catch (er) { if (w) w.close(); aviso('O download não abriu agora. Tente de novo.'); }
+      catch (er) { if (w) w.close(); f.remove(); naoBaixou(er, 'O download não abriu agora. Tente de novo.', pedido); }
     }
   };
+}
+/* reembolsado: avisa e tira o item da lista, que podia estar aberta desde antes */
+function naoBaixou(e, texto, pedido) {
+  if (e.message !== 'devolvido') return aviso(texto);
+  const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'alertdialog'); f.setAttribute('aria-label', 'Compra reembolsada');
+  f.innerHTML = `<div class="card in"><b class="D" style="font-size:19px">Esta compra foi reembolsada</b>
+    <p class="sub">O valor do Pix foi devolvido, então o arquivo não está mais disponível para baixar. Ficou com dúvida? Fale com a gente.</p>
+    <a class="bt2 zap cheio" href="${ZAP + encodeURIComponent(`Oi! Tenho uma dúvida sobre um reembolso na Malha.\nPedido: ${pedido}`)}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>
+    <button class="link" type="button" data-fecha>Fechar</button></div>`;
+  document.body.appendChild(f); $('[data-fecha]', f).focus({ preventScroll: true });
+  f.onclick = (ev) => { if (ev.target === f || ev.target.closest('[data-fecha]')) f.remove(); };
+  S.eu = null;
+  if (location.hash === '#/meus') telaMeus(); else location.hash = '#/meus';
 }
 /* Bambu Studio (testado na 2.9.2 do Mac em 23/12/2026): só abre 3MF. Ele baixa pelo link /d/ de uso único; o "&name=" é tirado por ele antes de baixar.
    Mac e Windows/Linux usam endereços diferentes (GUI_App.cpp do BambuStudio); para site fora da lista da Bambu ele pede confirmação. */
@@ -812,7 +825,7 @@ function ligaBambu() {
   tela.querySelectorAll('[data-bambu]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
     try { const { url } = await api('/api/baixar', { pedido: b.dataset.bambu }); location.href = linkBambu(url, b.dataset.nome, /Mac/.test(navigator.platform)); aviso('Abrindo o Bambu Studio. Se nada acontecer, use o botão Baixar.'); }
-    catch (e) { aviso(e.message === 'devolvido' ? 'Esse pedido foi reembolsado, então o download foi encerrado.' : 'Não abriu agora. Tente de novo ou use o botão Baixar.'); }
+    catch (e) { naoBaixou(e, 'Não abriu agora. Tente de novo ou use o botão Baixar.', b.dataset.bambu); }
     setTimeout(() => { b.disabled = false; }, 3000);
   });
 }
@@ -847,7 +860,7 @@ function ligaBaixar() {
       }
       location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.'); ensinaZip(b, 'Seu ZIP está baixando');
       setTimeout(volta, 4000);
-    } catch (e) { aviso(e.message === 'devolvido' ? 'Esse pedido foi reembolsado, então o download foi encerrado.' : /^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.'); volta(); }
+    } catch (e) { volta(); naoBaixou(e, /^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.', pedido); }
   });
 }
 

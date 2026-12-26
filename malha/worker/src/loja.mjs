@@ -205,11 +205,12 @@ ${botao(link(m), '#5e6ad2', 'Ver o modelo')}</td></tr>`)).join(''),
 }
 
 /* página do botão "Baixar agora" do e-mail: só o toque no botão baixa, porque antivírus e provedores abrem os links sozinhos */
-export function paginaBaixar(nome, loja, acabou) {
+export function paginaBaixar(nome, loja, acabou, reembolsado) {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Baixar arquivo · Malha</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <style>body{font-family:Inter,system-ui,sans-serif;background:#f6f6f3;color:#111214;margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh}main{width:100%;max-width:380px;box-sizing:border-box;padding:24px;text-align:center}h1{font-size:24px;line-height:1.25;overflow-wrap:anywhere}p{color:#5d626b;line-height:1.5}.bt,button{box-sizing:border-box;display:block;font:inherit;font-weight:500;line-height:24px;min-height:48px;width:100%;padding:12px;border:0;border-radius:8px;background:#5e6ad2;color:#fff;cursor:pointer;text-decoration:none}button:disabled{opacity:.6}small{display:block;font-size:14px;margin-top:16px}small a{color:#4652c2}</style></head><body><main>
 <img src="${escHtml(loja)}email-logo.png" alt="Malha" width="104" height="30">
-${acabou ? `<h1>Este botão já venceu</h1><p>Ele vale por 7 dias e até 5 downloads. O arquivo continua na sua conta: entre com o e-mail da compra.</p><a class="bt" href="${escHtml(loja)}#meus">Ir para Meus arquivos</a>`
+${reembolsado ? `<h1>Esta compra foi reembolsada</h1><p>O valor do Pix foi devolvido, então o arquivo não está mais disponível para baixar. Ficou com dúvida? Fale com a gente.</p><a class="bt" href="https://wa.me/5562993152843?text=${escHtml(encodeURIComponent(`Oi! Tenho uma dúvida sobre um reembolso na Malha.\nPedido: ${reembolsado}`))}">Falar no WhatsApp</a>`
+    : acabou ? `<h1>Este botão já venceu</h1><p>Ele vale por 7 dias e até 5 downloads. O arquivo continua na sua conta: entre com o e-mail da compra.</p><a class="bt" href="${escHtml(loja)}#meus">Ir para Meus arquivos</a>`
     : `<h1>${escHtml(nome)}</h1><p>Seu arquivo está pronto.</p><form method="post" onsubmit="const b=this.querySelector('button');setTimeout(()=>b.disabled=true);setTimeout(()=>b.disabled=false,4000)"><button>Baixar arquivo</button></form><p><small>Não baixou? Abra esta página no Safari ou no Chrome, ou <a href="https://wa.me/5562993152843?text=${escHtml(encodeURIComponent(`Oi! Não consigo baixar meu arquivo na Malha.\nModelo: ${nome}`))}">chame a gente no WhatsApp</a>.</small></p>`}</main></body></html>`;
 }
 
