@@ -175,7 +175,7 @@ export function emailCodigo(codigo, loja) {
   return { assunto: `Seu código da Malha: ${codigo}`, html, texto: `Seu código para entrar na Malha é ${codigo}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail e não passe o código para ninguém.` };
 }
 
-export function emailCompra(m, { id, valor, loja, imagem }) {
+export function emailCompra(m, { id, valor, loja, imagem, baixar }) {
   const f = m.ficha || {}, so3mf = m.conteudo && m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome);
   const zap = 'https://wa.me/5562993152843?text=' + encodeURIComponent(`Oi! Comprei na Malha e preciso de ajuda com o arquivo.\nModelo: ${m.nome}\nPedido: ${id}`);
   const dados = [['Tempo', f.tempo], ['Filamento', f.filamento], ['Arquivo', so3mf ? '3MF' : 'ZIP']].filter((d) => d[1]);
@@ -183,12 +183,12 @@ export function emailCompra(m, { id, valor, loja, imagem }) {
 ${titulo('Pagamento recebido. Seu arquivo está pronto!')}
 <div style="margin:8px 0 18px;color:#5d626b"><b style="color:#111214">${escHtml(m.nome)}</b> · ${reais(valor)} no Pix</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e1e1dc;border-radius:10px;border-collapse:separate;margin:0 0 20px"><tr>${dados.map((d, i) => `<td style="padding:10px 12px;font-size:13px;color:#5d626b${i ? ';border-left:1px solid #e1e1dc' : ''}">${d[0]}<br><b style="font-size:16px;color:#111214">${escHtml(d[1])}</b></td>`).join('')}</tr></table>
-${botao(loja + '#meus', '#5e6ad2', 'Baixar agora')}
-<div style="margin-top:12px;font-size:14px;color:#5d626b;text-align:center">Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</div></td></tr>`)}
+${botao(baixar, '#5e6ad2', 'Baixar agora')}
+<div style="margin-top:12px;font-size:14px;color:#5d626b;text-align:center">Este botão baixa sem entrar na conta e vale por 7 dias. Depois, o arquivo continua em <a href="${escHtml(loja)}#meus" style="color:#4652c2">Meus arquivos</a>.</div></td></tr>`)}
 ${quadro(`<tr><td style="padding:22px 20px"><b style="font-size:18px">Dúvida ou problema com o arquivo?</b>
 <div style="margin:2px 0 14px;color:#5d626b">Fale direto com a gente: <a href="${escHtml(zap)}" style="color:#117a40;font-weight:700;text-decoration:none;white-space:nowrap">(62) 99315-2843</a></div>
 ${botao(zap, '#117a40', 'Chamar no WhatsApp')}</td></tr>`)}`, `Pedido ${escHtml(id)}<br>`);
-  const texto = `Recebemos o seu Pix de ${reais(valor)}. ${m.nome} já está em Meus arquivos: ${loja}#meus\nDúvida ou problema com o arquivo? Fale com a gente no WhatsApp, (62) 99315-2843: ${zap}\nPedido ${id}.`;
+  const texto = `Recebemos o seu Pix de ${reais(valor)}. Baixe ${m.nome} sem entrar na conta (vale por 7 dias): ${baixar}\nDepois, o arquivo continua em Meus arquivos: ${loja}#meus\nDúvida ou problema com o arquivo? Fale com a gente no WhatsApp, (62) 99315-2843: ${zap}\nPedido ${id}.`;
   return { assunto: `Pagamento recebido: ${m.nome}`, html, texto };
 }
 
@@ -202,6 +202,15 @@ ${botao(link(m), '#5e6ad2', 'Ver o modelo')}</td></tr>`)).join(''),
     `Você recebe este aviso porque entrou na Malha com este <span style="white-space:nowrap">e-mail</span>.<br><a href="${escHtml(sair)}" style="display:inline-block;padding:8px;color:#5d626b">Não quero mais receber</a><br>`);
   const texto = `${varios ? 'Chegaram modelos novos na Malha' : 'Chegou modelo novo na Malha'}\n\n${modelos.map((m) => `${m.nome} (${preco(m)})\n${link(m)}`).join('\n\n')}\n\nNão quero mais receber: ${sair}`;
   return { assunto, html, texto };
+}
+
+/* página do botão "Baixar agora" do e-mail: só o toque no botão baixa, porque antivírus e provedores abrem os links sozinhos */
+export function paginaBaixar(nome, loja, acabou) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Baixar arquivo · Malha</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{font-family:Inter,system-ui,sans-serif;background:#f6f6f3;color:#111214;margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh}main{width:100%;max-width:380px;box-sizing:border-box;padding:24px;text-align:center}h1{font-size:24px;line-height:1.25;overflow-wrap:anywhere}p{color:#5d626b;line-height:1.5}.bt,button{box-sizing:border-box;display:block;font:inherit;font-weight:500;line-height:24px;min-height:48px;width:100%;padding:12px;border:0;border-radius:8px;background:#5e6ad2;color:#fff;cursor:pointer;text-decoration:none}button:disabled{opacity:.6}small{display:block;font-size:14px;margin-top:16px}small a{color:#4652c2}</style></head><body><main>
+<img src="${escHtml(loja)}email-logo.png" alt="Malha" width="104" height="30">
+${acabou ? `<h1>Este botão já venceu</h1><p>Ele vale por 7 dias e até 5 downloads. O arquivo continua na sua conta: entre com o e-mail da compra.</p><a class="bt" href="${escHtml(loja)}#meus">Ir para Meus arquivos</a>`
+    : `<h1>${escHtml(nome)}</h1><p>Seu arquivo está pronto.</p><form method="post" onsubmit="const b=this.querySelector('button');setTimeout(()=>b.disabled=true);setTimeout(()=>b.disabled=false,4000)"><button>Baixar arquivo</button></form><p><small>Não baixou? Abra esta página no Safari ou no Chrome, ou <a href="https://wa.me/5562993152843?text=${escHtml(encodeURIComponent(`Oi! Não consigo baixar meu arquivo na Malha.\nModelo: ${nome}`))}">chame a gente no WhatsApp</a>.</small></p>`}</main></body></html>`;
 }
 
 /* página do link "Não quero mais receber": só o botão muda algo, porque antivírus e provedores abrem os links sozinhos */

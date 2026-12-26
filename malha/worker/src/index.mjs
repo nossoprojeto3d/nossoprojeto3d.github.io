@@ -12,6 +12,7 @@
    POST /api/comprar  {modelo, licenca, nome?, cupom?}  cria o Pix (ou libera, se grátis) → pedido com QR
    GET  /api/pedido/ID             situação do Pix (confere no Mercado Pago se ainda pendente)
    POST /api/baixar   {pedido}     link de download de uso único, 10 min; quantas vezes quiser
+   GET|POST /b/PEDIDO/CHAVE        botão "Baixar agora" do e-mail da compra, sem login: 7 dias e até 5 downloads (o POST manda para o /d/)
    GET  /d/ID                      o ZIP do Drive com LICENCA.txt do comprador dentro
    GET  /f/ID                      foto de modelo
    GET  /m/ID                      link para compartilhar um modelo: prévia com a foto dele e manda para a loja
@@ -42,7 +43,7 @@
 import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCodigo, emailCompra, emailLancamento, paginaSair } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCodigo, emailCompra, emailLancamento, paginaBaixar, paginaSair } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -448,7 +449,7 @@ async function atualiza(env, p) {
     const m = await um(env, 'select * from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
     await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
       `${ehTeste(p) ? '🧪 *TESTE (não é venda)*' : '💸 *Venda na Malha*'}\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? limpaTexto(c.nome) + ' · ' : ''}${limpaTexto(c.email)}`);
-    const e = emailCompra(abreModelo(m), { id: p.id, valor: p.valor, loja: env.LOJA, imagem: fotoDoEmail(m, await ogs(env).catch(() => ({}))) }); // sem a prévia, o e-mail sai com a primeira foto
+    const e = emailCompra(abreModelo(m), { id: p.id, valor: p.valor, loja: env.LOJA, imagem: fotoDoEmail(m, await ogs(env).catch(() => ({}))), baixar: await linkBaixa(env, p.id) }); // sem a prévia, o e-mail sai com a primeira foto
     await mandaEmail(env, c.email, (ehTeste(p) ? '[Teste] ' : '') + e.assunto, e.html, e.texto).catch(() => {});
   }
   return { ...p, status: st };
@@ -483,10 +484,32 @@ async function baixar(req, env, cl) {
   const p = await um(env, `select * from pedidos where id = ? and cliente = ? and status = 'pago'`, String((await corpo(req)).pedido || ''), cl.id);
   if (!p) return erro(req, 'pedido', 404);
   if ((await confereDevolucao(env, p)).status !== 'pago') return erro(req, 'devolvido', 410);
-  await roda(env, 'delete from downloads where pedido = ? and usado is null', p.id); // só o link mais novo vale
+  return json(req, { url: await novoLink(req, env, p.id), fetch: 1 }); // fetch: o /d/ aceita ser baixado pela página (CORS)
+}
+async function novoLink(req, env, pedido) {
+  await roda(env, 'delete from downloads where pedido = ? and usado is null', pedido); // só o link mais novo vale
   const id = aleatorio(32, 'abcdefghijklmnopqrstuvwxyz0123456789');
-  await roda(env, 'insert into downloads (id, pedido, criado) values (?,?,?)', id, p.id, agora());
-  return json(req, { url: new URL('/d/' + id, req.url).href, fetch: 1 }); // fetch: o /d/ aceita ser baixado pela página (CORS)
+  await roda(env, 'insert into downloads (id, pedido, criado) values (?,?,?)', id, pedido, agora());
+  return new URL('/d/' + id, req.url).href;
+}
+
+/* botão "Baixar agora" do e-mail da compra: baixa sem login só aquele pedido */
+const EMAIL_BAIXA_DIAS = 7, EMAIL_BAIXA_MAX = 5;
+const tokenBaixa = async (env, pedido) => (await sha256('baixa:' + pedido + ':' + env.SEGREDO)).slice(0, 32);
+const linkBaixa = async (env, pedido) => `${LINKS}/b/${pedido}/${await tokenBaixa(env, pedido)}`;
+async function baixarDoEmail(req, env, resto) {
+  const [id, tk] = resto.split('/');
+  if (!/^[A-Z0-9]{8}$/.test(id) || tk !== await tokenBaixa(env, id)) return Response.redirect(env.LOJA, 302);
+  const p = await um(env, `select p.*, m.nome as m_nome from pedidos p join modelos m on m.id = p.modelo where p.id = ? and p.status = 'pago'`, id);
+  if (!p) return Response.redirect(env.LOJA, 302); // reembolsado
+  const balde = 'baixa-email:' + id;
+  let acabou = !p.pago || agora() > p.pago + EMAIL_BAIXA_DIAS * DIA || await cheio(env, balde, EMAIL_BAIXA_MAX);
+  if (req.method === 'POST' && !acabou) {
+    if ((await confereDevolucao(env, p)).status !== 'pago') return Response.redirect(env.LOJA, 302);
+    acabou = await estourou(env, balde, EMAIL_BAIXA_MAX, (EMAIL_BAIXA_DIAS + 1) * DIA);
+    if (!acabou) return Response.redirect(await novoLink(req, env, id), 303);
+  }
+  return new Response(paginaBaixar(p.m_nome, env.LOJA, acabou), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }
 
 async function zipDoDrive(env, conta, drive, nomeLic, texto) {
@@ -827,6 +850,7 @@ export default {
         let id; try { id = decodeURIComponent(c.slice(3)); } catch { return Response.redirect(env.LOJA || 'https://nossoprojeto3d.com.br/stl/', 302); }
         return await compartilhar(req, env, id);
       }
+      if ((M === 'GET' || M === 'POST') && c.startsWith('/b/')) return await baixarDoEmail(req, env, c.slice(3));
       if ((M === 'GET' || M === 'POST') && c.startsWith('/sair/')) return await sair(req, env, c.slice(6));
       if (M === 'GET' && c === '/api/comentarios') return await comentarios(req, env, u.searchParams.get('modelo') || '');
       if (M === 'POST' && c === '/api/cupom') return await cupom(req, env);

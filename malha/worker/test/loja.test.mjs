@@ -115,10 +115,10 @@ test('e-mail de lançamento: nome escapado, sem "grátis" e com link para sair',
 
 test('e-mail de compra: escapa o nome, leva o WhatsApp com o pedido e esconde dado vazio', async () => {
   const { emailCompra } = await import('../src/loja.mjs');
-  const e = emailCompra({ nome: 'Vaso <b>', ficha: { tempo: '4h' }, conteudo: [{ nome: 'a.3mf' }] }, { id: 'M3FXP4W7', valor: 1190, loja: 'https://l/', imagem: '' });
+  const e = emailCompra({ nome: 'Vaso <b>', ficha: { tempo: '4h' }, conteudo: [{ nome: 'a.3mf' }] }, { id: 'M3FXP4W7', valor: 1190, loja: 'https://l/', imagem: '', baixar: 'https://m/b/M3FXP4W7/x' });
   assert.equal(e.assunto, 'Pagamento recebido: Vaso <b>');
   assert.match(e.html, /Vaso &lt;b&gt;/); assert.doesNotMatch(e.html, /Vaso <b>|undefined|Filamento/); assert.match(e.html, />3MF</);
-  for (const t of [e.html, e.texto]) assert.ok(t.includes('https://wa.me/5562993152843?text=') && t.includes('Pedido%3A%20M3FXP4W7') && t.includes('https://l/#meus'));
+  for (const t of [e.html, e.texto]) assert.ok(t.includes('https://wa.me/5562993152843?text=') && t.includes('Pedido%3A%20M3FXP4W7') && t.includes('https://l/#meus') && t.includes('https://m/b/M3FXP4W7/x'));
 });
 
 test('e-mail do código: código num bloco só, no assunto, no HTML e no texto', async () => {
