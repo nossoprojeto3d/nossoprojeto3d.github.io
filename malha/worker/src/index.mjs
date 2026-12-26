@@ -534,7 +534,10 @@ async function entregaZip(req, env, ctx, id) {
           else await x.body.pipeTo(writable, { preventClose: true });
         }
         await writable.close(); await saude(env, 'drive', true, agora() - t0, m.id);
-      } catch (e) { await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message); }
+      } catch (e) { // caiu no meio: o mesmo link volta a valer até vencer os 10 minutos dele
+        await roda(env, 'update downloads set usado = null where id = ?', id);
+        await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message);
+      }
     })());
     const ct = { zip: 'application/zip', '3mf': 'model/3mf' }[tipo];
     return new Response(readable, { headers: corsD(req, { 'content-type': ct, 'content-disposition': `attachment; filename="${nomeZip(m.nome, tipo)}"`, 'cache-control': 'no-store' }) });
