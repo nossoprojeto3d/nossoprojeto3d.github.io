@@ -29,7 +29,7 @@
 }
 :root[data-tema=claro]{
   --c:#f6f6f3;--s1:#ffffff;--s2:#f0f0ec;--s3:#e8e8e3;--h:#e1e1dc;--h2:#cbcbc5;
-  --ink:#111214;--m:#33363c;--sub:#5d626b;--ter:#7d828a;--a:#5e6ad2;--a2:#4652c2;--ok:#1d8a57;--alerta:#b8620f;--erro:#c43b3b;
+  --ink:#111214;--m:#33363c;--sub:#5d626b;--ter:#7d828a;--a:#5e6ad2;--a2:#4652c2;--ok:#1d8a57;--alerta:#b8620f;--erro:#c43b3b;--zap:#117a40;
   --topo-bg:#f6f6f3d9;--barra-bg:#fffffff2;--sombra:#0002;color-scheme:light;
 }
 :root[data-tema=claro] .bola{box-shadow:0 0 0 1px #0002}
@@ -259,7 +259,7 @@ body:has(.cupom) .aviso{bottom:calc(var(--abas) + 184px)}
   .barra{position:static;background:none;border:0;padding:0;margin-top:20px}
   .barra .in{max-width:none}
   .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;max-width:900px;margin:0 auto;padding-top:30px}
-  .duas .centro{padding-top:0}
+  .duas .centro{padding-top:0}.duas.uma{grid-template-columns:minmax(0,436px);justify-content:center}
 }
 @media (min-width:901px) and (max-width:1199px){.marca small{display:none}.nav{gap:18px}}
 @media (min-width:1200px){.grade{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -681,10 +681,10 @@ function telaCodigo() {
   };
 }
 
-function ajudaPix(p) {
+function ajudaPix(p, pago) {
   const nome = p.modelo && p.modelo.nome || '';
-  return `<div class="card ajuda"><div><b style="font-weight:500;font-size:14px">Problema com o pagamento?</b><p>Fale direto com a gente.</p></div>
-    <a class="bt2 zap" href="${ZAP + encodeURIComponent(`Oi! Tive um problema com o pagamento na Malha.\nModelo: ${nome}\nPedido: ${p.id}`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
+  return `<div class="card ajuda"><div><b style="font-weight:500;font-size:14px">${pago ? 'Dúvida ou problema com o arquivo?' : 'Problema com o pagamento?'}</b><p>Fale direto com a gente.</p></div>
+    <a class="bt2 zap" href="${ZAP + encodeURIComponent(`Oi! ${pago ? 'Comprei na Malha e preciso de ajuda com o arquivo.' : 'Tive um problema com o pagamento na Malha.'}\nModelo: ${nome}\nPedido: ${p.id}`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
 }
 
 async function telaPix(id) {
@@ -734,7 +734,7 @@ async function telaOk(id) {
   try { a = (await carregaEu()).arquivos.find((x) => x.id === id && x.status === 'pago'); } catch (e) {}
   if (!a) { location.hash = '#/meus'; return; }
   const m = a.modelo, total = m.conteudo.reduce((s, x) => s + x.tamanho, 0);
-  tela.innerHTML = `<div class="duas"><div class="centro">
+  tela.innerHTML = `<div class="duas${m.cores.length ? '' : ' uma'}"><div class="centro">
     <div class="check"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12l5 5L20 7"/></svg></div>
     <h1 class="D">${a.valor ? 'Pagamento recebido' : 'Liberado!'}</h1><p class="sub">${esc(m.nome)} está liberado e fica guardado em Meus arquivos.</p>
     ${m.conteudo.length ? `<div class="card arquivos">${m.conteudo.map((x) => `<div><span>${esc(x.nome.split('/').pop())}</span><span class="sub">${mb(x.tamanho)}</span></div>`).join('')}</div>` : ''}
@@ -742,9 +742,9 @@ async function telaOk(id) {
     <button class="${temBambu(m) ? 'bt2' : 'bt'} cheio" style="margin-top:${temBambu(m) ? 10 : 16}px" data-baixar="${esc(a.id)}"${daZip(m)}>${so1(m) ? 'Baixar' : 'Baixar tudo'}${total ? ` (${so1(m) || 'ZIP'}, ${mb(total)})` : ''}</button>
     ${temBambu(m) ? '<p class="lab" style="margin-top:10px">O Bambu Studio pergunta se você confia no site: toque em Sim.</p>' : ''}
     <p class="lab" style="margin-top:10px">Baixe quantas vezes quiser. Fica guardado em Meus arquivos.</p>
-    </div><div>
+    ${a.valor ? ajudaPix({ id: a.id, modelo: m }, true) : ''}</div><div>
     ${m.cores.length ? `<h2 class="secao" style="margin-top:24px">Já tem as cores?</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
-    ${a.valor ? ajudaPix({ id: a.id, modelo: m }) : ''}</div></div>`;
+    </div></div>`;
   ligaBaixar();
   if (sessionStorage.getItem('malha.baixa') === id) { sessionStorage.removeItem('malha.baixa'); $('[data-baixar]', tela).click(); }
 }

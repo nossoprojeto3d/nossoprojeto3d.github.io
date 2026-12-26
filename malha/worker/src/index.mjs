@@ -448,9 +448,10 @@ async function atualiza(env, p) {
     const m = await um(env, 'select nome from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
     await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
       `${ehTeste(p) ? '🧪 *TESTE (não é venda)*' : '💸 *Venda na Malha*'}\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? limpaTexto(c.nome) + ' · ' : ''}${limpaTexto(c.email)}`);
+    const zap = 'https://wa.me/5562993152843?text=' + encodeURIComponent(`Oi! Comprei na Malha e preciso de ajuda com o arquivo.\nModelo: ${m.nome}\nPedido: ${p.id}`);
     await mandaEmail(env, c.email, `${ehTeste(p) ? '[Teste] ' : ''}Pagamento recebido: ${m.nome}`,
-      casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="color:#666">Pedido ${p.id}. Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</p>`),
-      `Recebemos o seu Pix de ${reais(p.valor)}. ${m.nome} já está em Meus arquivos: ${env.LOJA}#meus\nPedido ${p.id}.`).catch(() => {});
+      casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="margin-top:28px"><b>Dúvida ou problema com o arquivo?</b><br>Fale direto com a gente no WhatsApp: <a href="${zap}" style="color:#128c4a;font-weight:700">(62) 99315-2843</a></p><p style="color:#666">Pedido ${p.id}. Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</p>`),
+      `Recebemos o seu Pix de ${reais(p.valor)}. ${m.nome} já está em Meus arquivos: ${env.LOJA}#meus\nDúvida ou problema com o arquivo? Fale com a gente no WhatsApp: ${zap}\nPedido ${p.id}.`).catch(() => {});
   }
   return { ...p, status: st };
 }
