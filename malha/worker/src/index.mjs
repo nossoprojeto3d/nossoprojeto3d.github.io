@@ -42,7 +42,7 @@
 import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCompra, emailLancamento, paginaSair } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCodigo, emailCompra, emailLancamento, paginaSair } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -109,7 +109,6 @@ async function mandaEmail(env, para, assunto, html, texto, headers) {
   await saude(env, 'brevo', r.ok, agora() - t0, r.ok ? '' : await r.text());
   if (!r.ok) { await roda(env, 'update emails set qtd = qtd - 1 where dia = ?', dia); throw new Error('brevo ' + r.status); }
 }
-const casca = (miolo) => `<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#111">${miolo}<p style="color:#888;font-size:12px;margin-top:32px">Malha, por Nosso Projeto 3D</p></div>`;
 
 /* Turnstile (Cloudflare, grátis): só e-mail novo passa por ele. Fora do ar = não trava (os limites seguem valendo) */
 const TURNSTILE_TESTE = '1x0000000000000000000000000000000AA'; // chave de teste da Cloudflare: sempre aprova
@@ -148,9 +147,8 @@ async function entrar(req, env) {
     on conflict(email) do update set hash = excluded.hash, ate = excluded.ate, tentativas = 0, envios = excluded.envios`,
     email, await sha256(email + ':' + codigo + ':' + env.SEGREDO), t + 10 * 60e3, JSON.stringify(novos));
   try {
-    await mandaEmail(env, email, `Seu código da Malha: ${codigo}`,
-      casca(`<p>Seu código para entrar na Malha é</p><p style="font-size:32px;font-weight:700;letter-spacing:6px">${codigo}</p><p>Ele vale por 10 minutos. Se não foi você, ignore este e-mail.</p>`),
-      `Seu código para entrar na Malha é ${codigo}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail.`);
+    const e = emailCodigo(codigo, env.LOJA);
+    await mandaEmail(env, email, e.assunto, e.html, e.texto);
   } catch (e) { return erro(req, 'email-falhou', 503); }
   return json(req, { ok: true });
 }
@@ -368,11 +366,11 @@ async function lancamento(req, env) {
   const ids = [...new Set((Array.isArray(b.modelos) ? b.modelos : []).map(String))], l = ids.length && ids.length <= 10 ? await modelosDoEmail(env, ids) : [];
   if (!l.length || l.length !== ids.length) return erro(req, 'modelos');
   const e = emailLancamento(l, { loja: env.LOJA, sair: env.LOJA });
-  if (b.acao === 'previa') return json(req, { assunto: e.assunto, html: casca(e.html) });
+  if (b.acao === 'previa') return json(req, { assunto: e.assunto, html: e.html });
   if (b.acao === 'teste') {
     const para = JSON.parse(casa(env));
     if (!para.length) return erro(req, 'sem-conta');
-    try { for (const p of para) await mandaEmail(env, p, '[Teste] ' + e.assunto, casca(e.html), e.texto); } catch { return erro(req, 'email-falhou', 502); }
+    try { for (const p of para) await mandaEmail(env, p, '[Teste] ' + e.assunto, e.html, e.texto); } catch { return erro(req, 'email-falhou', 502); }
     return json(req, { ok: true, n: para.length });
   }
   if (b.acao !== 'enviar') return erro(req, 'acao');
@@ -395,7 +393,7 @@ async function enviaFila(env) {
     // marca antes de mandar: se o Worker cair no meio, ninguém recebe duas vezes
     if (!(await roda(env, `update lancamento_fila set enviado = ? where lancamento = ? and cliente = ? and ${NA_FILA}`, agora(), p.lancamento, p.cliente)).meta.changes) continue;
     const s = await linkSair(env, p.cliente), e = emailLancamento(ms, { loja: env.LOJA, sair: s });
-    try { await mandaEmail(env, p.email, e.assunto, casca(e.html), e.texto, { 'List-Unsubscribe': `<${s}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }); }
+    try { await mandaEmail(env, p.email, e.assunto, e.html, e.texto, { 'List-Unsubscribe': `<${s}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' }); }
     catch (er) { // só endereço recusado gasta tentativa; Brevo fora do ar espera a próxima rodada
       const recusado = er.message === 'brevo 400';
       await roda(env, 'update lancamento_fila set enviado = null, falhas = falhas + ? where lancamento = ? and cliente = ?', recusado ? 1 : 0, p.lancamento, p.cliente);

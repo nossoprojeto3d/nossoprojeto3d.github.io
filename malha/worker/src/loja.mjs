@@ -156,26 +156,38 @@ export const limpaTextoCliente = (t, max) => String(t || '').replace(/[\x00-\x1f
 export const codigoCupom = (s) => { const c = String(s || '').trim().toUpperCase(); return /^[A-Z0-9]{3,20}$/.test(c) ? c : ''; };
 export const comCupom = (valor, pct) => Math.min(valor, Math.max(100, Math.round(valor * (100 - pct) / 100)));
 
-/* e-mail de compra aprovada (layout "Foto em destaque"). Em tabelas e com estilo em cada item: o Outlook e o Gmail ignoram o resto */
-export function emailCompra(m, { id, valor, loja, imagem }) {
-  const nome = escHtml(m.nome), f = m.ficha || {}, so3mf = m.conteudo && m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome);
-  const zap = 'https://wa.me/5562993152843?text=' + encodeURIComponent(`Oi! Comprei na Malha e preciso de ajuda com o arquivo.\nModelo: ${m.nome}\nPedido: ${id}`);
-  const dados = [['Tempo', f.tempo], ['Filamento', f.filamento], ['Arquivo', so3mf ? '3MF' : 'ZIP']].filter((d) => d[1]);
-  const quadro = (miolo) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e1e1dc;border-radius:16px;border-collapse:separate;overflow:hidden;margin:0 0 18px">${miolo}</table>`;
-  const botao = (href, cor, texto) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${cor}" style="border-radius:10px"><a href="${escHtml(href)}" style="display:block;padding:15px 10px;color:#ffffff;font-weight:700;text-decoration:none">${texto}</a></td></tr></table>`;
-  const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f6f3" style="background:#f6f6f3;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#111214"><tr><td align="center" style="padding:22px 12px">
+/* peças dos e-mails da loja, no visual "Foto em destaque". Em tabelas e com estilo em cada item: o Outlook e o Gmail ignoram o resto */
+const quadro = (miolo) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e1e1dc;border-radius:16px;border-collapse:separate;overflow:hidden;margin:0 0 18px">${miolo}</table>`;
+const fotoTopo = (imagem, nome) => (imagem ? `<tr><td align="center" bgcolor="#f0f0ec"><img src="${escHtml(imagem)}" alt="${escHtml(nome)}" width="558" style="display:block;width:100%;height:auto"></td></tr>` : '');
+const botao = (href, cor, texto) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${cor}" style="border-radius:10px"><a href="${escHtml(href)}" style="display:block;padding:15px 10px;color:#ffffff;font-weight:700;text-decoration:none">${texto}</a></td></tr></table>`;
+const titulo = (texto) => `<div style="font-size:25px;line-height:1.2;font-weight:700">${texto}</div>`;
+const moldura = (loja, miolo, rodape = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f6f3" style="background:#f6f6f3;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#111214"><tr><td align="center" style="padding:22px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left"><tr><td>
 <img src="${escHtml(loja)}email-logo.png" alt="Malha" width="104" height="30" style="display:block;margin:0 0 16px;font-size:20px;font-weight:700">
-${quadro(`${imagem ? `<tr><td align="center" bgcolor="#f0f0ec"><img src="${escHtml(imagem)}" alt="${nome}" width="558" style="display:block;width:100%;height:auto"></td></tr>` : ''}<tr><td style="padding:22px 20px">
-<div style="font-size:25px;line-height:1.2;font-weight:700">Pagamento recebido. Seu arquivo está pronto!</div>
-<div style="margin:8px 0 18px;color:#5d626b"><b style="color:#111214">${nome}</b> · ${reais(valor)} no Pix</div>
+${miolo}
+<div style="font-size:13px;color:#5d626b;text-align:center">${rodape}Malha, por Nosso Projeto 3D</div></td></tr></table></td></tr></table>`;
+
+/* código de entrada: o código fica em texto, num bloco só, para dar para copiar e para o iPhone sugerir no teclado */
+export function emailCodigo(codigo, loja) {
+  const html = moldura(loja, quadro(`<tr><td align="center" style="padding:26px 20px;text-align:center">${titulo('Seu código para entrar')}
+<div style="margin:18px 0;padding:16px 8px;background:#eef0fb;border-radius:12px;font-size:36px;line-height:1.2;font-weight:700;letter-spacing:6px">${codigo}</div>
+<div>Ele vale por <b>10 minutos</b>.</div><div style="margin-top:6px;font-size:14px;color:#5d626b">Se não foi você, ignore este e-mail e não passe o código para ninguém.</div></td></tr>`));
+  return { assunto: `Seu código da Malha: ${codigo}`, html, texto: `Seu código para entrar na Malha é ${codigo}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail e não passe o código para ninguém.` };
+}
+
+export function emailCompra(m, { id, valor, loja, imagem }) {
+  const f = m.ficha || {}, so3mf = m.conteudo && m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome);
+  const zap = 'https://wa.me/5562993152843?text=' + encodeURIComponent(`Oi! Comprei na Malha e preciso de ajuda com o arquivo.\nModelo: ${m.nome}\nPedido: ${id}`);
+  const dados = [['Tempo', f.tempo], ['Filamento', f.filamento], ['Arquivo', so3mf ? '3MF' : 'ZIP']].filter((d) => d[1]);
+  const html = moldura(loja, `${quadro(`${fotoTopo(imagem, m.nome)}<tr><td style="padding:22px 20px">
+${titulo('Pagamento recebido. Seu arquivo está pronto!')}
+<div style="margin:8px 0 18px;color:#5d626b"><b style="color:#111214">${escHtml(m.nome)}</b> · ${reais(valor)} no Pix</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e1e1dc;border-radius:10px;border-collapse:separate;margin:0 0 20px"><tr>${dados.map((d, i) => `<td style="padding:10px 12px;font-size:13px;color:#5d626b${i ? ';border-left:1px solid #e1e1dc' : ''}">${d[0]}<br><b style="font-size:16px;color:#111214">${escHtml(d[1])}</b></td>`).join('')}</tr></table>
 ${botao(loja + '#meus', '#5e6ad2', 'Baixar agora')}
 <div style="margin-top:12px;font-size:14px;color:#5d626b;text-align:center">Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</div></td></tr>`)}
 ${quadro(`<tr><td style="padding:22px 20px"><b style="font-size:18px">Dúvida ou problema com o arquivo?</b>
 <div style="margin:2px 0 14px;color:#5d626b">Fale direto com a gente: <a href="${escHtml(zap)}" style="color:#117a40;font-weight:700;text-decoration:none;white-space:nowrap">(62) 99315-2843</a></div>
-${botao(zap, '#117a40', 'Chamar no WhatsApp')}</td></tr>`)}
-<div style="font-size:13px;color:#5d626b;text-align:center">Pedido ${escHtml(id)}<br>Malha, por Nosso Projeto 3D</div></td></tr></table></td></tr></table>`;
+${botao(zap, '#117a40', 'Chamar no WhatsApp')}</td></tr>`)}`, `Pedido ${escHtml(id)}<br>`);
   const texto = `Recebemos o seu Pix de ${reais(valor)}. ${m.nome} já está em Meus arquivos: ${loja}#meus\nDúvida ou problema com o arquivo? Fale com a gente no WhatsApp, (62) 99315-2843: ${zap}\nPedido ${id}.`;
   return { assunto: `Pagamento recebido: ${m.nome}`, html, texto };
 }
@@ -184,9 +196,10 @@ ${botao(zap, '#117a40', 'Chamar no WhatsApp')}</td></tr>`)}
 export function emailLancamento(modelos, { loja, sair }) {
   const varios = modelos.length > 1, preco = (m) => (m.preco ? reais(m.preco) : 'Sem custo'), link = (m) => `${loja}#/m/${encodeURIComponent(m.id)}`;
   const assunto = varios ? `${modelos.length} modelos novos na Malha` : `Novo na Malha: ${modelos[0].nome}`;
-  const html = `<p style="font-size:20px;font-weight:600;margin:0 0 16px">${varios ? 'Chegaram modelos novos' : 'Chegou modelo novo'}</p>` + modelos.map((m) => `<a href="${escHtml(link(m))}" style="display:block;color:#111;text-decoration:none;border:1px solid #e1e1dc;border-radius:12px;overflow:hidden;margin:0 0 16px">
-${m.imagem ? `<img src="${escHtml(m.imagem)}" alt="${escHtml(m.nome)}" width="100%" style="display:block;width:100%;height:auto">` : ''}<span style="display:block;padding:14px 16px"><b>${escHtml(m.nome)}</b><br><span style="color:#5d626b">${preco(m)}</span><br><span style="display:inline-block;margin-top:12px;background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px">Ver o modelo</span></span></a>`).join('')
-    + `<p style="color:#888;font-size:12px;line-height:1.5">Você recebe este aviso porque entrou na Malha com este e-mail. <a href="${escHtml(sair)}" style="color:#888">Não quero mais receber</a></p>`;
+  const html = moldura(loja, `<div style="margin:0 0 16px">${titulo(varios ? 'Chegaram modelos novos' : 'Chegou modelo novo')}</div>` + modelos.map((m) => quadro(`${fotoTopo(m.imagem, m.nome)}<tr><td style="padding:20px">
+<div style="font-size:20px;line-height:1.3;font-weight:700">${escHtml(m.nome)}</div><div style="margin:2px 0 16px;color:#5d626b">${preco(m)}</div>
+${botao(link(m), '#5e6ad2', 'Ver o modelo')}</td></tr>`)).join(''),
+    `Você recebe este aviso porque entrou na Malha com este <span style="white-space:nowrap">e-mail</span>.<br><a href="${escHtml(sair)}" style="display:inline-block;padding:8px;color:#5d626b">Não quero mais receber</a><br>`);
   const texto = `${varios ? 'Chegaram modelos novos na Malha' : 'Chegou modelo novo na Malha'}\n\n${modelos.map((m) => `${m.nome} (${preco(m)})\n${link(m)}`).join('\n\n')}\n\nNão quero mais receber: ${sair}`;
   return { assunto, html, texto };
 }

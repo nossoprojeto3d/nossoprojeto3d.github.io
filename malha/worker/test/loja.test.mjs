@@ -120,3 +120,9 @@ test('e-mail de compra: escapa o nome, leva o WhatsApp com o pedido e esconde da
   assert.match(e.html, /Vaso &lt;b&gt;/); assert.doesNotMatch(e.html, /Vaso <b>|undefined|Filamento/); assert.match(e.html, />3MF</);
   for (const t of [e.html, e.texto]) assert.ok(t.includes('https://wa.me/5562993152843?text=') && t.includes('Pedido%3A%20M3FXP4W7') && t.includes('https://l/#meus'));
 });
+
+test('e-mail do código: código num bloco só, no assunto, no HTML e no texto', async () => {
+  const { emailCodigo } = await import('../src/loja.mjs'), e = emailCodigo('042817', 'https://l/');
+  assert.equal(e.assunto, 'Seu código da Malha: 042817');
+  assert.match(e.html, />042817</); assert.match(e.texto, /042817/); assert.doesNotMatch(e.html, /undefined/);
+});
