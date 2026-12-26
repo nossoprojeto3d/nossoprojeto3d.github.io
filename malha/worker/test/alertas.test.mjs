@@ -11,7 +11,7 @@ test('nível de uso: 80% e 95%', () => {
 test('textos dos avisos', () => {
   assert.match(textoLimite('brevo', 250, 300), /250 de 300 \(83%\)/);
   assert.match(textoLimite('supabase', 450 * 1048576, 500 * 1048576), /450 MB de 500 MB/);
-  assert.match(textoErros('drive', 2, 'downloadQuotaExceeded'), /Download \(Google Drive\): 2 falhas/);
+  assert.match(textoErros('drive', 2, 'downloadQuotaExceeded'), /Download de arquivo: 2 falhas/);
 });
 
 /* banco falso: só o que alertas() usa */

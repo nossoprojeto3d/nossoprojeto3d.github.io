@@ -292,7 +292,7 @@ async function carrega() {
 }
 
 /* tela Saúde (opção A de 15/12/2026): Loja aberta, semáforo, limites grátis de hoje em barras, erros de 7 dias (gráfico + lista com o texto técnico para o Claude) e downloads */
-const ONDE = { drive: 'Download (Google Drive)', brevo: 'E-mail (Brevo)', mp: 'Pix (Mercado Pago)', interno: 'Erro no servidor da loja' };
+const ONDE = { drive: 'Download de arquivo', brevo: 'E-mail (Brevo)', mp: 'Pix (Mercado Pago)', interno: 'Erro no servidor da loja' };
 const CURTO = { brevo: 'E-mails (Brevo, Malha + HY)', workers: 'Acessos aos Workers', kvLeitura: 'Leituras no KV', kvEscrita: 'Gravações no KV', kvLista: 'Listagens no KV', kvApaga: 'Exclusões no KV',
   d1Leitura: 'Linhas lidas no D1', d1Escrita: 'Linhas gravadas no D1', supabase: 'Banco do Supabase' };
 const qtd = (n, id) => id === 'supabase' ? Math.round(n / 1048576) + ' MB' : n >= 1e6 ? (n / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : n >= 1e3 ? (n / 1e3).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : String(n);

@@ -534,7 +534,7 @@ async function zipDoDrive(env, conta, drive, nomeLic, texto) {
   let cauda = 65536, fim;
   for (;;) {
     const de = Math.max(0, tamanho - cauda);
-    fim = lerFim(new Uint8Array(await (await pedaco(conta, drive, de, tamanho - 1)).arrayBuffer()), tamanho);
+    fim = lerFim(await pedaco(conta, drive, de, tamanho - 1), tamanho);
     if (!fim.precisa) break;
     if (cauda >= tamanho) throw new Error('fim do ZIP ilegível');
     cauda = fim.precisa + 22 + 65535;
@@ -565,18 +565,23 @@ async function entregaZip(req, env, ctx, id) {
       /* zip: LICENCA.txt à vista; 3mf: a mesma licença escondida em Metadata/ (o fatiador ignora) */
       ({ ate, extra } = await zipDoDrive(env, conta, m.drive, tipo === '3mf' ? 'Metadata/malha-licenca.txt' : 'LICENCA.txt', texto));
     }
-    const partes = [await pedaco(conta, m.drive, 0, ate - 1), extra], total = ate + extra.length;
+    /* cada pedaço chega inteiro do Drive antes de seguir para o cliente; o primeiro, antes até de responder */
+    const PEDACO = 8 * 1024 * 1024, parte = (de) => pedaco(conta, m.drive, de, Math.min(de + PEDACO, ate) - 1), total = ate + extra.length;
+    const primeiro = await parte(0);
     const { readable, writable } = new FixedLengthStream(total);
     ctx.waitUntil((async () => {
+      const w = writable.getWriter(); let quem = 'internet do cliente';
       try {
-        for (const x of partes) {
-          if (x instanceof Uint8Array) { const w = writable.getWriter(); await w.write(x); w.releaseLock(); }
-          else await x.body.pipeTo(writable, { preventClose: true });
+        await w.write(primeiro);
+        for (let de = PEDACO; de < ate; de += PEDACO) {
+          quem = 'Google Drive'; const b = await parte(de);
+          quem = 'internet do cliente'; await w.write(b);
         }
-        await writable.close(); await saude(env, 'drive', true, agora() - t0, m.id);
+        await w.write(extra); await w.close(); await saude(env, 'drive', true, agora() - t0, m.id);
       } catch (e) { // caiu no meio: o mesmo link volta a valer até vencer os 10 minutos dele
         await roda(env, 'update downloads set usado = null where id = ?', id);
-        await saude(env, 'drive', false, agora() - t0, 'no meio: ' + e.message);
+        await w.abort(e).catch(() => {});
+        await saude(env, 'drive', false, agora() - t0, `caiu no meio (${quem}): ${e.message}`);
       }
     })());
     const ct = { zip: 'application/zip', '3mf': 'model/3mf' }[tipo];

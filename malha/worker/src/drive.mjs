@@ -25,20 +25,34 @@ export async function tokenDrive(conta) {
   return j.access_token;
 }
 
+// Uma queda do Google não pode chegar no cliente: tenta 3 vezes, cada uma com até 20 s. Arquivo que não existe (404) não adianta repetir.
+async function doDrive(conta, url, range, le) {
+  for (let vez = 1; ; vez++) {
+    try {
+      const r = await fetch('https://www.googleapis.com/drive/v3/files/' + url, { signal: AbortSignal.timeout(20e3),
+        headers: { authorization: 'Bearer ' + await tokenDrive(conta), ...(range ? { range } : {}) } });
+      if (r.status === 401) cache = null; // token recusado: pede outro
+      if (r.status !== (range ? 206 : 200)) throw Object.assign(new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 300)}`), { status: r.status });
+      return await le(r);
+    } catch (e) {
+      if (vez === 3 || e.status === 404) throw e;
+      await new Promise((ok) => setTimeout(ok, vez * 400));
+    }
+  }
+}
+
 export async function infoArquivo(conta, id) {
-  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=name,size,md5Checksum`, {
-    headers: { authorization: 'Bearer ' + await tokenDrive(conta) } });
-  if (!r.ok) throw new Error(`Drive ${r.status}: ${await r.text()}`);
-  const j = await r.json();
+  const j = await doDrive(conta, `${id}?fields=name,size,md5Checksum`, '', (r) => r.json());
   return { nome: j.name, tamanho: +j.size, md5: j.md5Checksum };
 }
 
-// Pedaço do arquivo (de..ate inclusive). Devolve a Response para o corpo seguir em fluxo.
-export async function pedaco(conta, id, de, ate) {
-  const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, {
-    headers: { authorization: 'Bearer ' + await tokenDrive(conta), range: `bytes=${de}-${ate}` } });
-  if (r.status !== 206) throw new Error(`Drive ${r.status}: ${(await r.text()).slice(0, 300)}`);
-  return r;
+// Pedaço do arquivo (de..ate inclusive), inteiro na memória e com o tamanho conferido.
+export function pedaco(conta, id, de, ate) {
+  return doDrive(conta, `${id}?alt=media`, `bytes=${de}-${ate}`, async (r) => {
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length !== ate - de + 1) throw new Error(`Drive mandou ${b.length} de ${ate - de + 1} bytes`);
+    return b;
+  });
 }
 
 // Todos os arquivos que a conta de serviço enxerga (a pasta da Malha e as subpastas), do mais novo ao mais antigo.

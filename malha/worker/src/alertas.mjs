@@ -29,7 +29,7 @@ export async function planoBrevo(env, db) {
 }
 export const tetos = (p) => ({ ...(p.pago ? TETOS.pago : TETOS.gratis), pago: p.pago, restam: p.restam });
 export const limitesAgora = (p) => ({ ...LIMITES, codigos: { ...LIMITES.codigos, limite: tetos(p).codigos } });
-const TIPOS = { drive: 'Download (Google Drive)', brevo: 'E-mail (Brevo)', mp: 'Pix (Mercado Pago)', interno: 'Erro interno do Worker' };
+const TIPOS = { drive: 'Download de arquivo', brevo: 'E-mail (Brevo)', mp: 'Pix (Mercado Pago)', interno: 'Erro interno do Worker' };
 
 /* 0 = tranquilo, 80 = perto, 95 = quase batendo */
 export function nivelUso(usado, limite) {
