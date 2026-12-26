@@ -28,6 +28,7 @@
    POST /api/painel/cupom {codigo, pct, ate?, limite?} cria | {codigo, ativo} liga ou desliga
    POST /api/painel/lancamento {acao: previa|teste|enviar|parar, modelos}  o envio entra na fila e sai no cron
    POST /api/painel/modelo {...}   cria ou altera um modelo (confere o ZIP no Drive)
+   POST /api/painel/reenviar {pedido}  manda de novo o e-mail da compra, com o botão de baixar valendo mais 7 dias
    POST /api/painel/no-ar {id, publicado}  liga/desliga o modelo na loja
    POST /api/painel/excluir {id}   sem pedidos: apaga o modelo e as fotos; com pedidos: tira da loja e do painel, e quem comprou continua baixando
    POST /api/painel/manutencao {ligar}  pausa a loja (compras e grátis) ou reabre
@@ -429,6 +430,22 @@ async function salvaCupom(req, env) {
   return r.meta.changes ? json(req, { ok: true }) : erro(req, 'ja-existe', 409);
 }
 
+async function mandaCompra(env, p, m, c) {
+  const e = emailCompra(abreModelo(m), { id: p.id, valor: p.valor, loja: env.LOJA, imagem: fotoDoEmail(m, await ogs(env).catch(() => ({}))), baixar: await linkBaixa(env, p.id) }); // sem a prévia, o e-mail sai com a primeira foto
+  await mandaEmail(env, c.email, (ehTeste(p) ? '[Teste] ' : '') + e.assunto, e.html, e.texto);
+}
+/* painel: manda de novo o e-mail da compra; o botão dele volta a valer 7 dias e 5 downloads */
+async function reenviaCompra(req, env) {
+  const p = await um(env, `select * from pedidos where id = ? and status = 'pago' and valor > 0`, String((await corpo(req)).pedido || ''));
+  if (!p) return erro(req, 'pedido', 404);
+  if ((await confereDevolucao(env, p)).status !== 'pago') return erro(req, 'devolvido', 410);
+  const m = await um(env, 'select * from modelos where id = ?', p.modelo), c = await um(env, 'select email from clientes where id = ?', p.cliente);
+  await roda(env, 'delete from limites where chave = ?', 'baixa-email:' + p.id);
+  await roda(env, 'insert into limites (chave, n, ate) values (?, 1, ?) on conflict(chave) do update set ate = excluded.ate', 'baixa-prazo:' + p.id, agora() + EMAIL_BAIXA_DIAS * DIA);
+  try { await mandaCompra(env, p, m, c); } catch { return erro(req, 'email', 502); }
+  return json(req, { ok: true });
+}
+
 /* pergunta ao Mercado Pago; se pagou, libera, manda o e-mail e deixa o aviso para o robô */
 async function atualiza(env, p) {
   if (p.status !== 'pendente' || !p.mp) return p;
@@ -449,8 +466,7 @@ async function atualiza(env, p) {
     const m = await um(env, 'select * from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
     await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
       `${ehTeste(p) ? '🧪 *TESTE (não é venda)*' : '💸 *Venda na Malha*'}\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? limpaTexto(c.nome) + ' · ' : ''}${limpaTexto(c.email)}`);
-    const e = emailCompra(abreModelo(m), { id: p.id, valor: p.valor, loja: env.LOJA, imagem: fotoDoEmail(m, await ogs(env).catch(() => ({}))), baixar: await linkBaixa(env, p.id) }); // sem a prévia, o e-mail sai com a primeira foto
-    await mandaEmail(env, c.email, (ehTeste(p) ? '[Teste] ' : '') + e.assunto, e.html, e.texto).catch(() => {});
+    await mandaCompra(env, p, m, c).catch(() => {});
   }
   return { ...p, status: st };
 }
@@ -503,7 +519,8 @@ async function baixarDoEmail(req, env, resto) {
   const p = await um(env, `select p.*, m.nome as m_nome from pedidos p join modelos m on m.id = p.modelo where p.id = ? and p.status = 'pago'`, id);
   if (!p) return Response.redirect(env.LOJA, 302); // reembolsado
   const balde = 'baixa-email:' + id;
-  let acabou = !p.pago || agora() > p.pago + EMAIL_BAIXA_DIAS * DIA || await cheio(env, balde, EMAIL_BAIXA_MAX);
+  const noPrazo = agora() <= p.pago + EMAIL_BAIXA_DIAS * DIA || await cheio(env, 'baixa-prazo:' + id, 1); // reenviado pelo painel: prazo novo
+  let acabou = !noPrazo || await cheio(env, balde, EMAIL_BAIXA_MAX);
   if (req.method === 'POST' && !acabou) {
     if ((await confereDevolucao(env, p)).status !== 'pago') return Response.redirect(env.LOJA, 302);
     acabou = await estourou(env, balde, EMAIL_BAIXA_MAX, (EMAIL_BAIXA_DIAS + 1) * DIA);
@@ -878,6 +895,7 @@ export default {
         if (M === 'POST' && c === '/api/painel/modelo') return await salvaModelo(req, env);
         if (M === 'POST' && c === '/api/painel/foto') return await salvaFoto(req, env);
         if (M === 'POST' && c === '/api/painel/og') return await salvaOg(req, env, u);
+        if (M === 'POST' && c === '/api/painel/reenviar') return await reenviaCompra(req, env);
         if (M === 'POST' && c === '/api/painel/no-ar') return await poeNoAr(req, env);
         if (M === 'POST' && c === '/api/painel/excluir') return await excluiModelo(req, env);
         if (M === 'POST' && c === '/api/painel/destaque') return await destaque(req, env);

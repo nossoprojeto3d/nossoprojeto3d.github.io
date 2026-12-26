@@ -95,6 +95,7 @@ h2{font:600 18px var(--titulo);letter-spacing:-.02em;display:flex;justify-conten
 .lista .linha{display:flex;gap:12px;align-items:center;padding:10px}.lista .linha+.linha{border-top:1px solid var(--h)}
 .linha .ft{width:54px;height:54px;border-radius:10px;background:var(--s2) center/cover;flex:none}
 .linha .t{flex:1;min-width:0;text-align:left}.linha b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reenvia{display:block;min-height:44px;margin-bottom:-10px;font-size:14px;color:var(--a2);text-align:left}.reenvia:disabled{color:var(--sub);cursor:default}
 .linha .abre{display:flex;gap:12px;align-items:center;flex:1;min-width:0;min-height:44px}
 .nw{white-space:nowrap}
 .acoes-erros{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.novo-e{display:inline-block;padding:1px 7px;border-radius:9px;background:#e5534b;color:#fff;font-size:11px;font-weight:600;vertical-align:2px}
@@ -480,10 +481,16 @@ async function telaVendas(atualiza) {
       <span class="c"><span class="nw">${P.vendas} venda(s)</span>${P.gratis ? ` · <span class="nw">${P.gratis} grátis</span>` : ''} · <span class="nw">${P.clientesNovos} cliente(s) novo(s)</span></span></div>
     </div>
     <section><h2>Vendas</h2>
-      <div class="card lista">${D.ultimos.length ? D.ultimos.map((p) => `<div class="linha"><span class="t"><b>${esc(p.modelo)}</b><span class="lab">${quando(p.pago)} · ${esc(p.email)}</span></span><span class="valor">${p.valor ? reais(p.valor) + (p.licenca === 'comercial' ? ' com.' : '') : '<span style="color:var(--ok)">Grátis</span>'}</span></div>`).join('') : `<p class="sub" style="padding:16px">Nenhuma venda ${nome}.</p>`}</div>
+      <div class="card lista">${D.ultimos.length ? D.ultimos.map((p) => `<div class="linha"><span class="t"><b>${esc(p.modelo)}</b><span class="lab">${quando(p.pago)} · ${esc(p.email)}</span>${p.valor ? `<button class="reenvia" type="button" data-reenvia="${esc(p.id)}" data-email="${esc(p.email)}">Reenviar e-mail</button>` : ''}</span><span class="valor">${p.valor ? reais(p.valor) + (p.licenca === 'comercial' ? ' com.' : '') : '<span style="color:var(--ok)">Grátis</span>'}</span></div>`).join('') : `<p class="sub" style="padding:16px">Nenhuma venda ${nome}.</p>`}</div>
       ${D.ultimos.length ? '<p class="lab" style="margin-top:8px">Até as 10 últimas do período</p>' : ''}</section>
   </div>`;
   ligaAtu(telaVendas, atualiza);
+  tela.querySelectorAll('[data-reenvia]').forEach((b) => b.onclick = async () => {
+    if (!confirm(`Reenviar o e-mail da compra para ${b.dataset.email}?\n\nO botão de baixar volta a valer por 7 dias.`)) return;
+    b.disabled = true; b.textContent = 'Enviando…';
+    try { await api('/api/painel/reenviar', { pedido: b.dataset.reenvia }); b.textContent = 'E-mail enviado'; }
+    catch (e) { b.disabled = false; b.textContent = e.message === 'devolvido' ? 'Pedido reembolsado: não enviei' : 'Não enviou. Tentar de novo'; }
+  });
   tela.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => {
     const n = +b.dataset.p;
     periodo = n ? { p: n } : { p: 0, de: P.de, ate: P.ate };
