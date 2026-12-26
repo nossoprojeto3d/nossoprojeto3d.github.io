@@ -42,7 +42,7 @@
 import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailLancamento, paginaSair } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCompra, emailLancamento, paginaSair } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -355,10 +355,12 @@ async function sair(req, env, resto) {
   } else fora = !!(await um(env, 'select 1 from sem_aviso where cliente = ?', id));
   return new Response(paginaSair(fora, env.LOJA, feito), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }
-// modelos no ar, na ordem escolhida, com a imagem JPEG da prévia (o Outlook não mostra WebP)
+// imagem JPEG da prévia (o Outlook não mostra WebP); sem ela, a primeira foto
+const fotoDoEmail = (m, tem) => (m.id in tem ? `${LINKS}/og/${encodeURIComponent(m.id)}` : JSON.parse(m.fotos)[0] || '');
+// modelos no ar, na ordem escolhida
 async function modelosDoEmail(env, ids) {
   const l = await todos(env, 'select id, nome, preco, fotos from modelos where publicado = 1 and excluido = 0 and id in (select value from json_each(?))', JSON.stringify(ids)), tem = await ogs(env);
-  return ids.map((id) => l.find((m) => m.id === id)).filter(Boolean).map((m) => ({ id: m.id, nome: m.nome, preco: m.preco, imagem: m.id in tem ? `${LINKS}/og/${encodeURIComponent(m.id)}` : JSON.parse(m.fotos)[0] || '' }));
+  return ids.map((id) => l.find((m) => m.id === id)).filter(Boolean).map((m) => ({ id: m.id, nome: m.nome, preco: m.preco, imagem: fotoDoEmail(m, tem) }));
 }
 async function lancamento(req, env) {
   const b = await corpo(req);
@@ -445,13 +447,11 @@ async function atualiza(env, p) {
   }
   const r = await roda(env, `update pedidos set status = ?, pago = ? where id = ? and status = 'pendente'`, st, st === 'pago' ? agora() : null, p.id);
   if (st === 'pago' && r.meta.changes) {
-    const m = await um(env, 'select nome from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
+    const m = await um(env, 'select * from modelos where id = ?', p.modelo), c = await um(env, 'select email, nome from clientes where id = ?', p.cliente);
     await roda(env, 'insert into avisos (criado, texto) values (?, ?)', agora(),
       `${ehTeste(p) ? '🧪 *TESTE (não é venda)*' : '💸 *Venda na Malha*'}\n${m.nome} (${p.licenca})\n${reais(p.valor)} · pedido ${p.id}\n${c.nome ? limpaTexto(c.nome) + ' · ' : ''}${limpaTexto(c.email)}`);
-    const zap = 'https://wa.me/5562993152843?text=' + encodeURIComponent(`Oi! Comprei na Malha e preciso de ajuda com o arquivo.\nModelo: ${m.nome}\nPedido: ${p.id}`);
-    await mandaEmail(env, c.email, `${ehTeste(p) ? '[Teste] ' : ''}Pagamento recebido: ${m.nome}`,
-      casca(`<p>Recebemos o seu Pix de <b>${reais(p.valor)}</b>. 🎉</p><p><b>${m.nome}</b> já está em Meus arquivos.</p><p><a href="${env.LOJA}#meus" style="background:#5e6ad2;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none">Baixar agora</a></p><p style="margin-top:28px"><b>Dúvida ou problema com o arquivo?</b><br>Fale direto com a gente no WhatsApp: <a href="${zap}" style="color:#128c4a;font-weight:700">(62) 99315-2843</a></p><p style="color:#666">Pedido ${p.id}. Baixe quantas vezes quiser enquanto o arquivo estiver na loja.</p>`),
-      `Recebemos o seu Pix de ${reais(p.valor)}. ${m.nome} já está em Meus arquivos: ${env.LOJA}#meus\nDúvida ou problema com o arquivo? Fale com a gente no WhatsApp: ${zap}\nPedido ${p.id}.`).catch(() => {});
+    const e = emailCompra(abreModelo(m), { id: p.id, valor: p.valor, loja: env.LOJA, imagem: fotoDoEmail(m, await ogs(env).catch(() => ({}))) }); // sem a prévia, o e-mail sai com a primeira foto
+    await mandaEmail(env, c.email, (ehTeste(p) ? '[Teste] ' : '') + e.assunto, e.html, e.texto).catch(() => {});
   }
   return { ...p, status: st };
 }
