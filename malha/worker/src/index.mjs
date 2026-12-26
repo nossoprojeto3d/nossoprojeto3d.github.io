@@ -146,7 +146,7 @@ async function entrar(req, env) {
   const codigo = codigoEntrada();
   const novos = [...envios.filter((x) => t - x < 3600e3), t];
   await roda(env, `insert into codigos (email, hash, ate, tentativas, envios) values (?,?,?,0,?)
-    on conflict(email) do update set hash = excluded.hash, ate = excluded.ate, tentativas = 0, envios = excluded.envios`,
+    on conflict(email) do update set antes = hash, antes_ate = ate, hash = excluded.hash, ate = excluded.ate, tentativas = 0, envios = excluded.envios`,
     email, await sha256(email + ':' + codigo + ':' + env.SEGREDO), t + 10 * 60e3, JSON.stringify(novos));
   try {
     const e = emailCodigo(codigo, env.LOJA);
@@ -165,14 +165,15 @@ async function confirmar(req, env) {
   const meu = await chaveIp(req, env, 'palpite:' + email + ':' + v.ate);
   if (await cheio(env, meu, PALPITES_POR_IP)) return erro(req, 'tentativas', 429);
   // gasta a tentativa antes de comparar, numa instrução só: palpites em paralelo não passam do teto
-  const c = await um(env, 'update codigos set tentativas = tentativas + 1 where email = ? and hash = ? and ate > ? and tentativas < ? returning hash, tentativas', email, v.hash, t, PALPITES_POR_CODIGO);
+  const c = await um(env, 'update codigos set tentativas = tentativas + 1 where email = ? and hash = ? and ate > ? and tentativas < ? returning hash, tentativas, antes, antes_ate', email, v.hash, t, PALPITES_POR_CODIGO);
   if (!c) return erro(req, 'tentativas', 429);
-  if (await sha256(email + ':' + codigo + ':' + env.SEGREDO) !== c.hash) {
+  const dado = await sha256(email + ':' + codigo + ':' + env.SEGREDO);
+  if (dado !== c.hash && !(dado === c.antes && c.antes_ate > t)) { // pediu outro e digitou o anterior: vale, no prazo dele
     await estourou(env, meu, PALPITES_POR_IP, v.ate - t + 60e3);
     const n = (await um(env, 'select n from limites where chave = ?', meu))?.n || PALPITES_POR_IP;
     return erro(req, 'codigo-errado', 400, { restam: Math.max(0, Math.min(PALPITES_POR_IP - n, PALPITES_POR_CODIGO - c.tentativas)) });
   }
-  const usado = await roda(env, 'update codigos set hash = null where email = ? and hash = ?', email, c.hash);
+  const usado = await roda(env, 'update codigos set hash = null, antes = null where email = ? and hash = ?', email, c.hash);
   if (!usado.meta.changes) return erro(req, 'codigo-vencido'); // código de uso único
   await roda(env, 'insert into clientes (email, criado) values (?, ?) on conflict(email) do nothing', email, agora());
   const cl = await um(env, 'select id from clientes where email = ?', email);

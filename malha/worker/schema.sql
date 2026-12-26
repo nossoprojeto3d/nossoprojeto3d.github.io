@@ -1,7 +1,8 @@
 -- Banco D1 "malha". Aplicar: npx wrangler d1 execute malha --remote --file schema.sql
 create table if not exists clientes (id integer primary key, email text unique not null, nome text, criado integer not null);
 -- código de entrada (hash) e os envios da última hora, para limitar
-create table if not exists codigos (email text primary key, hash text, ate integer, tentativas integer not null default 0, envios text not null default '[]');
+create table if not exists codigos (email text primary key, hash text, ate integer, tentativas integer not null default 0, envios text not null default '[]',
+  antes text, antes_ate integer); -- antes: o código anterior também vale até o prazo dele
 create table if not exists sessoes (hash text primary key, cliente integer not null, ate integer not null);
 -- preços em centavos; preco 0 = grátis; preco_comercial nulo = sem licença comercial
 create table if not exists modelos (
