@@ -774,13 +774,13 @@ function abreFora({ sub, passo, pc, tela: endereco, link, copiar, fim = () => {}
     <div class="passo"><i>2</i><span><b>Escolha “Abrir no navegador externo”</b>${passo}</span></div>`
     : `<a class="bt cheio" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no navegador</a>`}
     <button class="bt2 cheio" type="button" data-copia>${copiar}</button>
-    <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no seu navegador.' : 'Se não abrir: toque nos três pontinhos no canto da tela e escolha abrir no navegador.'}</p>
+    <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no navegador do computador.' : 'Se não abrir, use os três pontinhos no canto da tela ou copie o link e cole no navegador do computador.'}</p>
     ${pc ? `<p class="dica-pc">${pc}</p>` : ''}
     <button class="link" type="button" data-fecha>Fechar</button></div>`;
   document.body.appendChild(f);
   f.onclick = async (e) => {
     if (e.target === f || e.target.closest('[data-fecha]')) { f.remove(); history.replaceState(null, '', antes); fim(); }
-    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(link); aviso('Link copiado. Cole no seu navegador.'); } catch (er) { prompt('Copie o link:', link); } }
+    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(link); aviso('Link copiado.'); } catch (er) { prompt('Copie o link:', link); } }
   };
 }
 const peloPc = (pago) => '<b>Mais simples: baixe no computador</b>' + (pago ? 'Abra lá o e-mail da compra e clique em Baixar agora. Não precisa entrar na conta e vale por 7 dias.' : 'Entre na Malha por lá, com o mesmo e-mail, e abra Meus arquivos.'); // sem custo não manda e-mail
