@@ -156,14 +156,14 @@ export const limpaTextoCliente = (t, max) => String(t || '').replace(/[\x00-\x1f
 export const codigoCupom = (s) => { const c = String(s || '').trim().toUpperCase(); return /^[A-Z0-9]{3,20}$/.test(c) ? c : ''; };
 export const comCupom = (valor, pct) => Math.min(valor, Math.max(100, Math.round(valor * (100 - pct) / 100)));
 
-/* peças dos e-mails da loja, no visual "Foto em destaque". Em tabelas e com estilo em cada item: o Outlook e o Gmail ignoram o resto */
+/* peças dos e-mails da loja, no visual "Foto em destaque". O nome "malha" é texto e o símbolo é transparente, para o tema escuro do Gmail não deixar uma caixa clara. Em tabelas e com estilo em cada item: o Outlook e o Gmail ignoram o resto */
 const quadro = (miolo) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e1e1dc;border-radius:16px;border-collapse:separate;overflow:hidden;margin:0 0 18px">${miolo}</table>`;
 const fotoTopo = (imagem, nome) => (imagem ? `<tr><td align="center" bgcolor="#f0f0ec"><img src="${escHtml(imagem)}" alt="${escHtml(nome)}" width="558" style="display:block;width:100%;height:auto"></td></tr>` : '');
 const botao = (href, cor, texto) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${cor}" style="border-radius:10px"><a href="${escHtml(href)}" style="display:block;padding:15px 10px;color:#ffffff;font-weight:700;text-decoration:none">${texto}</a></td></tr></table>`;
 const titulo = (texto) => `<div style="font-size:25px;line-height:1.2;font-weight:700">${texto}</div>`;
 const moldura = (loja, miolo, rodape = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f6f6f3" style="background:#f6f6f3;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#111214"><tr><td align="center" style="padding:22px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left"><tr><td>
-<img src="${escHtml(loja)}email-logo.png" alt="Malha" width="104" height="30" style="display:block;margin:0 0 16px;font-size:20px;font-weight:700">
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="padding-right:6px"><img src="${escHtml(loja)}email-simbolo.png" alt="" width="28" height="21" style="display:block"></td><td style="font-family:Inter,Helvetica,Arial,sans-serif;font-size:23px;line-height:30px;font-weight:600;letter-spacing:-0.5px;color:#111214">malha</td></tr></table>
 ${miolo}
 <div style="font-size:13px;color:#5d626b;text-align:center">${rodape}Malha, por Nosso Projeto 3D</div></td></tr></table></td></tr></table>`;
 
