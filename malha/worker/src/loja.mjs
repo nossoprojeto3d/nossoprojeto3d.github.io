@@ -123,6 +123,7 @@ const EVENTOS = ['visita', 'viu', 'tocou', 'compartilhou', 'filamento'];
 const ORIGENS_VISITA = ['instagram', 'whatsapp', 'facebook', 'google', 'tiktok', 'youtube', 'link', 'direto', 'outro'];
 export function eventoValido(b) {
   const evento = String(b.evento || ''), modelo = String(b.modelo || '').slice(0, 80);
+  if (evento === 'aviso' || evento === 'saiu') return ['iphone', 'android'].includes(b.origem) ? { evento, modelo, origem: b.origem } : null; // saída do Instagram: a origem é o aparelho; sem modelo, veio da tela de entrar
   if (!EVENTOS.includes(evento) || (evento === 'visita') !== !modelo) return null; // visita é da loja; o resto é de um modelo
   return { evento, modelo, origem: ORIGENS_VISITA.includes(b.origem) ? b.origem : 'outro' };
 }

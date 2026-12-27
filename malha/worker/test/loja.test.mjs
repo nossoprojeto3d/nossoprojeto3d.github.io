@@ -72,6 +72,9 @@ test('evento da loja: só os conhecidos', () => {
   assert.equal(eventoValido({ evento: 'viu' }), null);
   assert.equal(eventoValido({ evento: 'visita', modelo: 'x' }), null);
   assert.equal(eventoValido({ evento: 'pago', modelo: 'x' }), null);
+  assert.deepEqual(eventoValido({ evento: 'saiu', origem: 'android' }), { evento: 'saiu', modelo: '', origem: 'android' });
+  assert.equal(eventoValido({ evento: 'aviso', modelo: 'x', origem: 'iphone' }).modelo, 'x');
+  assert.equal(eventoValido({ evento: 'saiu', modelo: 'x', origem: 'instagram' }), null);
 });
 test('arquivo do Drive aberto ou fechado', () => {
   assert.equal(arquivoAberto(200, 'https://drive.usercontent.google.com/download?id=1'), true);

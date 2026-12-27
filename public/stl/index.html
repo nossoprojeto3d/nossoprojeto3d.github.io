@@ -333,7 +333,7 @@ document.querySelector('[data-foca]').onclick = async (e) => {
 document.querySelectorAll('[data-exclusivo]').forEach((a) => a.href = ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: '));
 
 /* chegou do Instagram pela folha "Continue no seu navegador": vai direto para a tela e não conta de novo o que já contou lá */
-const CHEGOU = (() => { const q = new URLSearchParams(location.search), ir = q.get('ir') || ''; return /^(entrar|m\/[\w-]+)$/.test(ir) ? { ir, cupom: q.get('cupom') } : {}; })();
+const CHEGOU = (() => { const q = new URLSearchParams(location.search), ir = q.get('ir') || ''; return /^(entrar|m\/[\w-]+)$/.test(ir) ? { ir, cupom: q.get('cupom'), ap: q.get('ap') } : {}; })();
 if (CHEGOU.ir) history.replaceState(null, '', location.pathname + '?o=' + encodeURIComponent(new URLSearchParams(location.search).get('o') || '') + '#/' + CHEGOU.ir);
 if (CHEGOU.ir) ['visita.', ...(CHEGOU.ir[1] === '/' ? ['viu.', 'tocou.'].map((x) => x + CHEGOU.ir.slice(2)) : [])].forEach((x) => sessionStorage.setItem('malha.c.' + x, '1'));
 /* contagem de uso: só números por dia, modelo e origem (nada que identifique a pessoa); cada um conta uma vez por visita */
@@ -344,12 +344,12 @@ const ORIGEM = (() => {
     : q.get('o') === 'link' ? 'link' : document.referrer && !document.referrer.startsWith(location.origin) ? 'outro' : 'direto');
   sessionStorage.setItem('malha.origem', o); return o;
 })();
-async function conta(evento, modelo = '') {
+async function conta(evento, modelo = '', origem = ORIGEM) {
   const k = 'malha.c.' + evento + '.' + modelo;
   if (sessionStorage.getItem(k)) return;
   sessionStorage.setItem(k, '1');
   if (await S.casa) return; // as contas da casa não entram
-  fetch(API + '/api/evento', { method: 'POST', keepalive: true, body: JSON.stringify({ evento, modelo, origem: ORIGEM }) }).catch(() => {});
+  fetch(API + '/api/evento', { method: 'POST', keepalive: true, body: JSON.stringify({ evento, modelo, origem }) }).catch(() => {});
 }
 
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('on'), 2600); }
@@ -788,7 +788,8 @@ const baixaFora = (url, pago, fim) => abreFora({ link: url, tela: '#/baixa/' + u
   sub: LIMITA + (IOS ? ' No seu navegador o download já vai estar pronto, por 10 minutos:' : ' O link abaixo já está liberado e vale por 10 minutos.') });
 /* comprar e entrar só fora do app, para ninguém pagar e travar no download (26/12/2026); ?ir= porque o intent:// do Android não leva o # */
 function entraFora(ir, para, passo, cupom) {
-  const link = location.origin + location.pathname + '?' + new URLSearchParams({ o: ORIGEM, ir, ...(cupom && { cupom }) });
+  const link = location.origin + location.pathname + '?' + new URLSearchParams({ o: ORIGEM, ir, ap: IOS ? 'iphone' : 'android', ...(cupom && { cupom }) });
+  conta('aviso', ir.startsWith('m/') ? ir.slice(2) : '', IOS ? 'iphone' : 'android'); // o par é o 'saiu', contado quando o link abre fora do app
   abreFora({ link, tela: link, passo, copiar: 'Copiar link', sub: `${LIMITA} No seu navegador você entra${para === 'comprar' ? ', paga' : ''} e baixa sem travar${IOS ? ':' : '.'}` });
 }
 /* chegou do menu ⋯ do Instagram com o link de uso único no endereço; espera o toque para não gastar o link sozinho */
@@ -964,6 +965,7 @@ addEventListener('hashchange', () => {
   t.ready.catch(() => {}); t.finished.catch(() => {}).then(() => nomeia(''));
 });
 topo(); rota(); conta('visita');
+if (CHEGOU.ap && !NO_APP) conta('saiu', CHEGOU.ir.startsWith('m/') ? CHEGOU.ir.slice(2) : '', CHEGOU.ap);
 </script>
 </body>
 </html>

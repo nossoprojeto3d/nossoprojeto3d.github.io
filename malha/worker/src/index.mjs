@@ -642,10 +642,11 @@ async function desempenho(req, env) {
   const p = periodoDe(new URL(req.url), 4000);
   if (!p) return erro(req, 'periodo');
   const ini = Math.max(p.ini, INICIO_CONTAGEM);
-  const [ms, ev, og, gerados, pagos] = await Promise.all([
+  const [ms, ev, og, saida, gerados, pagos] = await Promise.all([
     todos(env, 'select id, nome, preco, fotos, ficha, publicado from modelos where excluido = 0'),
     todos(env, 'select modelo, evento, sum(n) as n from metricas where dia >= ? and dia <= ? group by modelo, evento', p.de, p.ate),
     todos(env, `select origem, sum(n) as n from metricas where dia >= ? and dia <= ? and evento = 'visita' group by origem order by n desc`, p.de, p.ate),
+    todos(env, `select origem as aparelho, sum(case when evento = 'aviso' then n else 0 end) as avisos, sum(case when evento = 'saiu' then n else 0 end) as sairam from metricas where dia >= ? and dia <= ? and evento in ('aviso', 'saiu') group by origem`, p.de, p.ate),
     todos(env, `select modelo, count(*) as n from pedidos p where valor > 0 and criado >= ? and criado < ? and ${SEM_TESTE} group by modelo`, ini, p.fim),
     todos(env, `select modelo, count(*) as n, sum(valor) as total, sum(exists (select 1 from downloads d where d.pedido = p.id and d.usado is not null)) as baixaram
       from pedidos p where status = 'pago' and pago >= ? and pago < ? and ${SEM_TESTE} group by modelo`, ini, p.fim),
@@ -657,7 +658,7 @@ async function desempenho(req, env) {
       pix: g ? g.n : 0, fora, pegaram: fora ? n(m.id, 'tocou') : v.n || 0, // no MakerWorld só dá para saber quem foi para lá
       baixaram: v.baixaram || 0, total: v.total || 0 };
   }).filter((m) => m.publicado || m.viu || m.pegaram).sort((a, b) => b.viu - a.viu || b.pegaram - a.pegaram);
-  return json(req, { periodo: { de: p.de, ate: p.ate }, inicio: INICIO_CONTAGEM, visitas: n('', 'visita'), origens: og, modelos, dicas: dicas(modelos) });
+  return json(req, { periodo: { de: p.de, ate: p.ate }, inicio: INICIO_CONTAGEM, visitas: n('', 'visita'), origens: og, saida, modelos, dicas: dicas(modelos) });
 }
 /* GET /api/painel/drive: arquivos ZIP/3MF da pasta que ainda não são de nenhum modelo (nem dos excluídos) */
 async function semCadastro(req, env) {
