@@ -133,12 +133,13 @@ export function eventoValido(b) {
 
 /* caminho da venda (aba Desempenho), por modelo e aparelho. mt = metricas; pd = pessoas que geraram Pix, pagaram e baixaram.
    Só entra o que tem aparelho: a medição completa começou junto com ele (26/12/2026). */
+const DETALHES = ['aviso', 'saiu', 'ficou', 'fotos', 'leu', 'parecido', 'quem', 'cupom', 'entrar', 'codigo', 'entrou', 'confirmar', 'ajuda', 'erro-email', 'erro-codigo', 'erro-compra', 'erro-baixar'];
 export function fluxoVenda(mt, pd) {
-  const l = {}, de = (modelo, aparelho) => l[modelo + ' ' + aparelho] ||= { modelo, aparelho, viu: 0, tocou: 0, aviso: 0, saiu: 0, pronto: 0, pix: 0, copiou: 0, pagou: 0, baixou: 0 };
+  const l = {}, de = (modelo, aparelho) => l[modelo + ' ' + aparelho] ||= { modelo, aparelho, viu: 0, tocou: 0, pronto: 0, pix: 0, copiou: 0, pagou: 0, baixou: 0, aceite: 0, ...Object.fromEntries(DETALHES.map((d) => [d, 0])) };
   // 'saiu' conta no aparelho em que a pessoa estava no Instagram, mesmo que ela cole o link no computador
   for (const x of mt) if (x.aparelho && x.modelo) { const f = de(x.modelo, x.evento === 'saiu' ? (x.origem === 'iphone' ? 'ios' : 'android') : x.aparelho); if (x.evento in f) f[x.evento] += x.n; }
-  for (const x of pd) Object.assign(de(x.modelo, x.aparelho), { pix: x.pix, pagou: x.pagou, baixou: x.baixou });
-  return Object.values(l).map(({ aviso, saiu, ...f }) => ({ ...f, navegador: Math.max(0, Math.min(f.tocou, f.tocou - aviso + saiu)), // fora do Instagram não há aviso: passa direto
+  for (const x of pd) Object.assign(de(x.modelo, x.aparelho), { pix: x.pix, pagou: x.pagou, baixou: x.baixou, aceite: x.aceite });
+  return Object.values(l).map((f) => ({ ...f, navegador: Math.max(0, Math.min(f.tocou, f.tocou - f.aviso + f.saiu)), // fora do Instagram não há aviso: passa direto
     copiou: f.aparelho === 'web' ? f.pix : f.copiou })); // no computador se paga lendo o QR
 }
 

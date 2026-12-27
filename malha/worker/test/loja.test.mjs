@@ -147,9 +147,10 @@ test('aparelho pelo navegador, inclusive dentro do Instagram', () => {
 
 test('caminho da venda por aparelho', () => {
   const e = (evento, n, aparelho = 'ios', origem = 'instagram') => ({ modelo: 'a', evento, n, aparelho, origem });
-  const f = fluxoVenda([e('viu', 50), e('viu', 9, ''), e('tocou', 30), e('aviso', 28, 'ios', 'iphone'), e('saiu', 10, 'ios', 'iphone'), e('saiu', 2, 'web', 'iphone'), e('pronto', 11), e('copiou', 8), e('tocou', 4, 'web'), e('copiou', 1, 'web')],
-    [{ modelo: 'a', aparelho: 'ios', pix: 10, pagou: 7, baixou: 6 }, { modelo: 'a', aparelho: 'web', pix: 3, pagou: 3, baixou: 3 }]);
-  assert.deepEqual(f.find((x) => x.aparelho === 'ios'), { modelo: 'a', aparelho: 'ios', viu: 50, tocou: 30, navegador: 14, pronto: 11, pix: 10, copiou: 8, pagou: 7, baixou: 6 });
+  const f = fluxoVenda([e('viu', 50), e('viu', 9, ''), e('tocou', 30), e('aviso', 28, 'ios', 'iphone'), e('saiu', 10, 'ios', 'iphone'), e('saiu', 2, 'web', 'iphone'), e('pronto', 11), e('copiou', 8), e('erro-codigo', 2), e('tocou', 4, 'web'), e('copiou', 1, 'web')],
+    [{ modelo: 'a', aparelho: 'ios', pix: 10, pagou: 7, baixou: 6, aceite: 5 }, { modelo: 'a', aparelho: 'web', pix: 3, pagou: 3, baixou: 3, aceite: 3 }]);
+  const { viu, tocou, navegador, pronto, pix, copiou, pagou, baixou, aceite, saiu, 'erro-codigo': errou } = f.find((x) => x.aparelho === 'ios');
+  assert.deepEqual({ viu, tocou, navegador, pronto, pix, copiou, pagou, baixou, aceite, saiu, errou }, { viu: 50, tocou: 30, navegador: 14, pronto: 11, pix: 10, copiou: 8, pagou: 7, baixou: 6, aceite: 5, saiu: 12, errou: 2 });
   const w = f.find((x) => x.aparelho === 'web'); assert.equal(w.navegador, 4); assert.equal(w.copiou, 3);
   assert.equal(f.length, 2);
 });

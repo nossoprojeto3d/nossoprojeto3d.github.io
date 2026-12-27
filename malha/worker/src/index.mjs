@@ -658,8 +658,8 @@ async function desempenho(req, env) {
     todos(env, 'select id, nome, preco, fotos, ficha, publicado from modelos where excluido = 0'),
     todos(env, 'select modelo, evento, sum(n) as n from metricas where dia >= ? and dia <= ? group by modelo, evento', p.de, p.ate),
     todos(env, `select origem, sum(n) as n from metricas where dia >= ? and dia <= ? and evento = 'visita' group by origem order by n desc`, p.de, p.ate),
-    todos(env, `select modelo, aparelho, evento, origem, sum(n) as n from metricas where dia >= ? and dia <= ? and aparelho <> '' and evento in ('viu', 'tocou', 'aviso', 'saiu', 'pronto', 'copiou') group by modelo, aparelho, evento, origem`, p.de, p.ate),
-    todos(env, `select modelo, aparelho, count(distinct cliente) as pix, count(distinct case when status in ('pago', 'devolvido') then cliente end) as pagou,
+    todos(env, `select modelo, aparelho, evento, origem, sum(n) as n from metricas where dia >= ? and dia <= ? and aparelho <> '' and modelo <> '' group by modelo, aparelho, evento, origem`, p.de, p.ate),
+    todos(env, `select modelo, aparelho, count(distinct cliente) as pix, count(distinct case when status in ('pago', 'devolvido') then cliente end) as pagou, count(distinct case when aceite is not null then cliente end) as aceite,
       count(distinct case when exists (select 1 from downloads d where d.pedido = p.id and d.usado is not null) then cliente end) as baixou
       from pedidos p where valor > 0 and aparelho is not null and criado >= ? and criado < ? and ${SEM_TESTE} group by modelo, aparelho`, ini, p.fim),
     todos(env, `select modelo, count(*) as n from pedidos p where valor > 0 and criado >= ? and criado < ? and ${SEM_TESTE} group by modelo`, ini, p.fim),

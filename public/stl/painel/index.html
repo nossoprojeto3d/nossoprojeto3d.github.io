@@ -67,6 +67,8 @@ a{color:var(--a2)}
 .cam{margin-bottom:12px}.cam .fil{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px}.cam .per{margin:0}.cam .perde{padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.45;color:var(--m)}.cam .perde.tem{background:color-mix(in srgb,var(--alerta) 11%,var(--s1));border-color:color-mix(in srgb,var(--alerta) 45%,var(--h))}.cam .perde.tem b{color:var(--alerta)}
 .cam .duas{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}.cam .bloco{padding:14px 16px}.cam .barra .l{align-items:baseline}.cam .barra .l small{font:400 12px var(--fonte);color:var(--sub);margin-left:8px}.cam .barra .tr i{background:var(--a)}
 .cam .ruim .l,.cam .ruim .l small{color:var(--alerta)}.cam .ruim .tr i{background:var(--alerta)}
+.cam .pas{padding:8px 0}.cam .pas .barra{margin:0}.cam summary{list-style:none;cursor:pointer}.cam summary::-webkit-details-marker{display:none}.cam .pas .seta{display:inline-block;width:16px;height:16px;margin:0 0 -3px 4px}.cam details[open] .seta{transform:rotate(180deg)}
+.cam .prob{display:inline-block;font-size:12px;color:var(--alerta);white-space:nowrap}.cam .det{margin-top:8px;padding:6px 12px;background:var(--s2);border-radius:10px;font-size:14px;color:var(--m)}.cam .det div{display:flex;justify-content:space-between;gap:12px;padding:4px 0}.cam .det b{font:500 13px var(--mono);color:var(--ink)}.cam .det .e,.cam .det .e b{color:var(--alerta)}
 @media (max-width:360px){.cam .per button{padding:0 5px;font-size:13px}}@media (min-width:760px){.cam .fil{grid-template-columns:minmax(0,1fr) auto}}@media (min-width:1100px){.cam .duas{grid-template-columns:minmax(0,1fr) 330px}}
 .des{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}.des .bloco{padding:14px 16px}.des .dicas{background:color-mix(in srgb,var(--a) 9%,var(--s1));border-color:color-mix(in srgb,var(--a) 35%,var(--h))}
 .dicas p{font-size:14px;line-height:1.45;margin-top:8px;color:var(--m)}.dicas p b{color:var(--ink);font-weight:500}
@@ -510,6 +512,13 @@ let perDes = 7;
 const APARELHOS = [['ios', 'iPhone'], ['android', 'Android'], ['web', 'Computador']], filtroCam = { modelo: '', ap: '' };
 const PASSOS = [['viu', 'Viram o produto'], ['tocou', 'Tocaram em comprar'], ['navegador', 'Abriram no navegador', 'pararam no aviso “Continue no seu navegador”'], ['pronto', 'Entraram com e-mail', 'não terminaram de entrar com o e-mail'],
   ['pix', 'Geraram o Pix', 'entraram e ficaram sem o Pix'], ['copiou', 'Copiaram o código', 'geraram o Pix e não copiaram o código'], ['pagou', 'Pagaram', 'chegaram ao Pix e não pagaram'], ['baixou', 'Baixaram', 'pagaram e ainda não baixaram']];
+/* detalhes que abrem dentro de cada passo (opção A de 26/12/2026); o terceiro item marca problema: fica laranja quando passa de zero */
+const DENTRO = { viu: [['ficou', 'Ficaram 10 segundos'], ['fotos', 'Passaram as fotos'], ['leu', 'Leram até o fim'], ['parecido', 'Foram para outro modelo'], ['quem', 'Abriram “Quem imprimiu”'], ['cupom', 'Abriram o cupom']],
+  navegador: [['aviso', 'Viram o aviso do Instagram'], ['saiu', 'Saíram do Instagram e abriram a loja']],
+  pronto: [['entrar', 'Abriram a tela de entrar'], ['codigo', 'Pediram o código'], ['entrou', 'Entraram com o código'], ['erro-codigo', 'Erraram o código', 1], ['erro-email', 'O e-mail do código não saiu', 1]],
+  pix: [['erro-compra', 'O Pix não foi criado', 1]], pagou: [['ajuda', 'Pediram ajuda no WhatsApp', 1]],
+  baixou: [['confirmar', 'Viram a caixinha antes de baixar'], ['aceite', 'Marcaram a caixinha'], ['erro-baixar', 'Download barrado no navegador', 1]] };
+const abertos = new Set(); // continua aberto ao trocar o filtro ou atualizar
 const GENTE_MINIMA = 10; // com menos gente que isso num passo, uma pessoa muda tudo
 function caminho(R) {
   const el = $('#caminho'), pagos = R.modelos.filter((m) => m.preco && !m.fora), n = (x) => x.toLocaleString('pt-BR');
@@ -527,10 +536,13 @@ function caminho(R) {
   el.innerHTML = `<div class="fil"><select class="campo" id="cam-m" aria-label="Produto"><option value="">Todos os produtos pagos</option>${pagos.map((m) => `<option value="${esc(m.id)}"${m.id === filtroCam.modelo ? ' selected' : ''}>${esc(m.nome)}</option>`).join('')}</select>
       <div class="per" role="group" aria-label="Aparelho">${[['', 'Todos'], ...APARELHOS].map(([v, t]) => `<button data-ap="${v}" aria-pressed="${v === filtroCam.ap}">${t}</button>`).join('')}</div></div>
     <p class="card perde${pior ? ' tem' : ''}">${pior ? `<b>Onde mais perde:</b> no ${pior.nome === 'Computador' ? 'computador' : pior.nome}, ${n(pior.perdeu)} de ${n(pior.de)} ${pior.texto}.` : `<b>Onde mais perde:</b> ${soma(filtroCam.ap, 'tocou') < GENTE_MINIMA ? 'ainda é pouca gente para dizer. Aparece quando pelo menos ' + GENTE_MINIMA + ' pessoas do mesmo aparelho tocarem em comprar.' : 'quase todo mundo que tocou em comprar foi até o fim.'}`}</p>
-    <div class="duas"><div class="card bloco"><b>Caminho da venda</b>${passos.map(([k, t], i) => { const q = soma(filtroCam.ap, k), antes = i ? soma(filtroCam.ap, passos[i - 1][0]) : 0;
-      return `<div class="barra${pior && pior.k === k ? ' ruim' : ''}"><div class="l"><span>${t}</span><b>${n(q)}${antes ? `<small>${Math.min(100, Math.round(q / antes * 100))}% seguiram</small>` : ''}</b></div><div class="tr"><i style="width:${Math.sqrt(q / topo) * 100}%"></i></div></div>`; }).join('')}</div>
+    <div class="duas"><div class="card bloco"><b>Caminho da venda</b><p class="lab">Toque num passo com seta para ver os detalhes</p>${passos.map(([k, t], i) => { const q = soma(filtroCam.ap, k), antes = i ? soma(filtroCam.ap, passos[i - 1][0]) : 0;
+      const dentro = DENTRO[k], prob = dentro ? dentro.reduce((s, [d, , e]) => s + (e ? soma(filtroCam.ap, d) : 0), 0) : 0;
+      const barra = `<div class="barra${pior && pior.k === k ? ' ruim' : ''}"><div class="l"><span>${t}${dentro ? '<svg class="seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' : ''}${prob ? ` <span class="prob">${n(prob)} problema${prob > 1 ? 's' : ''}</span>` : ''}</span><b>${n(q)}${antes ? `<small>${Math.min(100, Math.round(q / antes * 100))}% seguiram</small>` : ''}</b></div><div class="tr"><i style="width:${Math.sqrt(q / topo) * 100}%"></i></div></div>`;
+      return dentro ? `<details class="pas" data-pas="${k}"${abertos.has(k) ? ' open' : ''}><summary>${barra}</summary><div class="det">${dentro.map(([d, nome, e]) => { const v = soma(filtroCam.ap, d); return `<div${e && v ? ' class="e"' : ''}><span>${nome}</span><b>${n(v)}</b></div>`; }).join('')}</div></details>` : `<div class="pas">${barra}</div>`; }).join('')}</div>
       <div class="card bloco"><b>Por aparelho</b>${APARELHOS.map(([ap, t], i) => `<div class="barra"><div class="l"><span>${t}</span><b>${n(soma(ap, 'pagou'))} de ${n(soma(ap, 'viu'))} pagaram</b></div><div class="tr"><i style="width:${taxas[i] / maior * 100}%"></i></div></div>`).join('')}</div></div>
     <p class="lab" style="margin:10px 0 0">Só produtos pagos, contados a partir da noite de 26/12/2026. No computador o Pix pode ser pago pelo QR, sem copiar o código.</p>`;
+  el.querySelectorAll('[data-pas]').forEach((d) => d.ontoggle = () => abertos[d.open ? 'add' : 'delete'](d.dataset.pas));
   $('#cam-m').onchange = (e) => { filtroCam.modelo = e.target.value; caminho(R); $('#cam-m').focus(); };
   el.querySelectorAll('[data-ap]').forEach((b) => b.onclick = () => { filtroCam.ap = b.dataset.ap; caminho(R); $(`[data-ap="${filtroCam.ap}"]`, el).focus(); });
 }
