@@ -623,7 +623,7 @@ function telaEntrar() {
   marcaAba('');
   if (S.token) { location.hash = '#/meus'; return; }
   if (NO_APP) {
-    tela.innerHTML = `<div class="centro"><img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto"><h1 class="D">Entrar na Malha</h1><p class="sub">Pelo ${NAV}, para seus arquivos baixarem sem travar.</p><button class="bt cheio" type="button" style="margin-top:20px">Ver como abrir</button></div>`;
+    tela.innerHTML = `<div class="centro"><img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto"><h1 class="D">Entrar na Malha</h1><p class="sub">Pelo seu navegador, para seus arquivos baixarem sem travar.</p><button class="bt cheio" type="button" style="margin-top:20px">Ver como abrir</button></div>`;
     const abre = $('button', tela).onclick = () => entraFora('entrar', 'entrar', 'A loja abre na tela de entrar.'); return abre();
   }
   tela.innerHTML = `<div class="centro">
@@ -766,15 +766,14 @@ const NO_APP = /Instagram|FBAN|FBAV|FB_IAB|Barcelona/i.test(navigator.userAgent)
 const APP = /Barcelona/i.test(navigator.userAgent) ? 'Threads' : /Instagram/i.test(navigator.userAgent) ? 'Instagram' : 'Facebook', LIMITA = `<b style="color:var(--ink)">Você está no navegador do ${APP}</b>, que não deixa baixar arquivos.`;
 /* o menu ⋯ do app abre no navegador o endereço que está na tela: enquanto a folha está aberta, ele vira o `tela` (sem precisar entrar de novo).
    No iPhone não há botão: o Instagram ignora x-safari-https (visto em 26/12/2026) */
-const NAV = IOS ? 'seu navegador' : 'Chrome'; // no iPhone abre o navegador padrão da pessoa, nem sempre o Safari
 function abreFora({ sub, passo, pc, tela: endereco, link, copiar, fim = () => {} }) {
   const antes = location.href; history.replaceState(null, '', endereco);
-  const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', `Continue no ${NAV}`);
-  f.innerHTML = `<div class="card in${IOS ? ' esq' : ''}"><b class="D" style="font-size:19px">Continue no ${NAV}</b>
+  const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Continue no seu navegador');
+  f.innerHTML = `<div class="card in${IOS ? ' esq' : ''}"><b class="D" style="font-size:19px">Continue no seu navegador</b>
     <p class="sub">${sub}</p>
     ${IOS ? `<div class="passo"><i>1</i><span><b>Toque em ⋯</b>Fica no canto de cima da tela.</span></div>
     <div class="passo"><i>2</i><span><b>Escolha “Abrir no navegador externo”</b>${passo}</span></div>`
-    : `<a class="bt cheio" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no Chrome</a>`}
+    : `<a class="bt cheio" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no navegador</a>`}
     <button class="bt2 cheio" type="button" data-copia>${copiar}</button>
     <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no seu navegador.' : 'Se não abrir: toque em ⋯ no canto da tela e escolha abrir no navegador.'}</p>
     ${pc ? `<p class="dica-pc">${pc}</p>` : ''}
@@ -782,7 +781,7 @@ function abreFora({ sub, passo, pc, tela: endereco, link, copiar, fim = () => {}
   document.body.appendChild(f);
   f.onclick = async (e) => {
     if (e.target === f || e.target.closest('[data-fecha]')) { f.remove(); history.replaceState(null, '', antes); fim(); }
-    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(link); aviso(`Link copiado. Cole no ${NAV}.`); } catch (er) { prompt('Copie o link:', link); } }
+    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(link); aviso('Link copiado. Cole no seu navegador.'); } catch (er) { prompt('Copie o link:', link); } }
   };
 }
 const peloPc = (pago) => '<b>Mais simples: baixe no computador</b>' + (pago ? 'Abra lá o e-mail da compra e clique em Baixar agora. Não precisa entrar na conta e vale por 7 dias.' : 'Entre na Malha por lá, com o mesmo e-mail, e abra Meus arquivos.'); // sem custo não manda e-mail
@@ -791,7 +790,7 @@ const baixaFora = (url, pago, fim) => abreFora({ link: url, tela: '#/baixa/' + u
 /* comprar e entrar só fora do app, para ninguém pagar e travar no download (26/12/2026); ?ir= porque o intent:// do Android não leva o # */
 function entraFora(ir, para, passo, cupom) {
   const link = location.origin + location.pathname + '?' + new URLSearchParams({ o: ORIGEM, ir, ...(cupom && { cupom }) });
-  abreFora({ link, tela: link, passo, copiar: 'Copiar link', sub: `${LIMITA} No ${NAV} você entra${para === 'comprar' ? ', paga' : ''} e baixa sem travar${IOS ? ':' : '.'}` });
+  abreFora({ link, tela: link, passo, copiar: 'Copiar link', sub: `${LIMITA} No seu navegador você entra${para === 'comprar' ? ', paga' : ''} e baixa sem travar${IOS ? ':' : '.'}` });
 }
 /* chegou do menu ⋯ do Instagram com o link de uso único no endereço; espera o toque para não gastar o link sozinho */
 function telaBaixa(id) {
