@@ -178,7 +178,7 @@ body:has(.cupom) .aviso{bottom:calc(var(--abas) + 184px)}
 .cq .c{padding:12px;display:grid;gap:10px;flex:1;align-content:space-between}.cq .tx{font-size:14px;line-height:1.45;color:var(--m);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}.cq.sem .tx{-webkit-line-clamp:9}
 .pess{display:flex;gap:8px;align-items:center;font-size:13px;min-width:0}.pess .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a2)}.pess b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quem .mais{display:none}
-.folha .in.esq{text-align:left}.folha .in{max-height:calc((100dvh - 24px) / var(--z));overflow-y:auto}.passo{display:flex;gap:12px;padding-top:12px;border-top:1px solid var(--h);font-size:14px;line-height:1.45;color:var(--m)}.passo i{font-style:normal;font-weight:600;width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a2)}.passo b{display:block;font-weight:500;color:var(--ink)}.passo span{min-width:0;overflow-wrap:anywhere}
+.folha .in.esq{text-align:left}.folha .in{max-height:calc((100dvh - 24px) / var(--z));overflow-y:auto}.pontinhos{width:28px;height:28px;vertical-align:middle;margin:-4px 0 -2px 4px}.passo{display:flex;gap:12px;padding-top:12px;border-top:1px solid var(--h);font-size:14px;line-height:1.45;color:var(--m)}.passo i{font-style:normal;font-weight:600;width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--a) 16%,transparent);color:var(--a2)}.passo b{display:block;font-weight:500;color:var(--ink)}.passo span{min-width:0;overflow-wrap:anywhere}
 .folha label{display:grid;gap:6px;font-size:13px;color:var(--m)}.folha textarea.campo{min-height:96px;resize:vertical}.folha .ver-foto{width:100%;border-radius:10px;max-height:calc(60dvh / var(--z));object-fit:contain;background:var(--s2)}
 .desc{color:var(--m);font-size:15px;line-height:1.55;margin-top:14px;white-space:pre-line;overflow-wrap:anywhere}.desc a{color:var(--a2)}
 /* entrar */
@@ -770,11 +770,11 @@ function abreFora({ sub, passo, pc, tela: endereco, link, copiar, fim = () => {}
   const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Continue no seu navegador');
   f.innerHTML = `<div class="card in${IOS ? ' esq' : ''}"><b class="D" style="font-size:19px">Continue no seu navegador</b>
     <p class="sub">${sub}</p>
-    ${IOS ? `<div class="passo"><i>1</i><span><b>Toque em ⋯</b>Fica no canto de cima da tela.</span></div>
+    ${IOS ? `<div class="passo"><i>1</i><span><b>Toque neste botão <svg class="pontinhos" viewBox="0 0 28 28" role="img" aria-label="três pontinhos"><circle cx="14" cy="14" r="13.5" fill="#2b3036" stroke="#6b7178"/><g fill="#fff"><circle cx="8.5" cy="14" r="1.8"/><circle cx="14" cy="14" r="1.8"/><circle cx="19.5" cy="14" r="1.8"/></g></svg></b>Fica no canto de cima da tela, à direita.</span></div>
     <div class="passo"><i>2</i><span><b>Escolha “Abrir no navegador externo”</b>${passo}</span></div>`
     : `<a class="bt cheio" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no navegador</a>`}
     <button class="bt2 cheio" type="button" data-copia>${copiar}</button>
-    <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no seu navegador.' : 'Se não abrir: toque em ⋯ no canto da tela e escolha abrir no navegador.'}</p>
+    <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no seu navegador.' : 'Se não abrir: toque nos três pontinhos no canto da tela e escolha abrir no navegador.'}</p>
     ${pc ? `<p class="dica-pc">${pc}</p>` : ''}
     <button class="link" type="button" data-fecha>Fechar</button></div>`;
   document.body.appendChild(f);
