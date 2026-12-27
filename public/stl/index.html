@@ -772,7 +772,7 @@ function abreFora({ para, sub, passo, pc, tela: endereco, link, copiar, fim = ()
   f.innerHTML = `<div class="card in${IOS ? ' esq' : ''}"><b class="D" style="font-size:19px">Abra no ${NAV} para ${para}</b>
     <p class="sub">${sub}</p>
     ${IOS ? `<div class="passo"><i>1</i><span><b>Toque em ⋯</b>Fica no canto de cima da tela.</span></div>
-    <div class="passo"><i>2</i><span><b>Escolha abrir no navegador</b>${passo}</span></div>`
+    <div class="passo"><i>2</i><span><b>Escolha “Abrir no navegador externo”</b>${passo}</span></div>`
     : `<a class="bt cheio" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no Chrome</a>`}
     <button class="bt2 cheio" type="button" data-copia>${copiar}</button>
     <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no Safari.' : 'Se não abrir: toque em ⋯ no canto da tela e escolha abrir no navegador.'}</p>
