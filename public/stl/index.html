@@ -228,6 +228,7 @@ body:has(.cupom) .aviso{bottom:calc(var(--abas) + 184px)}
 @media (prefers-reduced-motion:reduce){.roda{animation-duration:2s}}
 .folha{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
 .folha .in{width:100%;max-width:440px;padding:20px;display:grid;gap:12px;text-align:center}.folha .link{justify-self:center;min-height:44px}
+.dica-pc{background:var(--s2);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;color:var(--m);text-align:left}.dica-pc b{display:block;color:var(--ink)}
 
 @media (min-width:901px){
   body{padding-bottom:0;--abas:0px}
@@ -331,6 +332,10 @@ document.querySelector('[data-foca]').onclick = async (e) => {
 
 document.querySelectorAll('[data-exclusivo]').forEach((a) => a.href = ZAP + encodeURIComponent('Oi! Vim pela Malha e quero um arquivo 3D exclusivo: '));
 
+/* chegou do Instagram pela folha "Abra no Safari": vai direto para a tela e não conta de novo o que já contou lá */
+const CHEGOU = (() => { const q = new URLSearchParams(location.search), ir = q.get('ir') || ''; return /^(entrar|m\/[\w-]+)$/.test(ir) ? { ir, cupom: q.get('cupom') } : {}; })();
+if (CHEGOU.ir) history.replaceState(null, '', location.pathname + '?o=' + encodeURIComponent(new URLSearchParams(location.search).get('o') || '') + '#/' + CHEGOU.ir);
+if (CHEGOU.ir) ['visita.', ...(CHEGOU.ir[1] === '/' ? ['viu.', 'tocou.'].map((x) => x + CHEGOU.ir.slice(2)) : [])].forEach((x) => sessionStorage.setItem('malha.c.' + x, '1'));
 /* contagem de uso: só números por dia, modelo e origem (nada que identifique a pessoa); cada um conta uma vez por visita */
 const ORIGEM = (() => {
   const guardada = sessionStorage.getItem('malha.origem'); if (guardada) return guardada;
@@ -510,9 +515,11 @@ async function telaModelo(id) {
     };
   };
   if (caixa) fechado();
+  if (caixa && CHEGOU.cupom) { const codigo = CHEGOU.cupom; CHEGOU.cupom = ''; api('/api/cupom', { codigo, modelo: m.id }).then(aplicado).catch(() => {}); }
   $('#comprar').onclick = async (ev) => {
     conta('tocou', m.id);
     if (fora(m)) return; // é um link: o navegador abre o MakerWorld
+    if (NO_APP) return entraFora('m/' + m.id, m.preco ? 'comprar' : 'baixar', 'O Safari abre neste mesmo modelo.', cupom && cupom.codigo);
     const ac = $('#aceite');
     if (ac && !ac.checked) {
       const l = ac.closest('.aceite'); $('b', l).textContent = 'Marque aqui para continuar';
@@ -615,6 +622,10 @@ function ligaTurnstile() {
 function telaEntrar() {
   marcaAba('');
   if (S.token) { location.hash = '#/meus'; return; }
+  if (NO_APP) {
+    tela.innerHTML = `<div class="centro"><img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto"><h1 class="D">Entrar na Malha</h1><p class="sub">Pelo ${NAV}, para seus arquivos baixarem sem travar.</p><button class="bt cheio" type="button" style="margin-top:20px">Ver como abrir</button></div>`;
+    const abre = $('button', tela).onclick = () => entraFora('entrar', 'entrar', 'O Safari abre na tela de entrar.'); return abre();
+  }
   tela.innerHTML = `<div class="centro">
     <img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto">
     <h1 class="D">Entrar na Malha</h1><p class="sub">Sem senha: mandamos um código para o seu e-mail.</p>
@@ -739,8 +750,9 @@ async function telaOk(id) {
     <h1 class="D">${a.valor ? 'Pagamento recebido' : 'Liberado!'}</h1><p class="sub">${esc(m.nome)} está liberado e fica guardado em Meus arquivos.</p>
     ${m.conteudo.length ? `<div class="card arquivos">${m.conteudo.map((x) => `<div><span>${esc(x.nome.split('/').pop())}</span><span class="sub">${mb(x.tamanho)}</span></div>`).join('')}</div>` : ''}
     ${temBambu(m) ? `<button class="bt cheio" style="margin-top:16px" data-bambu="${esc(a.id)}" data-nome="${esc(m.nome)}">Abrir no Bambu Studio</button>` : ''}
-    <button class="${temBambu(m) ? 'bt2' : 'bt'} cheio" style="margin-top:${temBambu(m) ? 10 : 16}px" data-baixar="${esc(a.id)}"${daZip(m)}>${so1(m) ? 'Baixar' : 'Baixar tudo'}${total ? ` (${so1(m) || 'ZIP'}, ${mb(total)})` : ''}</button>
+    <button class="${temBambu(m) ? 'bt2' : 'bt'} cheio" style="margin-top:${temBambu(m) ? 10 : 16}px" data-baixar="${esc(a.id)}"${a.valor ? ' data-pago' : ''}${daZip(m)}>${so1(m) ? 'Baixar' : 'Baixar tudo'}${total ? ` (${so1(m) || 'ZIP'}, ${mb(total)})` : ''}</button>
     ${temBambu(m) ? '<p class="lab" style="margin-top:10px">O Bambu Studio pergunta se você confia no site: toque em Sim.</p>' : ''}
+    ${CELULAR ? `<p class="dica-pc" style="margin-top:12px">${peloPc(a.valor)}</p>` : ''}
     <p class="lab" style="margin-top:10px">Baixe quantas vezes quiser. Fica guardado em Meus arquivos.</p>
     ${a.valor ? ajudaPix({ id: a.id, modelo: m }, true) : ''}</div><div>
     ${m.cores.length ? `<h2 class="secao" style="margin-top:24px">Já tem as cores?</h2>${m.cores.map((c) => `<div class="cor"><i class="bola" style="background:${esc(c.hex || '#888')}"></i><span>${esc(c.nome)} <span class="lab">${esc(c.marca || '')}</span></span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener noreferrer sponsored">Comprar</a>` : ''}</div>`).join('')}` : ''}
@@ -751,24 +763,34 @@ async function telaOk(id) {
 
 /* navegador de dentro do Instagram, Facebook e Threads não baixa arquivo: fica carregando para sempre */
 const NO_APP = /Instagram|FBAN|FBAV|FB_IAB|Barcelona/i.test(navigator.userAgent), IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-function abreFora(url, depois) {
-  /* o menu ⋯ do app abre no navegador o endereço que está na tela: deixa nele o download pronto, sem precisar entrar de novo.
-     No iPhone não há botão: o Instagram ignora x-safari-https (visto em 26/12/2026) */
-  const antes = location.href, nav = IOS ? 'Safari' : 'Chrome'; history.replaceState(null, '', '#/baixa/' + url.split('/d/')[1]);
-  const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Abrir o download fora do Instagram');
-  f.innerHTML = `<div class="card in${IOS ? ' esq' : ''}"><b class="D" style="font-size:19px">Abra no ${nav} para baixar</b>
-    <p class="sub">O navegador do Instagram não baixa arquivos.${IOS ? ' No Safari o download já vai estar pronto, por 10 minutos:' : ' O link abaixo já está liberado e vale por 10 minutos.'}</p>
+/* o menu ⋯ do app abre no navegador o endereço que está na tela: enquanto a folha está aberta, ele vira o `tela` (sem precisar entrar de novo).
+   No iPhone não há botão: o Instagram ignora x-safari-https (visto em 26/12/2026) */
+const NAV = IOS ? 'Safari' : 'Chrome';
+function abreFora({ para, sub, passo, pc, tela: endereco, link, copiar, fim = () => {} }) {
+  const antes = location.href; history.replaceState(null, '', endereco);
+  const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', `Abrir no ${NAV} para ${para}`);
+  f.innerHTML = `<div class="card in${IOS ? ' esq' : ''}"><b class="D" style="font-size:19px">Abra no ${NAV} para ${para}</b>
+    <p class="sub">${sub}</p>
     ${IOS ? `<div class="passo"><i>1</i><span><b>Toque em ⋯</b>Fica no canto de cima da tela.</span></div>
-    <div class="passo"><i>2</i><span><b>Escolha abrir no navegador</b>O Safari abre com o botão Baixar arquivo.</span></div>`
-    : `<a class="bt cheio" href="${esc('intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no Chrome</a>`}
-    <button class="bt2 cheio" type="button" data-copia>Copiar link do download</button>
+    <div class="passo"><i>2</i><span><b>Escolha abrir no navegador</b>${passo}</span></div>`
+    : `<a class="bt cheio" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no Chrome</a>`}
+    <button class="bt2 cheio" type="button" data-copia>${copiar}</button>
     <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no Safari.' : 'Se não abrir: toque em ⋯ no canto da tela e escolha abrir no navegador.'}</p>
+    ${pc ? `<p class="dica-pc">${pc}</p>` : ''}
     <button class="link" type="button" data-fecha>Fechar</button></div>`;
   document.body.appendChild(f);
   f.onclick = async (e) => {
-    if (e.target === f || e.target.closest('[data-fecha]')) { f.remove(); history.replaceState(null, '', antes); depois(); }
-    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(url); aviso(`Link copiado. Cole no ${nav}.`); } catch (er) { prompt('Copie o link:', url); } }
+    if (e.target === f || e.target.closest('[data-fecha]')) { f.remove(); history.replaceState(null, '', antes); fim(); }
+    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(link); aviso(`Link copiado. Cole no ${NAV}.`); } catch (er) { prompt('Copie o link:', link); } }
   };
+}
+const peloPc = (pago) => '<b>Mais simples: baixe no computador</b>' + (pago ? 'Abra lá o e-mail da compra e clique em Baixar agora. Não precisa entrar na conta e vale por 7 dias.' : 'Entre na Malha por lá, com o mesmo e-mail, e abra Meus arquivos.'); // sem custo não manda e-mail
+const baixaFora = (url, pago, fim) => abreFora({ para: 'baixar', link: url, tela: '#/baixa/' + url.split('/d/')[1], fim, copiar: 'Copiar link do download', passo: 'O Safari abre com o botão Baixar arquivo.', pc: peloPc(pago),
+  sub: 'O navegador do Instagram não baixa arquivos.' + (IOS ? ' No Safari o download já vai estar pronto, por 10 minutos:' : ' O link abaixo já está liberado e vale por 10 minutos.') });
+/* comprar e entrar só fora do app, para ninguém pagar e travar no download (26/12/2026); ?ir= porque o intent:// do Android não leva o # */
+function entraFora(ir, para, passo, cupom) {
+  const link = location.origin + location.pathname + '?' + new URLSearchParams({ o: ORIGEM, ir, ...(cupom && { cupom }) });
+  abreFora({ para, link, tela: link, passo, copiar: 'Copiar link', pc: para === 'comprar' && '<b>Vai usar no computador?</b>Depois de pagar, o arquivo também chega no seu e-mail, pronto para baixar por lá.', sub: `O navegador do Instagram não baixa arquivos. No ${NAV} você entra${para === 'comprar' ? ', paga' : ''} e baixa sem travar${IOS ? ':' : '.'}` });
 }
 /* chegou do menu ⋯ do Instagram com o link de uso único no endereço; espera o toque para não gastar o link sozinho */
 function telaBaixa(id) {
@@ -776,7 +798,7 @@ function telaBaixa(id) {
   tela.innerHTML = `<div class="centro"><h1 class="D">Seu arquivo está pronto</h1><p class="sub">Toque no botão para baixar. O link vale por 10 minutos.</p>
     <button class="bt cheio" type="button" style="margin-top:20px">Baixar arquivo</button>
     <p class="lab" style="margin-top:12px">${IOS ? 'O arquivo fica no app Arquivos, na pasta Downloads.' : 'O arquivo fica na pasta Downloads.'} Se o link vencer, <a href="#/meus">baixe em Meus arquivos</a>.</p></div>`;
-  $('button', tela).onclick = () => { if (NO_APP) return abreFora(url, () => {}); location.href = url; aviso('O download começou. Confira nos downloads do aparelho.'); };
+  $('button', tela).onclick = () => { if (NO_APP) return baixaFora(url); location.href = url; aviso('O download começou. Confira nos downloads do aparelho.'); };
 }
 /* computador: baixa com fetch e salva daqui, sem tirar a aba da loja. Bloqueador de anúncio (ex.: Ad Block Genius) desviava a aba
    do link /d/ para a página de bloqueio dele e o Chrome fechava a aba. Celular segue abrindo o link (arquivo grande na memória do celular pesa). */
@@ -864,7 +886,7 @@ function ligaBaixar() {
     const volta = () => { b.innerHTML = antes; b.disabled = false; b.removeAttribute('aria-busy'); };
     try {
       const { url, fetch: podeFetch } = await api('/api/baixar', { pedido }); S.eu = null;
-      if (NO_APP) { abreFora(url, () => ensinaZip(b, 'Este modelo vem em ZIP')); volta(); return; }
+      if (NO_APP) { baixaFora(url, 'pago' in b.dataset, () => ensinaZip(b, 'Este modelo vem em ZIP')); volta(); return; }
       if (!CELULAR && podeFetch) { // Worker antigo (sem CORS no /d/) não manda fetch: segue pelo link
         const r = await baixaAqui(url, b, grande);
         if (r === 'barrado') folhaBarrado(pedido); else { aviso('Download concluído. Confira na pasta Downloads.'); ensinaZip(b, 'ZIP baixado'); }
@@ -895,7 +917,7 @@ async function telaMeus(filtro) {
     ${lista.length ? lista.map((a) => `<div class="card meu"><div class="foto" style="background-image:url('${esc(a.modelo.fotos[0] || '')}')"></div><div class="t"><b>${esc(a.modelo.nome)}</b>
       <div class="lab">${a.valor ? 'Comprado ' + quando(a.pago) + (a.licenca === 'comercial' ? ' · comercial' : '') : 'Da comunidade'}</div></div>
       ${temBambu(a.modelo) ? `<button class="bt2" data-bambu="${esc(a.id)}" data-nome="${esc(a.modelo.nome)}" aria-label="Abrir ${esc(a.modelo.nome)} no Bambu Studio">Abrir no Bambu Studio</button>` : ''}
-      <button class="bt2" data-baixar="${esc(a.id)}"${daZip(a.modelo)} aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
+      <button class="bt2" data-baixar="${esc(a.id)}"${a.valor ? ' data-pago' : ''}${daZip(a.modelo)} aria-label="Baixar ${esc(a.modelo.nome)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button></div>`).join('')
       : `<p class="vazio">Nada aqui ainda. <a class="link" href="#/">Ver os modelos</a></p>`}
     ${encomenda()}</div>`;
   tela.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => telaMeus(b.dataset.f));
