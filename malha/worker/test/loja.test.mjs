@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto, linkMakerWorld, paginaBaixar, aparelhoDe } from '../src/loja.mjs';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto, linkMakerWorld, paginaBaixar, aparelhoDe, fluxoVenda } from '../src/loja.mjs';
 
 test('limite de códigos: 1 por minuto, 5 por hora', () => {
   const t = 10_000_000;
@@ -143,4 +143,13 @@ test('aparelho pelo navegador, inclusive dentro do Instagram', () => {
   assert.equal(aparelhoDe('Mozilla/5.0 (Linux; Android 15; SM-S911B) Chrome/140 Mobile Instagram 400.0 Android'), 'android');
   assert.equal(aparelhoDe('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140'), 'web');
   assert.equal(aparelhoDe(null), 'web');
+});
+
+test('caminho da venda por aparelho', () => {
+  const e = (evento, n, aparelho = 'ios', origem = 'instagram') => ({ modelo: 'a', evento, n, aparelho, origem });
+  const f = fluxoVenda([e('viu', 50), e('viu', 9, ''), e('tocou', 30), e('aviso', 28, 'ios', 'iphone'), e('saiu', 10, 'ios', 'iphone'), e('saiu', 2, 'web', 'iphone'), e('pronto', 11), e('copiou', 8), e('tocou', 4, 'web'), e('copiou', 1, 'web')],
+    [{ modelo: 'a', aparelho: 'ios', pix: 10, pagou: 7, baixou: 6 }, { modelo: 'a', aparelho: 'web', pix: 3, pagou: 3, baixou: 3 }]);
+  assert.deepEqual(f.find((x) => x.aparelho === 'ios'), { modelo: 'a', aparelho: 'ios', viu: 50, tocou: 30, navegador: 14, pronto: 11, pix: 10, copiou: 8, pagou: 7, baixou: 6 });
+  const w = f.find((x) => x.aparelho === 'web'); assert.equal(w.navegador, 4); assert.equal(w.copiou, 3);
+  assert.equal(f.length, 2);
 });

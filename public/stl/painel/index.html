@@ -64,6 +64,10 @@ a{color:var(--a2)}
 .uma{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;max-width:820px}
 /* Desempenho (opção A de 23/12/2026): números, dicas e ranking; no computador as dicas e a origem ficam ao lado */
 .kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kp .card{padding:12px 14px}.kp b{display:block;font:600 22px var(--titulo);margin-top:2px}
+.cam{margin-bottom:12px}.cam .fil{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px}.cam .per{margin:0}.cam .perde{padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.45;color:var(--m)}.cam .perde.tem{background:color-mix(in srgb,var(--alerta) 11%,var(--s1));border-color:color-mix(in srgb,var(--alerta) 45%,var(--h))}.cam .perde.tem b{color:var(--alerta)}
+.cam .duas{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}.cam .bloco{padding:14px 16px}.cam .barra .l{align-items:baseline}.cam .barra .l small{font:400 12px var(--fonte);color:var(--sub);margin-left:8px}.cam .barra .tr i{background:var(--a)}
+.cam .ruim .l,.cam .ruim .l small{color:var(--alerta)}.cam .ruim .tr i{background:var(--alerta)}
+@media (max-width:360px){.cam .per button{padding:0 5px;font-size:13px}}@media (min-width:760px){.cam .fil{grid-template-columns:minmax(0,1fr) auto}}@media (min-width:1100px){.cam .duas{grid-template-columns:minmax(0,1fr) 330px}}
 .des{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}.des .bloco{padding:14px 16px}.des .dicas{background:color-mix(in srgb,var(--a) 9%,var(--s1));border-color:color-mix(in srgb,var(--a) 35%,var(--h))}
 .dicas p{font-size:14px;line-height:1.45;margin-top:8px;color:var(--m)}.dicas p b{color:var(--ink);font-weight:500}
 .rk summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:11px 14px;min-height:64px}.rk summary::-webkit-details-marker{display:none}.rk details+details{border-top:1px solid var(--h)}
@@ -502,6 +506,34 @@ const DICA = { pix: (d) => `${d.n} Pix gerados e não pagos. Veja se o preço ap
 const ORIGEM_NOME = { instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', google: 'Google', tiktok: 'TikTok', youtube: 'YouTube', link: 'Link compartilhado', direto: 'Direto', outro: 'Outros' };
 const INICIO_CONTAGEM = '2026-12-23'; // igual ao do Worker; é o começo do "Tudo"
 let perDes = 7;
+/* caminho da venda (opção A de 26/12/2026): da tela do produto até o download, só dos pagos; as contas vêm de fluxoVenda (loja.mjs) */
+const APARELHOS = [['ios', 'iPhone'], ['android', 'Android'], ['web', 'Computador']], filtroCam = { modelo: '', ap: '' };
+const PASSOS = [['viu', 'Viram o produto'], ['tocou', 'Tocaram em comprar'], ['navegador', 'Abriram no navegador', 'pararam no aviso “Continue no seu navegador”'], ['pronto', 'Entraram com e-mail', 'não terminaram de entrar com o e-mail'],
+  ['pix', 'Geraram o Pix', 'entraram e ficaram sem o Pix'], ['copiou', 'Copiaram o código', 'geraram o Pix e não copiaram o código'], ['pagou', 'Pagaram', 'chegaram ao Pix e não pagaram'], ['baixou', 'Baixaram', 'pagaram e ainda não baixaram']];
+const GENTE_MINIMA = 10; // com menos gente que isso num passo, uma pessoa muda tudo
+function caminho(R) {
+  const el = $('#caminho'), pagos = R.modelos.filter((m) => m.preco && !m.fora), n = (x) => x.toLocaleString('pt-BR');
+  if (!pagos.length) { el.innerHTML = ''; return; }
+  if (!pagos.some((m) => m.id === filtroCam.modelo)) filtroCam.modelo = '';
+  const base = R.fluxo.filter((f) => pagos.some((m) => m.id === f.modelo) && (!filtroCam.modelo || f.modelo === filtroCam.modelo));
+  const soma = (ap, k) => base.reduce((s, f) => s + (!ap || f.aparelho === ap ? f[k] : 0), 0);
+  const passos = PASSOS.filter(([k]) => filtroCam.ap !== 'web' || !['navegador', 'copiou'].includes(k)); // no computador não há aviso do Instagram, e o Pix se paga pelo QR
+  let pior = null;
+  for (const [ap, nome] of APARELHOS) if (!filtroCam.ap || ap === filtroCam.ap) for (let i = 2; i < PASSOS.length; i++) {
+    const de = soma(ap, PASSOS[i - 1][0]), perdeu = de - soma(ap, PASSOS[i][0]);
+    if (de >= GENTE_MINIMA && perdeu > (pior ? pior.perdeu : 0)) pior = { perdeu, de, nome, k: PASSOS[i][0], texto: PASSOS[i][2] };
+  }
+  const topo = Math.max(1, ...passos.map(([k]) => soma(filtroCam.ap, k))), taxas = APARELHOS.map(([ap]) => soma(ap, 'viu') ? Math.min(1, soma(ap, 'pagou') / soma(ap, 'viu')) : 0), maior = Math.max(...taxas) || 1;
+  el.innerHTML = `<div class="fil"><select class="campo" id="cam-m" aria-label="Produto"><option value="">Todos os produtos pagos</option>${pagos.map((m) => `<option value="${esc(m.id)}"${m.id === filtroCam.modelo ? ' selected' : ''}>${esc(m.nome)}</option>`).join('')}</select>
+      <div class="per" role="group" aria-label="Aparelho">${[['', 'Todos'], ...APARELHOS].map(([v, t]) => `<button data-ap="${v}" aria-pressed="${v === filtroCam.ap}">${t}</button>`).join('')}</div></div>
+    <p class="card perde${pior ? ' tem' : ''}">${pior ? `<b>Onde mais perde:</b> no ${pior.nome === 'Computador' ? 'computador' : pior.nome}, ${n(pior.perdeu)} de ${n(pior.de)} ${pior.texto}.` : `<b>Onde mais perde:</b> ${soma(filtroCam.ap, 'tocou') < GENTE_MINIMA ? 'ainda é pouca gente para dizer. Aparece quando pelo menos ' + GENTE_MINIMA + ' pessoas do mesmo aparelho tocarem em comprar.' : 'quase todo mundo que tocou em comprar foi até o fim.'}`}</p>
+    <div class="duas"><div class="card bloco"><b>Caminho da venda</b>${passos.map(([k, t], i) => { const q = soma(filtroCam.ap, k), antes = i ? soma(filtroCam.ap, passos[i - 1][0]) : 0;
+      return `<div class="barra${pior && pior.k === k ? ' ruim' : ''}"><div class="l"><span>${t}</span><b>${n(q)}${antes ? `<small>${Math.min(100, Math.round(q / antes * 100))}% seguiram</small>` : ''}</b></div><div class="tr"><i style="width:${Math.sqrt(q / topo) * 100}%"></i></div></div>`; }).join('')}</div>
+      <div class="card bloco"><b>Por aparelho</b>${APARELHOS.map(([ap, t], i) => `<div class="barra"><div class="l"><span>${t}</span><b>${n(soma(ap, 'pagou'))} de ${n(soma(ap, 'viu'))} pagaram</b></div><div class="tr"><i style="width:${taxas[i] / maior * 100}%"></i></div></div>`).join('')}</div></div>
+    <p class="lab" style="margin:10px 0 0">Só produtos pagos, contados a partir da noite de 26/12/2026. No computador o Pix pode ser pago pelo QR, sem copiar o código.</p>`;
+  $('#cam-m').onchange = (e) => { filtroCam.modelo = e.target.value; caminho(R); $('#cam-m').focus(); };
+  el.querySelectorAll('[data-ap]').forEach((b) => b.onclick = () => { filtroCam.ap = b.dataset.ap; caminho(R); $(`[data-ap="${filtroCam.ap}"]`, el).focus(); });
+}
 async function telaDesempenho(atualiza) {
   if (!atualiza) tela.innerHTML = '<p class="sub" style="padding:40px 0">Abrindo…</p>';
   const ate = hojeBR(), pedido = perDes;
@@ -512,7 +544,7 @@ async function telaDesempenho(atualiza) {
   const l = R.modelos, soma = (k) => l.reduce((s, m) => s + m[k], 0), topo = Math.max(1, ...l.map((m) => m.viu)), n = (x) => x.toLocaleString('pt-BR');
   const taxa = (m) => m.viu ? Math.min(100, Math.round(m.pegaram / m.viu * 100)) + '%' : '–', nome = (id) => esc((l.find((m) => m.id === id) || {}).nome);
   tela.innerHTML = `<div class="per" role="group" aria-label="Período">${[['Hoje', 1], ['7 dias', 7], ['30 dias', 30], ['Tudo', 0]].map(([t, v]) => `<button data-d="${v}" style="flex:1 1 0" aria-pressed="${v === pedido}">${t}</button>`).join('')}</div>
-  ${linhaAtu()}<div class="kp">${[['Visitas na loja', n(R.visitas)], ['Tocaram no botão', n(soma('tocou'))], ['Pegaram', n(soma('pegaram'))], ['Vendas', reais(soma('total'))]].map(([a, b]) => `<div class="card"><span class="lab">${a}</span><b>${b}</b></div>`).join('')}</div>
+  ${linhaAtu()}<section class="cam" id="caminho" aria-label="Caminho da venda"></section><div class="kp">${[['Visitas na loja', n(R.visitas)], ['Tocaram no botão', n(soma('tocou'))], ['Pegaram', n(soma('pegaram'))], ['Vendas', reais(soma('total'))]].map(([a, b]) => `<div class="card"><span class="lab">${a}</span><b>${b}</b></div>`).join('')}</div>
   <div class="des"><div class="card bloco dicas"><b>Vale olhar</b>${R.dicas.length ? R.dicas.map((d) => `<p><b>${nome(d.id)}</b>: ${DICA[d.tipo](d)}</p>`).join('') : '<p>Nada chama atenção neste período. As dicas aparecem quando os modelos passam de 30 visitas.</p>'}</div>
     <div class="card rk">${l.map((m, i) => `<details><summary><span class="pos">${i + 1}</span><span class="ft" style="background-image:url('${esc(m.foto)}')"></span>
         <span class="t"><b>${esc(m.nome)}</b><span class="tr"><i style="width:${m.viu / topo * 100}%"></i></span><span class="lab">${n(m.viu)} viram · ${n(m.pegaram)} ${m.fora ? 'foram ao MakerWorld' : 'pegaram'}</span></span>
@@ -520,6 +552,7 @@ async function telaDesempenho(atualiza) {
         <div class="mais">${[['Viram', m.viu], ['Tocaram', m.tocou], ...(m.preco || m.pix ? [['Pix gerado', m.pix]] : []), ...(m.fora ? [['Foram ao MakerWorld', m.pegaram]] : [['Pegaram', m.pegaram], ['Baixaram', m.baixaram]]), ['Compartilharam', m.compartilhou], ['Filamento', m.filamento]].map(([a, b]) => `<span><span class="lab">${a}</span><b>${n(b)}</b></span>`).join('')}</div></details>`).join('') || '<p class="sub" style="padding:16px">Nenhum modelo no ar.</p>'}</div>
     <div class="card bloco"><b>De onde vieram</b>${R.origens.length ? R.origens.map((o) => `<div class="barra"><div class="l"><span>${ORIGEM_NOME[o.origem] || 'Outros'}</span><b>${Math.round(o.n / R.visitas * 100)}%</b></div><div class="tr"><i style="width:${o.n / R.visitas * 100}%"></i></div></div>`).join('') : '<p class="sub" style="margin-top:8px">Nenhuma visita neste período.</p>'}</div></div>
   <p class="lab" style="margin:12px 0 90px">A porcentagem é quantos dos que viram pegaram o arquivo. Nos do MakerWorld, conta quem tocou no botão e foi para lá; o download só aparece no site deles. A contagem começou em 23/12/2026, então nada de antes entra aqui. Visitas das contas da casa não contam.</p>`;
+  caminho(R);
   ligaAtu(telaDesempenho, atualiza);
   tela.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { perDes = +b.dataset.d; telaDesempenho(); });
 }

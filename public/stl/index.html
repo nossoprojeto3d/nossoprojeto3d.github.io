@@ -599,6 +599,7 @@ function mostraMinha(m, nome) {
 }
 
 async function compra(modelo, licenca, cupom) {
+  conta('pronto', modelo); // já dentro da conta: soma quem acabou de entrar e quem já estava logado
   try {
     const { pedido } = await api('/api/comprar', { modelo, licenca, cupom: cupom || undefined });
     S.eu = null;

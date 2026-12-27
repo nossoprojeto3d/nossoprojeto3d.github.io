@@ -120,7 +120,7 @@ export function paginaCompartilhar({ nome, imagem, url, destino }) {
 
 /* contagem de uso da loja: só estes eventos e origens entram no banco */
 // da tela do produto até o download; Pix gerado, pago, confirmação e baixado saem de pedidos e downloads
-const DO_MODELO = ['viu', 'ficou', 'fotos', 'leu', 'cupom', 'quem', 'parecido', 'compartilhou', 'filamento', 'tocou', 'entrar', 'codigo', 'entrou', 'copiou', 'confirmar', 'ajuda', 'erro-email', 'erro-codigo', 'erro-compra', 'erro-baixar'];
+const DO_MODELO = ['viu', 'ficou', 'fotos', 'leu', 'cupom', 'quem', 'parecido', 'compartilhou', 'filamento', 'tocou', 'entrar', 'codigo', 'entrou', 'pronto', 'copiou', 'confirmar', 'ajuda', 'erro-email', 'erro-codigo', 'erro-compra', 'erro-baixar'];
 /* iPhone e iPad: ios; o iPad que se apresenta como Mac conta como web */
 export const aparelhoDe = (ua) => /android/i.test(ua || '') ? 'android' : /iphone|ipad|ipod/i.test(ua || '') ? 'ios' : 'web';
 const ORIGENS_VISITA = ['instagram', 'whatsapp', 'facebook', 'google', 'tiktok', 'youtube', 'link', 'direto', 'outro'];
@@ -129,6 +129,17 @@ export function eventoValido(b) {
   if (evento === 'aviso' || evento === 'saiu') return ['iphone', 'android'].includes(b.origem) ? { evento, modelo, origem: b.origem } : null; // saída do Instagram: a origem é o aparelho; sem modelo, veio da tela de entrar
   if (modelo ? !DO_MODELO.includes(evento) : evento !== 'visita') return null; // visita é da loja; o resto é de um modelo
   return { evento, modelo, origem: ORIGENS_VISITA.includes(b.origem) ? b.origem : 'outro' };
+}
+
+/* caminho da venda (aba Desempenho), por modelo e aparelho. mt = metricas; pd = pessoas que geraram Pix, pagaram e baixaram.
+   Só entra o que tem aparelho: a medição completa começou junto com ele (26/12/2026). */
+export function fluxoVenda(mt, pd) {
+  const l = {}, de = (modelo, aparelho) => l[modelo + ' ' + aparelho] ||= { modelo, aparelho, viu: 0, tocou: 0, aviso: 0, saiu: 0, pronto: 0, pix: 0, copiou: 0, pagou: 0, baixou: 0 };
+  // 'saiu' conta no aparelho em que a pessoa estava no Instagram, mesmo que ela cole o link no computador
+  for (const x of mt) if (x.aparelho && x.modelo) { const f = de(x.modelo, x.evento === 'saiu' ? (x.origem === 'iphone' ? 'ios' : 'android') : x.aparelho); if (x.evento in f) f[x.evento] += x.n; }
+  for (const x of pd) Object.assign(de(x.modelo, x.aparelho), { pix: x.pix, pagou: x.pagou, baixou: x.baixou });
+  return Object.values(l).map(({ aviso, saiu, ...f }) => ({ ...f, navegador: Math.max(0, Math.min(f.tocou, f.tocou - aviso + saiu)), // fora do Instagram não há aviso: passa direto
+    copiou: f.aparelho === 'web' ? f.pix : f.copiou })); // no computador se paga lendo o QR
 }
 
 /* resposta do Drive sem conta Google: terminou no próprio Drive = aberto para qualquer pessoa; no login do Google = fechado */
