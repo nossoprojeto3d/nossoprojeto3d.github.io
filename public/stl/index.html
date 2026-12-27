@@ -302,7 +302,7 @@ $('#bt-tema').onclick = () => { poeTema(document.documentElement.dataset.tema ==
 document.querySelector('meta[name=theme-color]').content = document.documentElement.dataset.tema === 'claro' ? '#f6f6f3' : '#010102';
 // só da 2ª visita em diante: na primeira ela cobria o título da loja
 if (!localStorage.getItem('malha.voltou')) localStorage.setItem('malha.voltou', '1');
-else if (!localStorage.getItem('malha.tema-dica')) setTimeout(() => {
+else if (!localStorage.getItem('malha.tema-dica') && !location.hash.startsWith('#/baixa/')) setTimeout(() => {
   const d = document.createElement('div'); d.className = 'dica-tema'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Dica');
   d.innerHTML = '<b>Prefere ' + (document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro') + '?</b>Toque aqui para trocar o tema quando quiser.<br><button type="button">Entendi</button>';
   $('.topo .wrap').append(d); d.querySelector('button').onclick = fechaDica;
@@ -752,19 +752,31 @@ async function telaOk(id) {
 /* navegador de dentro do Instagram, Facebook e Threads não baixa arquivo: fica carregando para sempre */
 const NO_APP = /Instagram|FBAN|FBAV|FB_IAB|Barcelona/i.test(navigator.userAgent), IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 function abreFora(url, depois) {
-  const fora = IOS ? 'x-safari-' + url : 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+  /* o menu ⋯ do app abre no navegador o endereço que está na tela: deixa nele o download pronto, sem precisar entrar de novo.
+     No iPhone não há botão: o Instagram ignora x-safari-https (visto em 26/12/2026) */
+  const antes = location.href, nav = IOS ? 'Safari' : 'Chrome'; history.replaceState(null, '', '#/baixa/' + url.split('/d/')[1]);
   const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Abrir o download fora do Instagram');
-  f.innerHTML = `<div class="card in"><b class="D" style="font-size:19px">Abra no ${IOS ? 'Safari' : 'Chrome'} para baixar</b>
-    <p class="sub">O navegador do Instagram não baixa arquivos. O link abaixo já está liberado e vale por 10 minutos.</p>
-    <a class="bt cheio" href="${esc(fora)}">Abrir no ${IOS ? 'Safari' : 'Chrome'}</a>
+  f.innerHTML = `<div class="card in${IOS ? ' esq' : ''}"><b class="D" style="font-size:19px">Abra no ${nav} para baixar</b>
+    <p class="sub">O navegador do Instagram não baixa arquivos.${IOS ? ' No Safari o download já vai estar pronto, por 10 minutos:' : ' O link abaixo já está liberado e vale por 10 minutos.'}</p>
+    ${IOS ? `<div class="passo"><i>1</i><span><b>Toque em ⋯</b>Fica no canto de cima da tela.</span></div>
+    <div class="passo"><i>2</i><span><b>Escolha abrir no navegador</b>O Safari abre com o botão Baixar arquivo.</span></div>`
+    : `<a class="bt cheio" href="${esc('intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no Chrome</a>`}
     <button class="bt2 cheio" type="button" data-copia>Copiar link do download</button>
-    <p class="lab">Se não abrir: toque em ⋯ no canto da tela, escolha "Abrir no navegador" e baixe em Meus arquivos.</p>
+    <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no Safari.' : 'Se não abrir: toque em ⋯ no canto da tela e escolha abrir no navegador.'}</p>
     <button class="link" type="button" data-fecha>Fechar</button></div>`;
   document.body.appendChild(f);
   f.onclick = async (e) => {
-    if (e.target === f || e.target.closest('[data-fecha]')) { f.remove(); depois(); }
-    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(url); aviso('Link copiado. Cole no ' + (IOS ? 'Safari.' : 'Chrome.')); } catch (er) { prompt('Copie o link:', url); } }
+    if (e.target === f || e.target.closest('[data-fecha]')) { f.remove(); history.replaceState(null, '', antes); depois(); }
+    if (e.target.closest('[data-copia]')) { try { await navigator.clipboard.writeText(url); aviso(`Link copiado. Cole no ${nav}.`); } catch (er) { prompt('Copie o link:', url); } }
   };
+}
+/* chegou do menu ⋯ do Instagram com o link de uso único no endereço; espera o toque para não gastar o link sozinho */
+function telaBaixa(id) {
+  const url = API + '/d/' + id;
+  tela.innerHTML = `<div class="centro"><h1 class="D">Seu arquivo está pronto</h1><p class="sub">Toque no botão para baixar. O link vale por 10 minutos.</p>
+    <button class="bt cheio" type="button" style="margin-top:20px">Baixar arquivo</button>
+    <p class="lab" style="margin-top:12px">${IOS ? 'O arquivo fica no app Arquivos, na pasta Downloads.' : 'O arquivo fica na pasta Downloads.'} Se o link vencer, <a href="#/meus">baixe em Meus arquivos</a>.</p></div>`;
+  $('button', tela).onclick = () => { if (NO_APP) return abreFora(url, () => {}); location.href = url; aviso('O download começou. Confira nos downloads do aparelho.'); };
 }
 /* computador: baixa com fetch e salva daqui, sem tirar a aba da loja. Bloqueador de anúncio (ex.: Ad Block Genius) desviava a aba
    do link /d/ para a página de bloqueio dele e o Chrome fechava a aba. Celular segue abrindo o link (arquivo grande na memória do celular pesa). */
@@ -906,6 +918,7 @@ function rota() {
   pare(); window.scrollTo(0, 0); document.title = TITULO;
   const h = location.hash.replace(/^#\/?/, ''), [a, b] = h.split('/');
   if (h === 'meus' || a === 'meus') return telaMeus();
+  if (a === 'baixa' && /^[a-z0-9]{32}$/.test(b)) return telaBaixa(b);
   if (a === 'gratis') { S.filtro = 'gratis'; history.replaceState(null, '', '#/'); return telaLoja(); } // link antigo da aba Grátis
   if (a === 'm' && b) return telaModelo(decodeURIComponent(b));
   if (a === 'entrar') return telaEntrar();
