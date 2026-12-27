@@ -774,7 +774,7 @@ function abreFora({ sub, passo, pc, tela: endereco, link, copiar, fim = () => {}
     <div class="passo"><i>2</i><span><b>Escolha “Abrir no navegador externo”</b>${passo}</span></div>`
     : `<a class="bt cheio" href="${esc('intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end')}">Abrir no navegador</a>`}
     <button class="bt2 cheio" type="button" data-copia>${copiar}</button>
-    <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no navegador do computador.' : 'Se não abrir, use os três pontinhos no canto da tela ou copie o link e cole no navegador do computador.'}</p>
+    <p class="lab">${IOS ? 'Se não achar essa opção, copie o link e cole no navegador do celular ou computador.' : 'Se não abrir, use os três pontinhos no canto da tela ou copie o link e cole no navegador do celular ou computador.'}</p>
     ${pc ? `<p class="dica-pc">${pc}</p>` : ''}
     <button class="link" type="button" data-fecha>Fechar</button></div>`;
   document.body.appendChild(f);
