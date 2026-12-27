@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto, linkMakerWorld, paginaBaixar } from '../src/loja.mjs';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto, linkMakerWorld, paginaBaixar, aparelhoDe } from '../src/loja.mjs';
 
 test('limite de códigos: 1 por minuto, 5 por hora', () => {
   const t = 10_000_000;
@@ -72,6 +72,9 @@ test('evento da loja: só os conhecidos', () => {
   assert.equal(eventoValido({ evento: 'viu' }), null);
   assert.equal(eventoValido({ evento: 'visita', modelo: 'x' }), null);
   assert.equal(eventoValido({ evento: 'pago', modelo: 'x' }), null);
+  assert.equal(eventoValido({ evento: 'copiou' }), null);
+  assert.equal(eventoValido({ evento: 'entrar', modelo: 'x' }).modelo, 'x');
+  assert.equal(eventoValido({ evento: 'entrar' }), null);
   assert.deepEqual(eventoValido({ evento: 'saiu', origem: 'android' }), { evento: 'saiu', modelo: '', origem: 'android' });
   assert.equal(eventoValido({ evento: 'aviso', modelo: 'x', origem: 'iphone' }).modelo, 'x');
   assert.equal(eventoValido({ evento: 'saiu', modelo: 'x', origem: 'instagram' }), null);
@@ -133,4 +136,11 @@ test('e-mail do código: código num bloco só, no assunto, no HTML e no texto',
 test('página de baixar do e-mail: a confirmação só aparece quando falta', () => {
   assert.ok(paginaBaixar('Vaso', 'https://l/', false, undefined, true).includes('name="aceite" value="1" required'));
   assert.ok(!paginaBaixar('Vaso', 'https://l/', false).includes('name="aceite"'));
+});
+
+test('aparelho pelo navegador, inclusive dentro do Instagram', () => {
+  assert.equal(aparelhoDe('Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) Mobile Instagram 400.0'), 'ios');
+  assert.equal(aparelhoDe('Mozilla/5.0 (Linux; Android 15; SM-S911B) Chrome/140 Mobile Instagram 400.0 Android'), 'android');
+  assert.equal(aparelhoDe('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/140'), 'web');
+  assert.equal(aparelhoDe(null), 'web');
 });

@@ -14,7 +14,7 @@ create table if not exists modelos (
 -- status: pendente | pago | expirado | cancelado | devolvido
 create table if not exists pedidos (
   id text primary key, cliente integer not null, modelo text not null, licenca text not null, valor integer not null,
-  mp text, status text not null, qr text, qr64 text, expira integer, criado integer not null, pago integer, aceite integer);
+  mp text, status text not null, qr text, qr64 text, expira integer, criado integer not null, pago integer, aceite integer, aparelho text);
 create index if not exists pedidos_cliente on pedidos(cliente);
 create index if not exists pedidos_status on pedidos(status);
 create table if not exists downloads (id text primary key, pedido text not null, criado integer not null, usado integer);
@@ -30,7 +30,7 @@ create table if not exists limites (chave text primary key, n integer not null, 
 create index if not exists pedidos_mp on pedidos(mp);
 
 -- contagem de uso (sem dado pessoal): quantas vezes cada evento aconteceu por dia, modelo e origem
-create table if not exists metricas (dia text not null, modelo text not null, evento text not null, origem text not null, n integer not null, primary key (dia, modelo, evento, origem)) without rowid;
+create table if not exists metricas (dia text not null, modelo text not null, evento text not null, origem text not null, aparelho text not null default '', n integer not null, primary key (dia, modelo, evento, origem, aparelho)) without rowid;
 create index if not exists pedidos_modelo on pedidos(modelo, status);
 
 -- cupons em porcentagem; ate e limite nulos = sem prazo e sem limite

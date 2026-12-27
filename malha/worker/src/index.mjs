@@ -44,7 +44,7 @@
 import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCodigo, emailCompra, emailLancamento, paginaBaixar, paginaSair } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, aparelhoDe, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCodigo, emailCompra, emailLancamento, paginaBaixar, paginaSair } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -207,13 +207,16 @@ async function modelos(req, env) {
 }
 
 /* contagem por dia, modelo, evento e origem: só números, nada que identifique a pessoa */
+const EVENTOS_POR_DIA = 15000;
 async function evento(req, env) {
   const e = eventoValido(await corpo(req));
   if (!e) return erro(req, 'evento');
-  if (await estourou(env, await chaveIp(req, env, 'evento'), 200, 3600e3)) return json(req, { ok: true }); // ninguém infla os números sozinho
+  // teto do dia: cada contagem grava umas 3 linhas no D1 (100 mil por dia no plano grátis, as mesmas das vendas); passou, só a contagem para
+  if (await cheio(env, 'eventos', EVENTOS_POR_DIA) || await estourou(env, 'eventos', EVENTOS_POR_DIA, DIA)) return json(req, { ok: true });
+  if (await estourou(env, await chaveIp(req, env, 'evento'), 600, 3600e3)) return json(req, { ok: true }); // ninguém infla os números sozinho; folga porque a internet do celular divide o IP
   if (e.modelo && !(await um(env, 'select 1 from modelos where id = ? and publicado = 1', e.modelo))) return erro(req, 'modelo', 404);
   const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-  await roda(env, 'insert into metricas (dia, modelo, evento, origem, n) values (?,?,?,?,1) on conflict(dia, modelo, evento, origem) do update set n = n + 1', dia, e.modelo, e.evento, e.origem);
+  await roda(env, 'insert into metricas (dia, modelo, evento, origem, aparelho, n) values (?,?,?,?,?,1) on conflict(dia, modelo, evento, origem, aparelho) do update set n = n + 1', dia, e.modelo, e.evento, e.origem, aparelhoDe(req.headers.get('user-agent')));
   return json(req, { ok: true });
 }
 
@@ -250,7 +253,7 @@ async function comprar(req, env, cl) {
   const ja = await um(env, `select * from pedidos where cliente = ? and modelo = ? and status = 'pago' and (licenca = ? or licenca = 'comercial')`, cl.id, m.id, licenca);
   if (ja) return json(req, { pedido: pedidoPublico(ja, m), jaTinha: true });
   if (JSON.parse(m.ficha).makerworld) return erro(req, 'makerworld'); // baixa lá; quem pegou aqui antes já saiu no jaTinha
-  const id = idPedido(), t = agora();
+  const id = idPedido(), t = agora(), ap = aparelhoDe(req.headers.get('user-agent'));
   let cupom = null;
   if (valor && b.cupom) {
     cupom = await cupomVale(env, b.cupom);
@@ -258,7 +261,7 @@ async function comprar(req, env, cl) {
     valor = comCupom(valor, cupom.pct);
   }
   if (!valor) {
-    await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, status, criado, pago) values (?,?,?,?,0,'pago',?,?)`, id, cl.id, m.id, licenca, t, t);
+    await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, status, criado, pago, aparelho) values (?,?,?,?,0,'pago',?,?,?)`, id, cl.id, m.id, licenca, t, t, ap);
     return json(req, { pedido: pedidoPublico(await um(env, 'select * from pedidos where id = ?', id), m) });
   }
   /* Pix pendente igual e ainda válido: devolve o mesmo QR */
@@ -279,8 +282,8 @@ async function comprar(req, env, cl) {
     }, id);
   } catch (e) { if (cupom) await roda(env, 'delete from cupom_usos where pedido = ?', id); return erro(req, 'pix-falhou', 502); }
   const pm = o.transactions.payments[0].payment_method;
-  await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, mp, status, qr, qr64, expira, criado) values (?,?,?,?,?,?,'pendente',?,?,?,?)`,
-    id, cl.id, m.id, licenca, valor, o.id, pm.qr_code, pm.qr_code_base64, t + 30 * 60e3, t);
+  await roda(env, `insert into pedidos (id, cliente, modelo, licenca, valor, mp, status, qr, qr64, expira, criado, aparelho) values (?,?,?,?,?,?,'pendente',?,?,?,?,?)`,
+    id, cl.id, m.id, licenca, valor, o.id, pm.qr_code, pm.qr_code_base64, t + 30 * 60e3, t, ap);
   return json(req, { pedido: pedidoPublico(await um(env, 'select * from pedidos where id = ?', id), m) });
 }
 

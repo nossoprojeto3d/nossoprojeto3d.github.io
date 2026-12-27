@@ -334,7 +334,7 @@ document.querySelectorAll('[data-exclusivo]').forEach((a) => a.href = ZAP + enco
 /* chegou do Instagram pela folha "Continue no seu navegador": vai direto para a tela e não conta de novo o que já contou lá */
 const CHEGOU = (() => { const q = new URLSearchParams(location.search), ir = q.get('ir') || ''; return /^(entrar|m\/[\w-]+)$/.test(ir) ? { ir, cupom: q.get('cupom'), ap: q.get('ap') } : {}; })();
 if (CHEGOU.ir) history.replaceState(null, '', location.pathname + '?o=' + encodeURIComponent(new URLSearchParams(location.search).get('o') || '') + '#/' + CHEGOU.ir);
-if (CHEGOU.ir) ['visita.', ...(CHEGOU.ir[1] === '/' ? ['viu.', 'tocou.'].map((x) => x + CHEGOU.ir.slice(2)) : [])].forEach((x) => sessionStorage.setItem('malha.c.' + x, '1'));
+if (CHEGOU.ir) ['visita.', ...(CHEGOU.ir[1] === '/' ? ['viu.', 'tocou.', 'ficou.', 'fotos.', 'leu.'].map((x) => x + CHEGOU.ir.slice(2)) : [])].forEach((x) => sessionStorage.setItem('malha.c.' + x, '1'));
 /* contagem de uso: só números por dia, modelo e origem (nada que identifique a pessoa); cada um conta uma vez por visita */
 const ORIGEM = (() => {
   const guardada = sessionStorage.getItem('malha.origem'); if (guardada) return guardada;
@@ -350,6 +350,15 @@ async function conta(evento, modelo = '', origem = ORIGEM) {
   if (await S.casa) return; // as contas da casa não entram
   fetch(API + '/api/evento', { method: 'POST', keepalive: true, body: JSON.stringify({ evento, modelo, origem }) }).catch(() => {});
 }
+
+/* medição da venda (26/12/2026): só da tela do produto até o download, porque os Reels levam direto para o produto.
+   Cliques na captura, porque a tela pode ser refeita no próprio clique */
+const TOQUES = [['.galeria [data-seta]', 'fotos'], ['#cupom .link', 'cupom'], ['#quem button', 'quem'], ['.veja a, .nossos a', 'parecido']];
+document.addEventListener('click', (e) => { const m = noModelo(), a = e.target.closest('[data-ajuda]'); if (a) conta('ajuda', a.dataset.ajuda);
+  if (m) TOQUES.forEach(([s, ev]) => { if (e.target.closest(s)) conta(ev, m); }); }, true);
+const noModelo = () => decodeURIComponent((location.hash.match(/^#\/m\/(.+)/) || [])[1] || '');
+const contaLogin = (ev) => { const d = JSON.parse(sessionStorage.getItem('malha.depois') || 'null'); if (d && d.modelo) conta(ev, d.modelo); }; // só o login feito no meio de uma compra
+const modeloDo = (pedido) => { const a = S.eu && S.eu.arquivos.find((x) => x.id === pedido); return a ? a.modelo.id : ''; };
 
 function aviso(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(a._t); a._t = setTimeout(() => a.classList.remove('on'), 2600); }
 
@@ -485,7 +494,9 @@ async function telaModelo(id) {
   tela.querySelectorAll('[data-seta]').forEach((b) => b.onclick = () => {
     const n = (atual() + +b.dataset.seta + pts.length) % pts.length;
     fs.scrollTo({ left: n * fs.clientWidth, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
-  if (pts.length) fs.onscroll = () => pts.forEach((p, i) => p.classList.toggle('on', i === atual()));
+  if (pts.length) fs.onscroll = () => { if (atual()) conta('fotos', m.id); pts.forEach((p, i) => p.classList.toggle('on', i === atual())); };
+  setTimeout(() => { if (noModelo() === m.id && !document.hidden) conta('ficou', m.id); }, 10e3); // quem viu e não ficou 10 s foi embora ou voltou logo
+  new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); conta('leu', m.id); } }).observe($('#quem')); // chegou ao fim das informações
   const vp = $('[data-pagos]'); if (vp) vp.onclick = () => { S.filtro = 'pagos'; S.busca = ''; };
   tela.querySelectorAll('.cor a').forEach((a) => a.addEventListener('click', () => conta('filamento', m.id)));
   $('#compartilha').onclick = async () => {
@@ -594,7 +605,7 @@ async function compra(modelo, licenca, cupom) {
     // sem custo baixa sozinho; pago não, porque baixar encerra o direito de reembolso
     if (pedido.status === 'pago' && !pedido.valor) sessionStorage.setItem('malha.baixa', pedido.id);
     location.hash = pedido.status === 'pago' ? '#/ok/' + pedido.id : '#/pix/' + pedido.id;
-  } catch (e) { if (e.message === 'manutencao') { S.manut = 1; return telaManut(); } if (!location.hash.startsWith('#/m/')) location.hash = '#/m/' + encodeURIComponent(modelo); // veio do login: volta ao modelo para tentar de novo
+  } catch (e) { if (e.message === 'manutencao') { S.manut = 1; return telaManut(); } conta('erro-compra', modelo); if (!location.hash.startsWith('#/m/')) location.hash = '#/m/' + encodeURIComponent(modelo); // veio do login: volta ao modelo para tentar de novo
     aviso(e.message === 'cupom' ? 'Esse cupom não vale mais.' : e.message === 'cupom-usado' ? 'Você já usou esse cupom, ou ele acabou de esgotar.' : e.message === 'pix-falhou' ? 'O Pix não foi criado agora. Tente de novo em instantes.' : 'Não deu certo. Tente de novo.'); }
 }
 
@@ -619,6 +630,7 @@ function telaEntrar() {
     tela.innerHTML = `<div class="centro"><img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto"><h1 class="D">Entrar na Malha</h1><p class="sub">Pelo seu navegador, para seus arquivos baixarem sem travar.</p><button class="bt cheio" type="button" style="margin-top:20px">Ver como abrir</button></div>`;
     const abre = $('button', tela).onclick = () => entraFora('entrar', 'entrar', 'A loja abre na tela de entrar.'); return abre();
   }
+  contaLogin('entrar');
   tela.innerHTML = `<div class="centro">
     <img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto">
     <h1 class="D">Entrar na Malha</h1><p class="sub">Sem senha: mandamos um código para o seu e-mail.</p>
@@ -638,6 +650,7 @@ function telaEntrar() {
     for (let i = 0; i < 20 && TS.carregando && !TS.token; i++) await new Promise((r) => setTimeout(r, 250)); // espera a verificação automática (até 5 s)
     try { await api('/api/entrar', { email, turnstile: TS.token }); S.email = email; localStorage.setItem('malha.email', email); telaCodigo(); }
     catch (e) {
+      if (e.message !== 'espere') contaLogin('erro-email');
       $('#msg').className = 'msg erro';
       $('#msg').textContent = e.message === 'espere' ? `Já mandamos um código. Espere ${e.segundos} s para pedir outro.` : e.message === 'email-invalido' ? 'Confira o e-mail.' : e.message === 'muitos-pedidos' ? 'Muitos pedidos de código agora. Tente de novo mais tarde.' : e.message === 'verificar' ? 'Confirme acima que você não é um robô e toque em Receber código de novo.' : 'O e-mail não saiu agora. Tente de novo em instantes.';
       if (e.message === 'espere') setTimeout(telaCodigo, 1200);
@@ -646,6 +659,7 @@ function telaEntrar() {
 }
 
 function telaCodigo() {
+  contaLogin('codigo');
   const oculto = S.email.replace(/^(.{2})[^@]*/, '$1•••');
   tela.innerHTML = `<div class="centro">
     <img src="simbolo.svg" alt="" width="56" height="56" style="margin:0 auto">
@@ -673,10 +687,11 @@ function telaCodigo() {
     ev.preventDefault(); const codigo = valor(); ins.forEach((i) => i.disabled = true); $('#msg').className = 'msg'; $('#msg').textContent = 'Entrando…'; // entra sozinho no sexto número
     try {
       const r = await api('/api/confirmar', { email: S.email, codigo });
-      S.token = r.token; localStorage.setItem('malha.token', r.token); topo();
+      S.token = r.token; localStorage.setItem('malha.token', r.token); topo(); contaLogin('entrou');
       const depois = JSON.parse(sessionStorage.getItem('malha.depois') || 'null'); sessionStorage.removeItem('malha.depois');
       if (depois && depois.volta) location.hash = depois.volta; else if (depois) await compra(depois.modelo, depois.licenca, depois.cupom); else location.hash = '#/meus';
     } catch (e) {
+      contaLogin('erro-codigo');
       $('#msg').className = 'msg erro';
       $('#msg').textContent = { 'codigo-errado': `Código errado. ${e.restam > 0 ? 'Restam ' + e.restam + ' tentativas.' : 'Peça outro código.'}`, 'codigo-vencido': 'O código venceu. Peça outro.', tentativas: 'Muitas tentativas. Peça outro código.' }[e.message] || 'Não deu certo. Tente de novo.';
       ins.forEach((i) => { i.value = ''; i.disabled = false; }); ins[0].focus();
@@ -687,7 +702,7 @@ function telaCodigo() {
 function ajudaPix(p, pago) {
   const nome = p.modelo && p.modelo.nome || '';
   return `<div class="card ajuda"><div><b style="font-weight:500;font-size:14px">${pago ? 'Dúvida ou problema com o arquivo?' : 'Problema com o pagamento?'}</b><p>Fale direto com a gente.</p></div>
-    <a class="bt2 zap" href="${ZAP + encodeURIComponent(`Oi! ${pago ? 'Comprei na Malha e preciso de ajuda com o arquivo.' : 'Tive um problema com o pagamento na Malha.'}\nModelo: ${nome}\nPedido: ${p.id}`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
+    <a class="bt2 zap" data-ajuda="${esc(p.modelo && p.modelo.id)}" href="${ZAP + encodeURIComponent(`Oi! ${pago ? 'Comprei na Malha e preciso de ajuda com o arquivo.' : 'Tive um problema com o pagamento na Malha.'}\nModelo: ${nome}\nPedido: ${p.id}`)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`;
 }
 
 async function telaPix(id) {
@@ -710,7 +725,7 @@ async function telaPix(id) {
     <button class="bt cheio" id="copiar" style="margin-top:16px">Copiar código Pix</button>
     <p class="sub" style="font-size:13px;margin-top:12px">Pague no app do seu banco. Assim que cair, o download libera aqui e chega no seu e-mail.</p>
     </div></div>`;
-  $('#copiar').onclick = async () => { try { await navigator.clipboard.writeText(p.qr); aviso('Código Pix copiado. Cole no app do banco.'); } catch (e) { prompt('Copie o código Pix:', p.qr); } };
+  $('#copiar').onclick = async () => { conta('copiou', p.modelo.id); try { await navigator.clipboard.writeText(p.qr); aviso('Código Pix copiado. Cole no app do banco.'); } catch (e) { prompt('Copie o código Pix:', p.qr); } };
   const passo = () => {
     const s = Math.max(0, Math.round((p.expira - Date.now()) / 1000)), el = $('#expira');
     if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
@@ -814,6 +829,7 @@ async function baixaAqui(url, b, grande) {
   return 'ok';
 }
 function folhaBarrado(pedido) {
+  conta('erro-baixar', modeloDo(pedido));
   const f = document.createElement('div'); f.className = 'folha'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-label', 'Download barrado');
   f.innerHTML = `<div class="card in"><b class="D" style="font-size:19px">O download foi barrado</b>
     <p class="sub">Algum bloqueador de anúncios ou antivírus do navegador impediu o arquivo. Desative-o para este site e toque em Baixar de novo.</p>
@@ -849,7 +865,8 @@ function naoBaixou(e, texto, pedido) {
 const linkBambu = (url, nome, mac) => { const u = encodeURIComponent(`${url}&name=${nome.normalize('NFD').replace(/[^a-z0-9]+/gi, (x) => /^[\u0300-\u036f]+$/.test(x) ? '' : '-').replace(/^-|-$/g, '') || 'modelo'}.3mf`); return mac ? 'bambustudioopen://' + u : 'bambustudio://open?file=' + u; };
 const temBambu = (m) => !CELULAR && !NO_APP && m.tipo === '3mf';
 /* compra paga: o Worker só libera o primeiro download depois desta confirmação, e guarda a data no pedido (26/12/2026; antes era na hora de comprar) */
-function pedeAceite(segue) {
+function pedeAceite(segue, pedido) {
+  conta('confirmar', modeloDo(pedido)); // o par é pedidos.aceite
   const { f, fecha } = folha('Antes de baixar', `<b class="D" style="font-size:19px">Antes de baixar</b>
     <p class="sub" style="font-size:14px">O reembolso vale até 7 dias, enquanto você não baixar. Arquivo com defeito, a gente corrige ou devolve.</p>
     <label class="aceite"><input type="checkbox" id="aceite"><span><b role="alert"></b>Sei que, depois de baixar, não cabe desistência.</span></label>
@@ -866,7 +883,7 @@ function ligaBambu() {
   tela.querySelectorAll('[data-bambu]').forEach((b) => { const abre = async (aceite) => {
     b.disabled = true;
     try { const { url } = await api('/api/baixar', { pedido: b.dataset.bambu, aceite }); location.href = linkBambu(url, b.dataset.nome, /Mac/.test(navigator.platform)); aviso('Abrindo o Bambu Studio. Se nada acontecer, use o botão Baixar.'); }
-    catch (e) { if (e.message === 'aceite') { b.disabled = false; return pedeAceite(() => abre(true)); } naoBaixou(e, 'Não abriu agora. Tente de novo ou use o botão Baixar.', b.dataset.bambu); }
+    catch (e) { if (e.message === 'aceite') { b.disabled = false; return pedeAceite(() => abre(true), b.dataset.bambu); } naoBaixou(e, 'Não abriu agora. Tente de novo ou use o botão Baixar.', b.dataset.bambu); }
     setTimeout(() => { b.disabled = false; }, 3000);
   }; b.onclick = () => abre(); });
 }
@@ -901,7 +918,7 @@ function ligaBaixar() {
       }
       location.href = url; if (grande) b.innerHTML = '<span class="roda" aria-hidden="true"></span> Baixando…'; aviso('O download começou. Confira nos downloads do aparelho.'); ensinaZip(b, 'Seu ZIP está baixando');
       setTimeout(volta, 4000);
-    } catch (e) { volta(); if (e.message === 'aceite') return pedeAceite(() => baixa(true)); naoBaixou(e, /^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.', pedido); }
+    } catch (e) { volta(); if (e.message === 'aceite') return pedeAceite(() => baixa(true), pedido); naoBaixou(e, /^(Link|O arquivo|Pedido)/.test(e.message) ? e.message : 'O download não abriu agora. Tente de novo.', pedido); }
   }; b.onclick = () => baixa(); });
 }
 
@@ -939,7 +956,7 @@ function telaTermos() {
   <h2 ${COMERCIAL ? '' : 'hidden'}>Licença comercial</h2><p ${COMERCIAL ? '' : 'hidden'}>Imprima quantas vezes quiser e venda as peças impressas. Os arquivos continuam sendo só seus: não repasse, venda ou publique.</p>
   <h2>Reembolso</h2><p>Até 7 dias depois da compra, se você ainda não baixou o arquivo: é só chamar no WhatsApp. O arquivo fica disponível na hora. Antes do primeiro download, você confirma que sabe que, depois de baixar, não cabe desistência. Se o arquivo tiver defeito (não abre, vem incompleto ou não imprime como mostrado), a gente corrige ou devolve o valor: mande fotos ou vídeo pelo WhatsApp.</p>
   <h2>Pagamento</h2><p>Por Pix, processado pelo Mercado Pago. O download libera assim que o pagamento cai.</p>
-  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos, identificar a licença e avisar quando um arquivo novo for lançado na Malha (só esses avisos; todo e-mail desses tem o link para parar). Se você mandar um comentário ou uma foto em Quem imprimiu, o nome que você escolher, o texto e a foto aparecem na loja para todo mundo depois de conferidos; para tirar, é só pedir. Também contamos quantas vezes cada modelo é visto e baixado, só em números, sem ligar a você. Não vendemos nem repassamos: o e-mail só passa pelo serviço que envia as mensagens e o pagamento fica com o Mercado Pago. Você pode pedir pelo WhatsApp para ver, corrigir ou apagar os seus dados (LGPD); quem comprou mantém o registro do pedido pelo tempo que a lei pede.</p>
+  <h2>Seus dados</h2><p>Guardamos só o seu e-mail (e o nome, se você informar), para entrar na conta, liberar os seus arquivos, identificar a licença e avisar quando um arquivo novo for lançado na Malha (só esses avisos; todo e-mail desses tem o link para parar). Se você mandar um comentário ou uma foto em Quem imprimiu, o nome que você escolher, o texto e a foto aparecem na loja para todo mundo depois de conferidos; para tirar, é só pedir. Também contamos quantas pessoas veem e baixam cada modelo e até que passo da compra chegam, só em números, sem ligar a você. Não vendemos nem repassamos: o e-mail só passa pelo serviço que envia as mensagens e o pagamento fica com o Mercado Pago. Você pode pedir pelo WhatsApp para ver, corrigir ou apagar os seus dados (LGPD); quem comprou mantém o registro do pedido pelo tempo que a lei pede.</p>
   <p style="margin-top:24px"><a class="bt2 zap" href="${ZAP + encodeURIComponent('Oi! Tenho uma dúvida sobre a Malha: ')}" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a></p></article>`;
 }
 

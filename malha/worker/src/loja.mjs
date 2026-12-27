@@ -119,12 +119,15 @@ export function paginaCompartilhar({ nome, imagem, url, destino }) {
 }
 
 /* contagem de uso da loja: só estes eventos e origens entram no banco */
-const EVENTOS = ['visita', 'viu', 'tocou', 'compartilhou', 'filamento'];
+// da tela do produto até o download; Pix gerado, pago, confirmação e baixado saem de pedidos e downloads
+const DO_MODELO = ['viu', 'ficou', 'fotos', 'leu', 'cupom', 'quem', 'parecido', 'compartilhou', 'filamento', 'tocou', 'entrar', 'codigo', 'entrou', 'copiou', 'confirmar', 'ajuda', 'erro-email', 'erro-codigo', 'erro-compra', 'erro-baixar'];
+/* iPhone e iPad: ios; o iPad que se apresenta como Mac conta como web */
+export const aparelhoDe = (ua) => /android/i.test(ua || '') ? 'android' : /iphone|ipad|ipod/i.test(ua || '') ? 'ios' : 'web';
 const ORIGENS_VISITA = ['instagram', 'whatsapp', 'facebook', 'google', 'tiktok', 'youtube', 'link', 'direto', 'outro'];
 export function eventoValido(b) {
   const evento = String(b.evento || ''), modelo = String(b.modelo || '').slice(0, 80);
   if (evento === 'aviso' || evento === 'saiu') return ['iphone', 'android'].includes(b.origem) ? { evento, modelo, origem: b.origem } : null; // saída do Instagram: a origem é o aparelho; sem modelo, veio da tela de entrar
-  if (!EVENTOS.includes(evento) || (evento === 'visita') !== !modelo) return null; // visita é da loja; o resto é de um modelo
+  if (modelo ? !DO_MODELO.includes(evento) : evento !== 'visita') return null; // visita é da loja; o resto é de um modelo
   return { evento, modelo, origem: ORIGENS_VISITA.includes(b.origem) ? b.origem : 'outro' };
 }
 
