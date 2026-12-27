@@ -14,7 +14,7 @@ create table if not exists modelos (
 -- status: pendente | pago | expirado | cancelado | devolvido
 create table if not exists pedidos (
   id text primary key, cliente integer not null, modelo text not null, licenca text not null, valor integer not null,
-  mp text, status text not null, qr text, qr64 text, expira integer, criado integer not null, pago integer);
+  mp text, status text not null, qr text, qr64 text, expira integer, criado integer not null, pago integer, aceite integer);
 create index if not exists pedidos_cliente on pedidos(cliente);
 create index if not exists pedidos_status on pedidos(status);
 create table if not exists downloads (id text primary key, pedido text not null, criado integer not null, usado integer);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto, linkMakerWorld } from '../src/loja.mjs';
+import { esperaCodigo, statusDaOrder, textoLicenca, nomeZip, idDrive, emailValido, reais, idPedido, precoComercial, eventoValido, dicas, nomeDoArquivo, arquivoAberto, linkMakerWorld, paginaBaixar } from '../src/loja.mjs';
 
 test('limite de códigos: 1 por minuto, 5 por hora', () => {
   const t = 10_000_000;
@@ -128,4 +128,9 @@ test('e-mail do código: código num bloco só, no assunto, no HTML e no texto',
   const { emailCodigo } = await import('../src/loja.mjs'), e = emailCodigo('042817', 'https://l/');
   assert.equal(e.assunto, 'Seu código da Malha: 042817');
   assert.match(e.html, />042817</); assert.match(e.texto, /042817/); assert.doesNotMatch(e.html, /undefined/);
+});
+
+test('página de baixar do e-mail: a confirmação só aparece quando falta', () => {
+  assert.ok(paginaBaixar('Vaso', 'https://l/', false, undefined, true).includes('name="aceite" value="1" required'));
+  assert.ok(!paginaBaixar('Vaso', 'https://l/', false).includes('name="aceite"'));
 });

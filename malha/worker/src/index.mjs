@@ -497,10 +497,17 @@ async function eu(req, env, cl) {
 }
 
 /* ---------- download ---------- */
+/* compra paga: antes do primeiro download a pessoa confirma que, depois de baixar, não cabe desistência; a data fica no pedido */
+async function faltaAceite(env, p, sim) {
+  if (!p.valor || p.aceite) return false;
+  if (sim) { await roda(env, 'update pedidos set aceite = ? where id = ? and aceite is null', agora(), p.id); return false; }
+  return !(await um(env, 'select 1 from downloads where pedido = ? and usado is not null limit 1', p.id)); // já baixou antes desta regra: não pergunta
+}
 async function baixar(req, env, cl) {
-  const p = await um(env, `select * from pedidos where id = ? and cliente = ? and status in ('pago', 'devolvido')`, String((await corpo(req)).pedido || ''), cl.id);
+  const b = await corpo(req), p = await um(env, `select * from pedidos where id = ? and cliente = ? and status in ('pago', 'devolvido')`, String(b.pedido || ''), cl.id);
   if (!p) return erro(req, 'pedido', 404);
   if ((await confereDevolucao(env, p)).status !== 'pago') return erro(req, 'devolvido', 410);
+  if (await faltaAceite(env, p, b.aceite === true)) return erro(req, 'aceite', 409);
   return json(req, { url: await novoLink(req, env, p.id), fetch: 1 }); // fetch: o /d/ aceita ser baixado pela página (CORS)
 }
 async function novoLink(req, env, pedido) {
@@ -519,13 +526,15 @@ async function baixarDoEmail(req, env, resto) {
   if (!/^[A-Z0-9]{8}$/.test(id) || tk !== await tokenBaixa(env, id)) return Response.redirect(env.LOJA, 302);
   const p = await um(env, `select p.*, m.nome as m_nome from pedidos p join modelos m on m.id = p.modelo where p.id = ? and p.status in ('pago', 'devolvido')`, id);
   if (!p) return Response.redirect(env.LOJA, 302);
-  const pagina = (acabou, reembolsado) => new Response(paginaBaixar(p.m_nome, env.LOJA, acabou, reembolsado), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+  const sim = req.method === 'POST' && (await req.formData().catch(() => new FormData())).get('aceite') === '1';
+  const pagina = async (acabou, reembolsado) => new Response(paginaBaixar(p.m_nome, env.LOJA, acabou, reembolsado, !acabou && !reembolsado && await faltaAceite(env, p, false)), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   if (p.status === 'devolvido') return pagina(false, id);
   const balde = 'baixa-email:' + id;
   const noPrazo = agora() <= p.pago + EMAIL_BAIXA_DIAS * DIA || await cheio(env, 'baixa-prazo:' + id, 1); // reenviado pelo painel: prazo novo
   let acabou = !noPrazo || await cheio(env, balde, EMAIL_BAIXA_MAX);
   if (req.method === 'POST' && !acabou) {
     if ((await confereDevolucao(env, p)).status !== 'pago') return pagina(false, id);
+    if (await faltaAceite(env, p, sim)) return pagina(false);
     acabou = await estourou(env, balde, EMAIL_BAIXA_MAX, (EMAIL_BAIXA_DIAS + 1) * DIA);
     if (!acabou) return Response.redirect(await novoLink(req, env, id), 303);
   }
