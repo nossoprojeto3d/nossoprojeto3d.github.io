@@ -276,7 +276,7 @@ function telaLogin(msg) {
   };
 }
 
-let aba = 'vendas', periodo = { p: 7 };
+let aba = 'vendas', periodo = { p: 1 };
 const hojeBR = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const menosDias = (d, n) => new Date(new Date(d + 'T12:00:00-03:00').getTime() - n * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const dataBR = (d) => d.split('-').reverse().slice(0, 2).join('/');
@@ -507,7 +507,7 @@ async function telaVendas(atualiza) {
 const DICA = { pix: (d) => `${d.n} Pix gerados e não pagos. Veja se o preço aparece claro antes do botão.`, 'converte-pouco': () => 'muita visita e pouca gente pega. Confira preço e fotos.', divulgar: () => 'pouca visita, mas quem vê costuma pegar. Vale divulgar.' };
 const ORIGEM_NOME = { instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', google: 'Google', tiktok: 'TikTok', youtube: 'YouTube', link: 'Link compartilhado', direto: 'Direto', outro: 'Outros' };
 const INICIO_CONTAGEM = '2026-12-23'; // igual ao do Worker; é o começo do "Tudo"
-let perDes = 7;
+let perDes = 1;
 /* caminho da venda (opção A de 26/12/2026): da tela do produto até o download, só dos pagos; as contas vêm de fluxoVenda (loja.mjs) */
 const APARELHOS = [['ios', 'iPhone'], ['android', 'Android'], ['web', 'Computador']], filtroCam = { modelo: '', ap: '' };
 const PASSOS = [['viu', 'Viram o produto'], ['tocou', 'Tocaram em comprar'], ['navegador', 'Abriram no navegador', 'pararam no aviso “Continue no seu navegador”'], ['pronto', 'Entraram com e-mail', 'não terminaram de entrar com o e-mail'],
