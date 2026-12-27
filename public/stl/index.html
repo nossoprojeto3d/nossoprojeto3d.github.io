@@ -790,7 +790,7 @@ const baixaFora = (url, pago, fim) => abreFora({ para: 'baixar', link: url, tela
 /* comprar e entrar só fora do app, para ninguém pagar e travar no download (26/12/2026); ?ir= porque o intent:// do Android não leva o # */
 function entraFora(ir, para, passo, cupom) {
   const link = location.origin + location.pathname + '?' + new URLSearchParams({ o: ORIGEM, ir, ...(cupom && { cupom }) });
-  abreFora({ para, link, tela: link, passo, copiar: 'Copiar link', pc: para === 'comprar' && '<b>Vai usar no computador?</b>Depois de pagar, o arquivo também chega no seu e-mail, pronto para baixar por lá.', sub: `O navegador do Instagram não baixa arquivos. No ${NAV} você entra${para === 'comprar' ? ', paga' : ''} e baixa sem travar${IOS ? ':' : '.'}` });
+  abreFora({ para, link, tela: link, passo, copiar: 'Copiar link', sub: `O navegador do Instagram não baixa arquivos. No ${NAV} você entra${para === 'comprar' ? ', paga' : ''} e baixa sem travar${IOS ? ':' : '.'}` });
 }
 /* chegou do menu ⋯ do Instagram com o link de uso único no endereço; espera o toque para não gastar o link sozinho */
 function telaBaixa(id) {
