@@ -105,6 +105,13 @@ const fotosQuemSomos = ["01-casal"];
         </a>
       </div>
 
+      <!-- celular: caminho de quem é empresa (no computador existe a parte Para empresas) -->
+      <a class="app-empresa" href={whatsapp("empresas")} data-link="whatsapp.empresas" target="_blank" rel="noopener noreferrer">
+        <span class="app-empresa-selo" aria-hidden="true">SUA<br>MARCA</span>
+        <span class="app-empresa-texto"><strong>É empresa?</strong> Brindes com a sua logo. Peça um orçamento.</span>
+        <svg width="20" height="20" aria-hidden="true"><use href="#i-right"/></svg>
+      </a>
+
       <!-- celular (jeito de app): queridinhos numa fileira que arrasta e os grupos do WhatsApp em destaque; no computador ficam escondidos -->
       <div class="app-bloco">
         <div class="app-cab"><h2>Queridinhos</h2><a href={BASE_CATALOGO} data-link="catalogo.site" target="_blank" rel="noopener noreferrer">Ver tudo <svg width="14" height="14" aria-hidden="true"><use href="#i-right"/></svg></a></div>
@@ -603,6 +610,14 @@ const fotosQuemSomos = ["01-casal"];
     .app-ticket{position:absolute;right:14px;top:12px;transform:rotate(6deg);background:#fbf3d8;color:#183d2c;font:800 14px/1 var(--display);font-stretch:112%;padding:7px 9px;border-radius:8px;border-left:3px dashed #183d2c;}
     .app-familia{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;background:var(--surface);border:1px solid var(--line);color:var(--text);text-decoration:none;}
     .app-familia-topo{display:flex;align-items:center;gap:12px;}
+    .app-empresa{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);
+      background:linear-gradient(135deg,#fffdf6,#f8efd2);color:var(--body);font-size:13.5px;line-height:1.35;text-decoration:none;-webkit-tap-highlight-color:transparent;}
+    .app-empresa:active{border-color:var(--ouro);}
+    .app-empresa-selo{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px dashed var(--ouro);background:var(--ouro-suave);display:grid;place-items:center;text-align:center;
+      font:800 8px/1.1 var(--display);font-stretch:112%;color:var(--ouro-texto);}
+    .app-empresa-texto{flex:1;min-width:0;text-wrap:balance;}
+    .app-empresa strong{display:block;font-size:15px;color:var(--text);}
+    .app-empresa svg{flex:none;color:var(--ouro-texto);}
     .app-familia-logo{flex:none;width:46px;height:46px;border-radius:50%;background:var(--bg-2);border:2px solid var(--verde-zap);display:grid;place-items:center;}
     .app-familia-logo img{width:22px;height:auto;}
     .app-familia-texto{display:flex;flex-direction:column;min-width:0;}
@@ -639,7 +654,7 @@ const fotosQuemSomos = ["01-casal"];
   }
   /* computador: tudo que é do jeito de app fica escondido */
   @media (min-width:901px){
-    .porta-abrir,.app-ola,.app-bloco,.abas-app{display:none;}
+    .porta-abrir,.app-ola,.app-empresa,.app-bloco,.abas-app{display:none;}
   }
   @media (max-width:640px){
     /* topo compacto: título e as três portas cabem na primeira tela */

@@ -39,7 +39,8 @@ Desde 25/11/2026 a página tem duas caras, separadas em **900px** (`max-width:90
 
 - **Computador**: a V4 original. Título que "imprime", três portas (Nosso catálogo, Sou maker, Quem somos) que descem até as seções, "Sua ideia merece sair do papel", Para criadores em cards, a faixa dos grupos (`.grupos-web`, `#grupos`, entre "Sua ideia" e Para criadores: faixa verde do Nossos Achadinhos com cupons empilhados e a Família numa linha branca embaixo), Parcerias e Quem somos.
 - **Celular ("jeito de app")**: boas-vindas do casal no lugar do título (o h1 fica só pro Google), "Nosso catálogo" grande abrindo o catálogo direto, queridinhos em fileira, os grupos em destaque (Nossos Achadinhos grande, porque é onde vem a comissão; Família com cara de grupo do WhatsApp), ferramentas em fileira, Parcerias, Quem somos e a barra fixa `.abas-app` (Catálogo, Ferramentas, Cupom, Achadinhos na ponta direita). Some: a faixa `.grupos-web`, "Sua ideia merece sair do papel", as portas Sou maker e Quem somos e o efeito do título.
-- Elementos só do celular: `.app-ola`, `.app-bloco` (queridinhos e grupos), `.porta-abrir`, `.abas-app`; escondidos no computador por um bloco `@media (min-width:901px)` no fim dos estilos de `index.astro`. A porta "Nosso catálogo" troca o destino por script (`data-celular`).
+- **"É empresa?"** (opção B, 28/12/2026): linha `.app-empresa` colada embaixo do catálogo, só no celular, que abre o WhatsApp com a mensagem `empresas`.
+- Elementos só do celular: `.app-ola`, `.app-empresa`, `.app-bloco` (queridinhos e grupos), `.porta-abrir`, `.abas-app`; escondidos no computador por um bloco `@media (min-width:901px)` no fim dos estilos de `index.astro`. A porta "Nosso catálogo" troca o destino por script (`data-celular`).
 - A barra de abas tem fundo sólido `var(--bg)`: o Safari pinta a área da barra de endereço com a cor do que está fixo embaixo, e fundo translúcido deixava cores diferentes.
 - Ao testar, confira as duas larguras (375px e 1440px).
 

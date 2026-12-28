@@ -63,6 +63,7 @@ for (const [secao, origem] of [["comprar", "comprar"], ["comprar", "empresas"]])
   const trecho = new RegExp(`id="${secao}"[\\s\\S]*?</section>`).exec(html["index.html"])?.[0] || "";
   certo(trecho.includes(`data-link="whatsapp.${origem}"`), `seção ${secao} sem o WhatsApp "${origem}"`);
 }
+certo(/class="app-empresa"[^>]*data-link="whatsapp\.empresas"/.test(html["index.html"]), "celular sem o caminho Para empresas");
 // o convite de parceria fica no rodapé
 certo(/<footer[\s\S]*data-link="whatsapp\.parceria"/.test(html["index.html"]), "rodapé sem o link Quero ser parceiro");
 // as três portas levam às seções e a vitrine dos queridinhos busca a lista do catálogo
