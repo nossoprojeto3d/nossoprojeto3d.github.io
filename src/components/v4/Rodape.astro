@@ -14,8 +14,8 @@ const ano = new Date().getFullYear();
       <p>Impressão 3D em Goiânia · GO. Enviamos para todo o Brasil.</p>
       <div class="icones">
         <a href={whatsapp("rodapeIcone")} data-link="whatsapp.rodapeIcone" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg width="20" height="20" aria-hidden="true"><use href="#i-whatsapp"/></svg></a>
-        <a href={LINKS.contato.instagram} data-link="contato.instagram" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="20" height="20" aria-hidden="true"><use href="#i-instagram"/></svg></a>
-        <a href={LINKS.hub.shopee} data-link="hub.shopee" target="_blank" rel="noopener noreferrer" aria-label="Shopee"><svg width="20" height="20" aria-hidden="true"><use href="#i-bag"/></svg></a>
+        <a href={LINKS.contato.instagram} data-link="contato.instagram:rodape-icone" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="20" height="20" aria-hidden="true"><use href="#i-instagram"/></svg></a>
+        <a href={LINKS.hub.shopee} data-link="hub.shopee:rodape-icone" target="_blank" rel="noopener noreferrer" aria-label="Shopee"><svg width="20" height="20" aria-hidden="true"><use href="#i-bag"/></svg></a>
       </div>
     </div>
     {GRUPOS_SITES.map((g) => (
@@ -23,7 +23,7 @@ const ano = new Date().getFullYear();
         <h3>{g.titulo}</h3>
         <ul>
           {g.sites.map((s) => (
-            <li><a href={s.href} data-link={s.link} target="_blank" rel="noopener noreferrer">{s.nome}</a></li>
+            <li><a href={s.href} data-link={`${s.link}:rodape`} target="_blank" rel="noopener noreferrer">{s.nome}</a></li>
           ))}
         </ul>
       </nav>
@@ -32,7 +32,7 @@ const ano = new Date().getFullYear();
       <h3>Contato</h3>
       <ul>
         <li><a href={whatsapp("rodapeContato")} data-link="whatsapp.rodapeContato" target="_blank" rel="noopener noreferrer">{TELEFONE}</a></li>
-        <li><a href={LINKS.contato.instagram} data-link="contato.instagram" target="_blank" rel="noopener noreferrer">@nossoprojeto3d</a></li>
+        <li><a href={LINKS.contato.instagram} data-link="contato.instagram:rodape-contato" target="_blank" rel="noopener noreferrer">@nossoprojeto3d</a></li>
         <li><a href={whatsapp("parceria")} data-link="whatsapp.parceria" target="_blank" rel="noopener noreferrer">Quero ser parceiro</a></li>
       </ul>
     </div>

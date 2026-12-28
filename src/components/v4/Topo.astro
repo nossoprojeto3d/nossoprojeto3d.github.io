@@ -10,10 +10,10 @@ import { LINKS, url, whatsapp } from "../../data/links";
       <span>Nosso Projeto 3D</span>
     </a>
     <nav class="atalhos" aria-label="Seções">
-      <a href="#comprar">Comprar</a>
-      <a href="#criadores">Criadores</a>
-      <a href="#quem-somos">Quem somos</a>
-      <a href={LINKS.catalogo.site} data-link="catalogo.site" target="_blank" rel="noopener noreferrer">Catálogo</a>
+      <a href="#comprar" data-link="secao.comprar:topo" data-evento="clique_secao" data-destino="comprar">Comprar</a>
+      <a href="#criadores" data-link="secao.criadores:topo" data-evento="clique_secao" data-destino="criadores">Criadores</a>
+      <a href="#quem-somos" data-link="secao.quem-somos:topo" data-evento="clique_secao" data-destino="quem-somos">Quem somos</a>
+      <a href={LINKS.catalogo.site} data-link="catalogo.site:topo" target="_blank" rel="noopener noreferrer">Catálogo</a>
     </nav>
     <a class="botao botao-ouro zap-pc" href={whatsapp("menu")} data-link="whatsapp.menu" target="_blank" rel="noopener noreferrer">
       <svg width="18" height="18" aria-hidden="true"><use href="#i-whatsapp"/></svg> Pedir no WhatsApp

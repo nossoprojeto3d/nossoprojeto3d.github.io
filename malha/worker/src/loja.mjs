@@ -123,7 +123,7 @@ export function paginaCompartilhar({ nome, imagem, url, destino }) {
 const DO_MODELO = ['viu', 'ficou', 'fotos', 'leu', 'cupom', 'quem', 'parecido', 'compartilhou', 'filamento', 'tocou', 'entrar', 'codigo', 'entrou', 'pronto', 'copiou', 'confirmar', 'ajuda', 'erro-email', 'erro-codigo', 'erro-compra', 'erro-baixar'];
 /* iPhone e iPad: ios; o iPad que se apresenta como Mac conta como web */
 export const aparelhoDe = (ua) => /android/i.test(ua || '') ? 'android' : /iphone|ipad|ipod/i.test(ua || '') ? 'ios' : 'web';
-const ORIGENS_VISITA = ['instagram', 'whatsapp', 'facebook', 'google', 'tiktok', 'youtube', 'link', 'direto', 'outro'];
+const ORIGENS_VISITA = ['instagram', 'whatsapp', 'facebook', 'google', 'tiktok', 'youtube', 'link', 'hub', 'direto', 'outro'];
 export function eventoValido(b) {
   const evento = String(b.evento || ''), modelo = String(b.modelo || '').slice(0, 80);
   if (evento === 'aviso' || evento === 'saiu') return ['iphone', 'android'].includes(b.origem) ? { evento, modelo, origem: b.origem } : null; // saída do Instagram: a origem é o aparelho; sem modelo, veio da tela de entrar

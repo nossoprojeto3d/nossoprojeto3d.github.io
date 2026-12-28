@@ -47,7 +47,7 @@ certo(new Set(textos).size === textos.length, "há mensagens repetidas: não dá
 const vistas = new Set();
 for (const l of zap) {
   const url = new URL(l.href);
-  const origem = (l.dataLink || "").replace(/^whatsapp\./, "");
+  const origem = (l.dataLink || "").replace(/^whatsapp\.([^:]*).*$/, "$1");
   certo(url.hostname === "wa.me" && url.pathname === `/${NUMERO}`, `WhatsApp com número errado: ${l.href}`);
   certo(origem in MENSAGENS, `botão de WhatsApp sem origem (data-link="${l.dataLink}"): ${l.texto || l.aria}`);
   certo(url.searchParams.get("text") === MENSAGENS[origem], `botão "${origem}" com mensagem errada: "${url.searchParams.get("text")}"`);
@@ -61,9 +61,9 @@ for (const origem of Object.keys(MENSAGENS)) {
 // cada seção tem o botão de WhatsApp dela
 for (const [secao, origem] of [["comprar", "comprar"], ["comprar", "empresas"]]) {
   const trecho = new RegExp(`id="${secao}"[\\s\\S]*?</section>`).exec(html["index.html"])?.[0] || "";
-  certo(trecho.includes(`data-link="whatsapp.${origem}"`), `seção ${secao} sem o WhatsApp "${origem}"`);
+  certo(new RegExp(`data-link="whatsapp\\.${origem}[":]`).test(trecho), `seção ${secao} sem o WhatsApp "${origem}"`);
 }
-certo(/class="app-empresa"[^>]*data-link="whatsapp\.empresas"/.test(html["index.html"]), "celular sem o caminho Para empresas");
+certo(/class="app-empresa"[^>]*data-link="whatsapp\.empresas:celular"/.test(html["index.html"]), "celular sem o caminho Para empresas");
 // o convite de parceria fica no rodapé
 certo(/<footer[\s\S]*data-link="whatsapp\.parceria"/.test(html["index.html"]), "rodapé sem o link Quero ser parceiro");
 // as três portas levam às seções e a vitrine dos queridinhos busca a lista do catálogo
@@ -72,7 +72,7 @@ certo(html["index.html"].includes(`data-fonte="${QUERIDINHOS_JSON}"`), "Para voc
 certo(html["index.html"].includes(`data-fonte="${BRINDES_JSON}"`), "Para empresas não busca os brindes do catálogo");
 certo(inicio.some((l) => l.href === LINKS.catalogo.brindes), "Para empresas sem link para os brindes do catálogo");
 certo(inicio.some((l) => l.href === LINKS.parceiros.voolt && /sponsored/.test(l.rel || "")), "Parcerias sem o link da Voolt3D (com rel=sponsored)");
-const pecas = [...html["index.html"].matchAll(/data-link="catalogo\.peca"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*data-link="catalogo\.peca"/g)].map((m) => m[1] || m[2]).filter((h) => !h.includes("${"));
+const pecas = [...html["index.html"].matchAll(/data-link="catalogo\.peca:[^"]*"[^>]*href="([^"]+)"|href="([^"]+)"[^>]*data-link="catalogo\.peca:[^"]*"/g)].map((m) => m[1] || m[2]).filter((h) => !h.includes("${"));
 certo(pecas.length > 0, "nenhum queridinho no HTML (o build não conseguiu ler a lista do catálogo)");
 for (const h of pecas) certo(h.startsWith(LINKS.catalogo.site + "#produto/"), `queridinho com link errado: ${h}`);
 
@@ -84,6 +84,25 @@ certo(pecasDaEpoca([{ codigo: "NAT-01" }], new Date("2027-01-10T12:00:00")).leng
 if (!epocaDeNatal()) certo(!pecas.some((h) => /#produto\/NAT-/.test(h)), "peça de Natal na página fora da época");
 certo(inicio.some((l) => l.href === LINKS.malha.site), "sem link para a Malha");
 certo(!html["index.html"].includes("drive.google.com"), "ainda há link para a pasta do Drive");
+
+// ---------- Medição: todo link e botão tem etiqueta própria, para comparar posições no Google Analytics ----------
+console.log("Medição dos cliques");
+const semCodigo = html["index.html"].replace(/<script[\s\S]*?<\/script>/g, "");
+const etiquetas = new Map();
+for (const [, tag, at] of semCodigo.matchAll(/<(a|button)\b([^>]*)>/g)) {
+  const v = (n) => (new RegExp(`\\b${n}="([^"]*)"`).exec(at) || [])[1];
+  // fora da medição: pular para o conteúdo, a logo (volta ao início) e o X do diálogo
+  if (/\b(pular|marca)\b/.test(v("class") || "") && !/\bpeca\b/.test(v("class")) || /data-fecha/.test(at)) continue;
+  const nome = v("data-link"), onde = `${tag} ${v("href") || v("class") || ""}`;
+  certo(nome, `sem data-link (não dá para medir): ${onde}`);
+  if ((v("href") || "").startsWith("#")) certo(v("data-evento") === "clique_secao" && v("data-destino") === v("href").slice(1), `link para dentro da página sem clique_secao: ${onde}`);
+  if (/^catalogo\.peca:/.test(nome || "")) certo(v("data-produto") && v("data-evento") === "clique_projeto" && v("data-projeto") === "catalogo", `peça que não envia o código: ${onde}`);
+  else if (nome) etiquetas.set(nome, (etiquetas.get(nome) || 0) + 1);
+}
+for (const [nome, n] of etiquetas) certo(n === 1, `etiqueta repetida ${n} vezes: "${nome}" (use grupo.chave:posição)`);
+for (const [, pecaJs] of (await readFile("src/pages/index.astro", "utf8")).matchAll(/`<li>(<a class="(?:app-)?peca"[^`]*)`/g))
+  certo(/data-link="catalogo\.peca:/.test(pecaJs) && /data-evento="clique_projeto"/.test(pecaJs) && /data-produto=/.test(pecaJs), "peça criada pelo script sem a etiqueta completa");
+console.log(`   ${etiquetas.size} etiquetas, uma por botão`);
 
 // ---------- 3. Endereços antigos e página de erro ----------
 console.log("3. Endereços antigos e 404");

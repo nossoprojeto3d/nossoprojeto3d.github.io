@@ -35,8 +35,8 @@ export const LINKS = {
     site: "https://nossoprojeto3d.com.br/dicas/"
   },
   malha: {
-    // loja de arquivos 3D (public/stl/)
-    site: "https://nossoprojeto3d.com.br/stl/"
+    // loja de arquivos 3D (public/stl/); o "?o=hub" conta na Malha que a visita veio deste site
+    site: "https://nossoprojeto3d.com.br/stl/?o=hub"
   },
   grupos: {
     // grupos no WhatsApp (faixa #grupos no computador, .app-grupos e aba Achadinhos no celular); grupo com link vazio não aparece
