@@ -1,0 +1,75 @@
+---
+// Card animado da Malha com a marca oficial (kit em ~/Claude/logos-criadas/malha/final): em cima, o M é montado triângulo por triângulo,
+// de baixo para cima, como uma impressão; embaixo, os arquivos da loja passam baixando, um por vez, até o ✓.
+// Pelo guia da marca: não esticar, girar, pôr sombra nem trocar as cores do símbolo.
+// Só HTML e CSS; escala pelo tamanho da caixa (cqw/cqh). Com "reduzir movimento" fica a marca inteira e um arquivo pronto.
+const triangulos = [
+  "M22.52 157.52 L68.96 157.52 L22.52 203.96 Z",
+  "M71.48 160.04 L71.48 206.48 L25.04 206.48 Z",
+  "M184.52 160.04 L184.52 206.48 L230.96 206.48 Z",
+  "M187.04 157.52 L233.48 157.52 L233.48 203.96 Z",
+  "M22.52 103.52 L68.96 103.52 L22.52 149.96 Z",
+  "M71.48 106.04 L71.48 152.48 L25.04 152.48 Z",
+  "M79.04 103.52 L125.48 103.52 L125.48 149.96 Z",
+  "M130.52 103.52 L176.96 103.52 L130.52 149.96 Z",
+  "M184.52 106.04 L184.52 152.48 L230.96 152.48 Z",
+  "M187.04 103.52 L233.48 103.52 L233.48 149.96 Z",
+  "M22.52 49.52 L68.96 49.52 L22.52 95.96 Z",
+  "M71.48 52.04 L71.48 98.48 L25.04 98.48 Z",
+  "M76.52 52.04 L76.52 98.48 L122.96 98.48 Z",
+  "M179.48 52.04 L179.48 98.48 L133.04 98.48 Z",
+  "M184.52 52.04 L184.52 98.48 L230.96 98.48 Z",
+  "M187.04 49.52 L233.48 49.52 L233.48 95.96 Z"
+];
+const arquivos = ["mini-jesus.3mf", "sensor-cinto.3mf", "trofeu-violao.3mf"];
+---
+<div class="malha-anim" aria-hidden="true">
+  <svg viewBox="0 0 887 256">
+    <g>
+      {triangulos.map((d, i) => (<><path class="base" d={d} /><path class="face" style={`--i:${i}`} d={d} /></>))}
+    </g>
+    <path class="nome" transform="translate(276 209) scale(0.10411)" d="M138 0V-1118H382L390 -906Q412 -968 448 -1012Q498 -1075 565.5 -1105.5Q633 -1136 707 -1136Q828 -1136 903 -1060Q962 -999 994 -893Q1017 -956 1056 -1003Q1111 -1069 1187.5 -1102.5Q1264 -1136 1351 -1136Q1452 -1136 1532.0 -1092.0Q1612 -1048 1659.0 -963.5Q1706 -879 1706 -754V0H1446V-714Q1446 -818 1389.0 -866.0Q1332 -914 1252 -914Q1190 -914 1144.0 -887.0Q1098 -860 1073.5 -812.5Q1049 -765 1049 -702V0H795V-726Q795 -811 742.0 -862.5Q689 -914 606 -914Q549 -914 501.5 -888.0Q454 -862 426.0 -811.0Q398 -760 398 -685V0Z M2232.56 23Q2126.56 23 2041.56 -15.5Q1956.56 -54 1907.56 -129.0Q1858.56 -204 1858.56 -314Q1858.56 -409 1894.06 -471.0Q1929.56 -533 1990.06 -570.0Q2050.56 -607 2126.56 -626.0Q2202.56 -645 2284.56 -653Q2381.56 -664 2442.56 -672.0Q2503.56 -680 2532.06 -698.0Q2560.56 -716 2560.56 -754V-759Q2560.56 -814 2538.56 -852.5Q2516.56 -891 2473.06 -911.5Q2429.56 -932 2365.56 -932Q2300.56 -932 2253.06 -912.0Q2205.56 -892 2175.56 -860.0Q2145.56 -828 2131.56 -791L1890.56 -840Q1923.56 -939 1992.56 -1003.5Q2061.56 -1068 2157.06 -1100.0Q2252.56 -1132 2364.56 -1132Q2443.56 -1132 2524.06 -1113.5Q2604.56 -1095 2671.56 -1051.0Q2738.56 -1007 2779.56 -933.0Q2820.56 -859 2820.56 -747V0H2571.56V-154H2561.56Q2536.56 -107 2493.06 -66.5Q2449.56 -26 2385.06 -1.5Q2320.56 23 2232.56 23ZM2299.56 -170Q2380.56 -170 2439.06 -202.0Q2497.56 -234 2530.06 -286.5Q2562.56 -339 2562.56 -401V-533Q2549.56 -523 2519.06 -514.0Q2488.56 -505 2451.06 -498.0Q2413.56 -491 2377.06 -486.0Q2340.56 -481 2315.56 -478Q2257.56 -470 2210.56 -452.0Q2163.56 -434 2137.06 -401.5Q2110.56 -369 2110.56 -317Q2110.56 -269 2135.06 -236.5Q2159.56 -204 2202.06 -187.0Q2244.56 -170 2299.56 -170Z M3295.12 -1490V0H3035.12V-1490Z M3769.68 -655V0H3509.68V-1490H3765.68V-912Q3808.68 -1006 3876.68 -1060Q3967.68 -1132 4104.68 -1132Q4219.68 -1132 4306.18 -1083.0Q4392.68 -1034 4440.18 -940.0Q4487.68 -846 4487.68 -711V0H4226.68V-671Q4226.68 -783 4168.68 -847.0Q4110.68 -911 4008.68 -911Q3939.68 -911 3885.68 -881.0Q3831.68 -851 3800.68 -793.5Q3769.68 -736 3769.68 -655Z M5014.24 23Q4908.24 23 4823.24 -15.5Q4738.24 -54 4689.24 -129.0Q4640.24 -204 4640.24 -314Q4640.24 -409 4675.74 -471.0Q4711.24 -533 4771.74 -570.0Q4832.24 -607 4908.24 -626.0Q4984.24 -645 5066.24 -653Q5163.24 -664 5224.24 -672.0Q5285.24 -680 5313.74 -698.0Q5342.24 -716 5342.24 -754V-759Q5342.24 -814 5320.24 -852.5Q5298.24 -891 5254.74 -911.5Q5211.24 -932 5147.24 -932Q5082.24 -932 5034.74 -912.0Q4987.24 -892 4957.24 -860.0Q4927.24 -828 4913.24 -791L4672.24 -840Q4705.24 -939 4774.24 -1003.5Q4843.24 -1068 4938.74 -1100.0Q5034.24 -1132 5146.24 -1132Q5225.24 -1132 5305.74 -1113.5Q5386.24 -1095 5453.24 -1051.0Q5520.24 -1007 5561.24 -933.0Q5602.24 -859 5602.24 -747V0H5353.24V-154H5343.24Q5318.24 -107 5274.74 -66.5Q5231.24 -26 5166.74 -1.5Q5102.24 23 5014.24 23ZM5081.24 -170Q5162.24 -170 5220.74 -202.0Q5279.24 -234 5311.74 -286.5Q5344.24 -339 5344.24 -401V-533Q5331.24 -523 5300.74 -514.0Q5270.24 -505 5232.74 -498.0Q5195.24 -491 5158.74 -486.0Q5122.24 -481 5097.24 -478Q5039.24 -470 4992.24 -452.0Q4945.24 -434 4918.74 -401.5Q4892.24 -369 4892.24 -317Q4892.24 -269 4916.74 -236.5Q4941.24 -204 4983.74 -187.0Q5026.24 -170 5081.24 -170Z" />
+  </svg>
+  <div class="fila">
+    {arquivos.map((nome, i) => (
+      <div class="arq" style={`--n:${i}`}>
+        <span class="tipo">3MF</span>
+        <span class="info"><span class="titulo">{nome}</span><span class="barra"><span></span></span></span>
+        <span class="ok">✓</span>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  /* tom claro: branco indo para um lilás bem leve, tirado do Lilás Malha #5e6ad2; nome no Preto Malha #010102 */
+  .malha-anim{position:relative;width:100%;height:100%;container-type:size;overflow:hidden;
+    background:radial-gradient(circle at 80% 15%,rgb(255 255 255 / .85),transparent 50%),linear-gradient(135deg,#f7f8ff,#d8dcf8);}
+  svg{position:absolute;left:19cqw;top:15cqh;width:62cqw;height:auto;}
+  .base{fill:#5e6ad2;opacity:.16;}
+  .face{fill:#5e6ad2;animation:face 9s linear infinite;animation-delay:calc(var(--i) * .13s);}
+  .nome{fill:#010102;}
+  @keyframes face{0%{opacity:0;}3%,86%{opacity:1;}91%,100%{opacity:0;}}
+
+  /* ----- arquivos baixando: 3 s para cada um ----- */
+  .fila{position:absolute;left:12cqw;right:12cqw;top:52cqh;height:27cqh;}
+  .arq{position:absolute;inset:0;display:flex;align-items:center;gap:3.4cqw;padding:0 4cqw;border-radius:4cqw;background:#fff;border:1px solid #d3d8f5;
+    box-shadow:0 2.4cqh 5cqh -2.4cqh rgb(94 106 210 / .45);opacity:0;animation:passa 9s var(--mola) infinite;animation-delay:calc(var(--n) * 3s);}
+  .tipo{flex:none;display:grid;place-items:center;width:12cqw;height:15cqh;border-radius:2.4cqw;background:#5e6ad2;color:#fff;font:800 3.4cqw/1 var(--display);font-stretch:112%;}
+  .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2.6cqh;}
+  .titulo{font:600 4.2cqw/1.1 var(--sans);color:#010102;white-space:nowrap;}
+  .barra{height:2.4cqh;border-radius:9px;background:#e6e9fb;overflow:hidden;}
+  .barra span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#5e6ad2,#828fff);transform:scaleX(0);transform-origin:left;
+    animation:baixa 9s ease-in-out infinite;animation-delay:calc(var(--n) * 3s);}
+  .ok{flex:none;width:8cqw;height:8cqw;border-radius:50%;display:grid;place-items:center;background:#5e6ad2;color:#fff;font:700 4.4cqw/1 var(--sans);
+    transform:scale(0);animation:confere 9s var(--mola) infinite;animation-delay:calc(var(--n) * 3s);}
+  @keyframes passa{0%{opacity:0;transform:translateX(12cqw);}5%,29%{opacity:1;transform:none;}33.3%,100%{opacity:0;transform:translateX(-12cqw);}}
+  @keyframes baixa{0%,5%{transform:scaleX(0);}21%,100%{transform:scaleX(1);}}
+  @keyframes confere{0%,21%{transform:scale(0);}24%,100%{transform:scale(1);}}
+
+  @media (prefers-reduced-motion:reduce){
+    .face,.arq,.barra span,.ok{animation:none;}
+    .arq:first-child{opacity:1;}
+    .barra span,.ok{transform:none;}
+  }
+</style>

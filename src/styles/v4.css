@@ -8,15 +8,15 @@
   --line-2:#d9d0b8;
   --text:#1f1c14;
   --body:#5c574a;
-  --muted:#8a8473;
+  --muted:#6f6a5b;
   /* dourado da logo: --ouro preenche botões; --ouro-texto é o dourado que dá para ler no fundo claro */
   --ouro:#C9A227;
   --ouro-claro:#E8C873;
-  --ouro-texto:#8A6A0A;
+  --ouro-texto:#806208;
   --ouro-suave:#f6edd0;
   --sobre-ouro:#151005;
   --ouro-grad:linear-gradient(135deg,#E8C873,#C9A227 60%,#B08A17);
-  --verde-zap:#1f8f4e;
+  --verde-zap:#1a7f45;
 
   --display:"Archivo",ui-sans-serif,system-ui,sans-serif;
   --sans:"Instrument Sans",ui-sans-serif,system-ui,sans-serif;

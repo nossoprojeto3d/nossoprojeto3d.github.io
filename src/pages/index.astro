@@ -5,7 +5,7 @@
 import { readFile } from "node:fs/promises";
 import Pagina from "../layouts/Pagina.astro";
 import Historia from "../components/v4/Historia.astro";
-import StlAnimado from "../components/v4/StlAnimado.astro";
+import MalhaAnimada from "../components/v4/MalhaAnimada.astro";
 import FerramentaAnimada from "../components/v4/FerramentaAnimada.astro";
 import { BRINDES_JSON, CUPOM_VOOLT, LINKS, QUERIDINHOS_JSON, url, whatsapp } from "../data/links";
 import { pecasDaEpoca } from "../data/natal";
@@ -33,9 +33,9 @@ const brindesNaTela = brindes.slice(0, 3);
 
 const ferramentas = [
   { nome: "Calculadora", texto: "Descubra quanto cobrar pela sua peça: material, energia, tempo e lucro.", href: LINKS.calculadora.site, link: "calculadora.site", icone: "i-calc", imagem: "assets/projetos/calculadora.jpg", desenho: "calculadora" as const },
-  { nome: "Fatiô", texto: "Envie o projeto do Bambu Studio e a IA ajusta o fatiamento.", href: LINKS.ajuste3mf.site, link: "ajuste3mf.site", icone: "i-sliders", imagem: "assets/projetos/ajustes.jpg", desenho: "ajuste" as const },
-  { nome: "Dicas", texto: "As dicas de impressão dos nossos vídeos, organizadas por número.", href: LINKS.dicas.site, link: "dicas.site", icone: "i-bulb", imagem: "assets/projetos/dicas.jpg", desenho: "dicas" as const },
-  { nome: "Malha", texto: "Loja de arquivos 3D prontos para imprimir, já testados por nós.", href: LINKS.malha.site, link: "malha.site", icone: "i-cube", imagem: "", desenho: "" as const }
+  { nome: "Fatiô", texto: "Envie o projeto do Bambu Studio ou do Creality Print e a IA ajusta o fatiamento.", href: LINKS.ajuste3mf.site, link: "ajuste3mf.site", icone: "i-sliders", imagem: "assets/projetos/ajustes.jpg", desenho: "ajuste" as const },
+  { nome: "Malha", texto: "Loja de arquivos 3D prontos para imprimir, já testados por nós.", href: LINKS.malha.site, link: "malha.site", icone: "i-cube", imagem: "", desenho: "" as const },
+  { nome: "Dicas", texto: "As dicas de impressão dos nossos vídeos, organizadas por número.", href: LINKS.dicas.site, link: "dicas.site", icone: "i-bulb", imagem: "assets/projetos/dicas.jpg", desenho: "dicas" as const }
 ];
 
 // porta "Quem somos": a foto do casal, fixa (mesma moldura das outras portas, sem trocar)
@@ -50,7 +50,7 @@ const fotosQuemSomos = ["01-casal"];
       <p class="abertura-apoio">Impressão 3D em Goiânia. Escolha por onde começar:</p>
       <!-- celular (jeito de app): boas-vindas com a foto do casal no lugar do título; no computador fica escondida -->
       <div class="app-ola">
-        <img src={url("assets/fotos/01-casal.jpg")} alt="" width="1080" height="1350" decoding="async">
+        <img src={url("assets/fotos/01-casal-mini.webp")} alt="" width="156" height="156" decoding="async">
         <p><strong>Oi! Somos o Júnior e a Thai</strong>Impressão 3D de Goiânia para o mundo, uai!</p>
       </div>
       <div class="portas">
@@ -58,7 +58,7 @@ const fotosQuemSomos = ["01-casal"];
           <div class="porta-arte" aria-hidden="true">
             <div class="janela" data-giro="pecas">
               {queridinhos.slice(0, 4).map((q, i) => (
-                <figure class:list={["quadro", { ativo: i === 0 }]}><img src={foto(q)} alt="" width="480" height="480" loading={i ? "lazy" : "eager"} decoding="async"></figure>
+                <figure class:list={["quadro", { ativo: i === 0 }]}><img src={foto(q)} alt="" width="480" height="480" loading={i ? "lazy" : "eager"} fetchpriority={i ? "low" : "high"} decoding="async"></figure>
               ))}
             </div>
           </div>
@@ -77,7 +77,7 @@ const fotosQuemSomos = ["01-casal"];
               {ferramentas.map((f, i) => (
                 <figure class:list={["quadro", { ativo: i === 0 }]}>
                   <span class="barra"><i></i><i></i><i></i><b>{f.nome}</b></span>
-                  {f.imagem ? <img src={url(f.imagem)} alt="" width="960" height="713" loading={i ? "lazy" : "eager"} decoding="async"> : <span class="quadro-anim"><StlAnimado /></span>}
+                  {f.imagem ? <img src={url(f.imagem)} alt="" width="960" height="713" loading="lazy" decoding="async"> : <span class="quadro-anim"><MalhaAnimada /></span>}
                 </figure>
               ))}
             </div>
@@ -93,7 +93,7 @@ const fotosQuemSomos = ["01-casal"];
           <div class="porta-arte" aria-hidden="true">
             <div class="janela" data-giro="fotos">
               {fotosQuemSomos.map((f, i) => (
-                <figure class:list={["quadro", { ativo: i === 0 }]}><img src={url(`assets/fotos/${f}.jpg`)} alt="" width="1080" height="1350" loading={i ? "lazy" : "eager"} decoding="async"></figure>
+                <figure class:list={["quadro", { ativo: i === 0 }]}><img src={url(`assets/fotos/${f}-720.webp`)} alt="" width="720" height="900" loading="lazy" decoding="async"></figure>
               ))}
             </div>
           </div>
@@ -131,7 +131,7 @@ const fotosQuemSomos = ["01-casal"];
           {LINKS.grupos.familia && (
             <a class="app-familia" href={LINKS.grupos.familia} data-link="grupos.familia" data-evento="clique_grupo" data-grupo="familia" target="_blank" rel="noopener noreferrer">
               <span class="app-familia-topo">
-                <span class="app-familia-logo"><img src={url("assets/logo.png")} alt="" width="254" height="300" loading="lazy" decoding="async"></span>
+                <span class="app-familia-logo"><img src={url("assets/logo-mini.webp")} alt="" width="102" height="120" loading="lazy" decoding="async"></span>
                 <span class="app-familia-texto"><span class="app-familia-eti">Grupo no WhatsApp</span><strong>Família Nosso Projeto 3D</strong></span>
               </span>
               <span class="app-familia-desc">Troca de ideias, dicas e dúvidas pra comunidade maker crescer junto.</span>
@@ -221,7 +221,7 @@ const fotosQuemSomos = ["01-casal"];
       {LINKS.grupos.familia && (
         <div class="gw-familia">
           <div class="container gw-familia-dentro">
-            <span class="gw-logo"><img src={url("assets/logo.png")} alt="" width="254" height="300" loading="lazy" decoding="async"></span>
+            <span class="gw-logo"><img src={url("assets/logo-mini.webp")} alt="" width="102" height="120" loading="lazy" decoding="async"></span>
             <div><span class="gw-selo-verde">Grupo no WhatsApp</span><strong>Família Nosso Projeto 3D</strong><p>Troca de ideias, dicas e dúvidas pra comunidade maker crescer junto.</p></div>
             <a class="gw-botao-zap" href={LINKS.grupos.familia} data-link="grupos.familia" data-evento="clique_grupo" data-grupo="familia" target="_blank" rel="noopener noreferrer"><svg width="20" height="20" aria-hidden="true"><use href="#i-whatsapp"/></svg> Entrar na Família</a>
           </div>
@@ -236,18 +236,20 @@ const fotosQuemSomos = ["01-casal"];
       <div class="surge secao-topo">
         <div>
           <span class="etiqueta">Para criadores</span>
-          <h2 id="criadores-titulo">Ferramentas gratuitas para quem imprime</h2>
+          <h2 id="criadores-titulo">Tudo para quem imprime em 3D</h2>
         </div>
-        <p class="apoio">Feitas por nós para o dia a dia da nossa bancada, abertas para qualquer maker usar.</p>
+        <p class="apoio">Ferramentas gratuitas, dicas e arquivos testados no dia a dia da nossa bancada.</p>
       </div>
       <ul class="ferramentas">
         {ferramentas.map((f) => (
           <li class="surge"><a class="ferramenta" href={f.href} data-link={f.link} target="_blank" rel="noopener noreferrer">
             <span class="ferramenta-tela">
-              {f.desenho ? <FerramentaAnimada tipo={f.desenho} /> : <StlAnimado />}
+              {f.desenho ? <FerramentaAnimada tipo={f.desenho} /> : <MalhaAnimada />}
             </span>
             <span class="ferramenta-corpo">
-              <span class="ferramenta-icone"><svg width="20" height="20" aria-hidden="true"><use href={`#${f.icone}`}/></svg></span>
+              {f.link === "malha.site"
+                ? <span class="ferramenta-icone icone-malha"><svg width="22" height="22" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M20 47 L70.5 47 L70.5 209 L20 209 Z M77.5 47 L128 97.5 L178.5 47 L178.5 104.5 L128 155 L77.5 104.5 Z M185.5 47 L236 47 L236 209 L185.5 209 Z"/></svg></span>
+                : <span class="ferramenta-icone"><svg width="20" height="20" aria-hidden="true"><use href={`#${f.icone}`}/></svg></span>}
               <strong>{f.nome}</strong>
               <span>{f.texto}</span>
             </span>
@@ -300,7 +302,7 @@ const fotosQuemSomos = ["01-casal"];
   <section class="secao" id="quem-somos" aria-labelledby="quem-titulo">
     <div class="container quem">
       <div class="quem-foto surge">
-        <img src={url("assets/fotos/01-casal.jpg")} alt="Ilustração de Júnior e Thairine no escritório, com um modelo 3D na tela do computador" width="1080" height="1350" loading="lazy" decoding="async">
+        <img src={url("assets/fotos/01-casal.jpg")} srcset={`${url("assets/fotos/01-casal-720.webp")} 720w, ${url("assets/fotos/01-casal-1080.webp")} 1080w`} sizes="(max-width:900px) 92vw, 700px" alt="Ilustração de Júnior e Thairine no escritório, com um modelo 3D na tela do computador" width="1080" height="1350" loading="lazy" decoding="async">
       </div>
       <div class="quem-texto surge">
         <span class="etiqueta">Quem somos</span>
@@ -426,6 +428,7 @@ const fotosQuemSomos = ["01-casal"];
   .ferramenta-tela img{width:100%;height:100%;object-fit:cover;object-position:top left;}
   .ferramenta-corpo{padding:16px 18px 20px;display:flex;flex-direction:column;gap:6px;color:var(--body);font-size:14px;}
   .ferramenta-icone{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--ouro-suave);color:var(--ouro-texto);margin-top:-36px;border:3px solid var(--surface);position:relative;z-index:1;}
+  .icone-malha{background:#5e6ad2;color:#fff;} /* ícone oficial da Malha */
   .ferramenta strong{font-family:var(--display);font-stretch:112%;font-weight:750;font-size:17px;color:var(--text);}
 
   /* ---------- parcerias ---------- */
@@ -573,7 +576,7 @@ const fotosQuemSomos = ["01-casal"];
     .abertura h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
     .abertura-apoio{display:none;}
     .app-ola{display:flex;align-items:center;gap:12px;}
-    .app-ola img{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:2px solid var(--ouro);}
+    .app-ola img{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--ouro);}
     .app-ola p{color:var(--body);font-size:14px;line-height:1.35;}
     .app-ola strong{display:block;color:var(--text);font-family:var(--display);font-stretch:112%;font-weight:800;font-size:18px;letter-spacing:-.01em;}
     .portas{margin-top:16px;}
@@ -626,6 +629,8 @@ const fotosQuemSomos = ["01-casal"];
       /* cor sólida igual à do fundo da página: o Safari pinta a área da barra de endereço com a cor do que está fixo embaixo,
          e um fundo translúcido deixava as duas partes de cores diferentes */
       background:var(--bg);border-top:1px solid var(--line);}
+    /* o aviso de cookies (medicao.js) fica acima das abas, sem cobrir os atalhos */
+    :global(body #np3d-cookies){bottom:calc(76px + env(safe-area-inset-bottom,0px));}
     .abas-app a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;color:var(--body);text-decoration:none;font-size:11.5px;font-weight:600;-webkit-tap-highlight-color:transparent;}
     .abas-app a:active{color:var(--ouro-texto);}
     .abas-achadinhos{color:#183d2c !important;font-weight:700 !important;}
@@ -719,7 +724,13 @@ const fotosQuemSomos = ["01-casal"];
       `<li><a class="app-peca" href="${fila.dataset.base}${p.link}" data-link="catalogo.peca" data-produto="${texto(p.codigo)}" target="_blank" rel="noopener noreferrer">` +
       `<img src="${fotoDe(p)}" alt="${texto(p.nome)}" width="480" height="480" loading="lazy" decoding="async">` +
       `<span class="app-peca-nome">${texto(p.nome)}</span><span class="app-peca-preco">R$ ${texto(p.preco)}</span></a></li>`).join("");
-    janela.innerHTML = fotos.map((p, i) => `<figure class="quadro${i ? "" : " ativo"}"><img src="${fotoDe(p)}" alt="" width="480" height="480" decoding="async"></figure>`).join("");
+    // a 1ª foto da porta fica a que já veio no HTML (se a peça ainda vale): trocar na hora baixava uma foto à toa
+    const atual = janela.querySelector<HTMLElement>(".quadro.ativo");
+    const naTela = atual?.querySelector("img")?.getAttribute("src");
+    const manter = naTela && sorteio.some((p) => fotoDe(p) === naTela) ? atual : null;
+    const outras = manter ? sorteio.filter((p) => fotoDe(p) !== naTela).slice(-5) : fotos;
+    janela.innerHTML = outras.map((p, i) => `<figure class="quadro${i || manter ? "" : " ativo"}"><img src="${fotoDe(p)}" alt="" width="480" height="480" fetchpriority="low" decoding="async"></figure>`).join("");
+    if (manter) janela.prepend(manter);
   });
   lista("brindes");
 
@@ -735,7 +746,8 @@ const fotosQuemSomos = ["01-casal"];
     const preparar = () => {
       const itens = ul.children.length;
       ul.classList.toggle("rodando", celular.matches && itens > 2);
-      ul.querySelectorAll("img").forEach((img) => (img.loading = "eager"));
+      // só adianta as fotos quando elas trocam sozinhas e a seção está visível
+      if (ul.classList.contains("rodando") && ul.offsetParent) ul.querySelectorAll("img").forEach((img) => (img.loading = "eager"));
       par = 0; marcar();
     };
     preparar();

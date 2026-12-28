@@ -38,6 +38,12 @@
         ],
         "createdAt": "2026-12-25T06:46:44.316Z",
         "reason": "Claude: o dialog #zoom mostra a foto de borda a borda de propósito, para ler o comprovante no celular"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-28T22:55:03.361Z",
+        "reason": "CLAUDE.md do projeto: Instrument Sans é a fonte de texto da identidade visual do site"
       }
     ]
   }
