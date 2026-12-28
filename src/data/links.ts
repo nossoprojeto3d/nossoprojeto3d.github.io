@@ -13,8 +13,7 @@ export const LINKS = {
   hub: {
     // loja no Mercado Livre: enquanto estiver vazio, o card não aparece na seção Parcerias
     mercadoLivre: "",
-    shopee: "https://shopee.com.br/nossoprojeto3d?categoryId=100636&entryPoint=ShopByPDP&itemId=58216954178",
-    stlsGratis: "https://drive.google.com/drive/folders/1KEVqYll78dvHoo0AbDUCeM57MLXllw48?usp=sharing"
+    shopee: "https://shopee.com.br/nossoprojeto3d?categoryId=100636&entryPoint=ShopByPDP&itemId=58216954178"
   },
   calculadora: {
     site: "https://nossoprojeto3d.com.br/calculadora/",
@@ -34,6 +33,10 @@ export const LINKS = {
   },
   dicas: {
     site: "https://nossoprojeto3d.com.br/dicas/"
+  },
+  malha: {
+    // loja de arquivos 3D (public/stl/)
+    site: "https://nossoprojeto3d.com.br/stl/"
   },
   grupos: {
     // grupos no WhatsApp (faixa #grupos no computador, .app-grupos e aba Achadinhos no celular); grupo com link vazio não aparece

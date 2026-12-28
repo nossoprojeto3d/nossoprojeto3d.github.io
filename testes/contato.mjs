@@ -3,6 +3,7 @@
 // destino certo, mensagem pronta certa, abre em nova aba e o endereço responde na internet.
 import { readFile } from "node:fs/promises";
 import { BRINDES_JSON, LINKS, MENSAGENS, QUERIDINHOS_JSON } from "../src/data/links.ts";
+import { epocaDeNatal, pecasDaEpoca } from "../src/data/natal.ts";
 
 const NUMERO = "5562993152843";
 let falhas = 0, ok = 0;
@@ -74,6 +75,15 @@ const pecas = [...html["index.html"].matchAll(/data-link="catalogo\.peca"[^>]*hr
 certo(pecas.length > 0, "nenhum queridinho no HTML (o build não conseguiu ler a lista do catálogo)");
 for (const h of pecas) certo(h.startsWith(LINKS.catalogo.site + "#produto/"), `queridinho com link errado: ${h}`);
 
+// peças de Natal: só de 1º/11 a 25/12
+const exemplo = [{ codigo: "DEC-07" }, { codigo: "NAT-01" }];
+for (const [dia, comNatal] of [["2026-10-31", false], ["2026-11-01", true], ["2026-12-25", true], ["2026-12-26", false], ["2027-01-10", false]])
+  certo(pecasDaEpoca(exemplo, new Date(`${dia}T12:00:00`)).some((p) => p.codigo === "NAT-01") === comNatal, `peças de Natal erradas em ${dia}`);
+certo(pecasDaEpoca([{ codigo: "NAT-01" }], new Date("2027-01-10T12:00:00")).length === 1, "vitrine vazia quando só há peças de Natal");
+if (!epocaDeNatal()) certo(!pecas.some((h) => /#produto\/NAT-/.test(h)), "peça de Natal na página fora da época");
+certo(inicio.some((l) => l.href === LINKS.malha.site), "sem link para a Malha");
+certo(!html["index.html"].includes("drive.google.com"), "ainda há link para a pasta do Drive");
+
 // ---------- 3. Endereços antigos e página de erro ----------
 console.log("3. Endereços antigos e 404");
 for (const p of ["empresas/index.html", "eventos/index.html", "para-voce/index.html"]) {
@@ -89,7 +99,7 @@ certo(/hashchange/.test(await readFile("src/pages/index.astro", "utf8")), "a pá
 
 // ---------- 4. Os destinos respondem na internet ----------
 console.log("4. Destinos na internet");
-const destinos = [...new Set([`https://wa.me/${NUMERO}?text=${encodeURIComponent(MENSAGENS.comprar)}`, LINKS.contato.instagram, LINKS.catalogo.site, LINKS.hub.shopee, LINKS.calculadora.site, LINKS.ajuste3mf.site, LINKS.dicas.site, LINKS.hub.stlsGratis, LINKS.parceiros.voolt, QUERIDINHOS_JSON, BRINDES_JSON, ...(LINKS.hub.mercadoLivre ? [LINKS.hub.mercadoLivre] : [])])];
+const destinos = [...new Set([`https://wa.me/${NUMERO}?text=${encodeURIComponent(MENSAGENS.comprar)}`, LINKS.contato.instagram, LINKS.catalogo.site, LINKS.hub.shopee, LINKS.calculadora.site, LINKS.ajuste3mf.site, LINKS.dicas.site, LINKS.malha.site, LINKS.parceiros.voolt, QUERIDINHOS_JSON, BRINDES_JSON, ...(LINKS.hub.mercadoLivre ? [LINKS.hub.mercadoLivre] : [])])];
 for (const d of destinos) {
   try {
     const r = await fetch(d, { redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1" } });

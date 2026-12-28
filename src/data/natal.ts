@@ -10,3 +10,18 @@ export const FAIXA_NATAL = {
   botao: "Ver peças de Natal"
 };
 export const natalNoAr = () => Date.now() < new Date(NATAL_ATE).getTime();
+
+/**
+ * Época de Natal nas peças: de 1º de novembro a 25 de dezembro, todo ano, sem mexer em nada.
+ * Fora dela, os queridinhos de Natal (código NAT-) não aparecem na página, mesmo marcados no catálogo.
+ */
+export function epocaDeNatal(hoje = new Date()) {
+  const mes = hoje.getMonth() + 1;
+  return mes === 11 || (mes === 12 && hoje.getDate() <= 25);
+}
+/** Tira as peças de Natal fora da época. Se só houver peças de Natal, devolve todas (melhor que uma vitrine vazia). */
+export function pecasDaEpoca<T extends { codigo: string }>(pecas: T[], hoje = new Date()): T[] {
+  if (epocaDeNatal(hoje)) return pecas;
+  const outras = pecas.filter((p) => !/^NAT-/i.test(p.codigo));
+  return outras.length ? outras : pecas;
+}

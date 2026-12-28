@@ -24,7 +24,7 @@ export const GRUPOS_SITES: { titulo: string; sites: Site[] }[] = [
     sites: [
       { nome: "Calculadora de custos", texto: "Calcule o custo real das suas impressões 3D.", href: LINKS.calculadora.site, link: "calculadora.site", icone: "i-calc" },
       { nome: "Fatiô", texto: "A IA ajusta o fatiamento do seu projeto do Bambu Studio.", href: LINKS.ajuste3mf.site, link: "ajuste3mf.site", icone: "i-sliders" },
-      { nome: "STLs otimizados", texto: "Arquivos ajustados para imprimir sem dor de cabeça.", href: LINKS.hub.stlsGratis, link: "hub.stlsGratis", icone: "i-cube" },
+      { nome: "Malha", texto: "Loja de arquivos 3D prontos para imprimir, já testados por nós.", href: LINKS.malha.site, link: "malha.site", icone: "i-cube" },
       { nome: "Dicas", texto: "As dicas de impressão 3D dos nossos vídeos, uma por ficha.", href: LINKS.dicas.site, link: "dicas.site", icone: "i-bulb" }
     ]
   }

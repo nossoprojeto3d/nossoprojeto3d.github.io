@@ -1,13 +1,13 @@
 ---
-// Desenho animado dos "STLs otimizados": arquivos .stl baixando à esquerda e uma impressora levantando a peça à direita.
+// Desenho animado da Malha (loja de arquivos 3D): arquivos .3mf baixando à esquerda e uma impressora levantando a peça à direita.
 // Só HTML e CSS; escala pelo tamanho da caixa (unidades cqw/cqh). Com "reduzir movimento" fica parado no quadro final.
-const arquivos = ["vaso-espiral.stl", "chaveiro-np.stl", "suporte-celular.stl"];
+const arquivos = ["vaso-espiral.3mf", "chaveiro-np.3mf", "suporte-celular.3mf"];
 ---
 <div class="stl-anim" aria-hidden="true">
   <div class="arquivos">
     {arquivos.map((nome, i) => (
       <div class="arq" style={`--i:${i}`}>
-        <span class="tipo">STL</span>
+        <span class="tipo">3MF</span>
         <span class="info"><span class="nome">{nome}</span><span class="barra"><span></span></span></span>
         <span class="ok">✓</span>
       </div>
