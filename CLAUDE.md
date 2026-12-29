@@ -284,3 +284,16 @@ Bolão da Mega da Virada do Junior: cada pessoa marca 6 números pelo link, vê 
 - **Validador** (opção B, 25/12/2026): "Conferir resultado" na área do organizador, depois do prazo. O resultado fica só no aparelho dele (`bolao.resultado`); contam os jogos pagos; o grupo não vê.
 - **Exclusão completa** (escolha do Junior: tudo, até o sistema): `bolao/apagar-tudo.command`, **só ele roda**, depois do sorteio (travado até 1º/1/2027 às 11h). Salva uma cópia em `~/Documents/Bolao-da-Virada-2026`, pede para digitar APAGAR TUDO e apaga página, Worker, D1, KV, senha e esta seção. Com `ensaio` só copia e mostra.
 - **Teste local**: `bolao/worker/.dev.vars` com `SENHA=...`, `npx wrangler d1 execute bolao --local --file schema.sql`, `npx wrangler dev --port 8790` e `python3 -m http.server 4321` em `public/`.
+
+## A fazer
+
+Levantado em 28/12/2026. Ao concluir um item, apague a linha daqui.
+
+- [ ] **Bolão, antes do sorteio (Junior):** conferir se a estimativa da página (`ESTIMATIVA`, R$ 1 bilhão) ainda é a da Caixa. Depois do prazo, registrar os jogos pagos e publicar os comprovantes.
+- [ ] **Bolão, depois do sorteio (Junior; a página marca 1º/1/2027, 11h):** usar "Conferir resultado" primeiro e só então rodar `bolao/apagar-tudo.command`, que apaga tudo. Só ele roda.
+- [ ] **Junior:** depois de marcar os queridinhos e cadastrar brindes no catálogo, conferir como aparecem aqui.
+- [ ] Robô do Achadinhos: conferir com o Junior se a lista "Falta, em ordem" ainda vale (o robô do Mac virou o único aparelho conectado em 5/12/2026) e apagar o que já passou.
+- [ ] Servidor 24 h: adiado pelo Junior até ter caixa. Quando contratar, levar `achadinhos-robo-local/` para lá e criar o vigia na nuvem, que avisa quando o robô cai.
+- [ ] **HY, antes de lançar (Junior):** criar uma conta Brevo só do HY. Hoje ele divide com a Malha o limite de 300 e-mails por dia. A medição só entra no lançamento, por decisão dele.
+- [ ] Rodar `testes/contato.mjs` no `deploy.yml`: a parte dos links gerados barra a publicação; a checagem de rede fica fora ou só avisa.
+- [ ] **A partir de 25/01/2027:** ler no Google Analytics os cliques por botão (`local`) antes de mexer no layout. Comparar só dados a partir de 29/12/2026 e confiar só em diferença grande (são cerca de 110 pessoas por mês).
