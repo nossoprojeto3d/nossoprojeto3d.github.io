@@ -70,6 +70,7 @@ test('evento da loja: só os conhecidos', () => {
   assert.deepEqual(eventoValido({ evento: 'viu', modelo: 'x-abc', origem: 'instagram' }), { evento: 'viu', modelo: 'x-abc', origem: 'instagram' });
   assert.equal(eventoValido({ evento: 'visita', origem: '<b>' }).origem, 'outro');
   assert.equal(eventoValido({ evento: 'visita', origem: 'hub' }).origem, 'hub');
+  assert.equal(eventoValido({ evento: 'visita', origem: 'calculadora' }).origem, 'calculadora');
   assert.equal(eventoValido({ evento: 'viu' }), null);
   assert.equal(eventoValido({ evento: 'visita', modelo: 'x' }), null);
   assert.equal(eventoValido({ evento: 'pago', modelo: 'x' }), null);

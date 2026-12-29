@@ -505,7 +505,7 @@ async function telaVendas(atualiza) {
   if ($('#fd')) $('#fd').onsubmit = (ev) => { ev.preventDefault(); const F = new FormData(ev.target); if (F.get('de') && F.get('ate') && F.get('de') <= F.get('ate')) { periodo = { p: 0, de: F.get('de'), ate: F.get('ate') }; telaVendas(); } };
 }
 const DICA = { pix: (d) => `${d.n} Pix gerados e não pagos. Veja se o preço aparece claro antes do botão.`, 'converte-pouco': () => 'muita visita e pouca gente pega. Confira preço e fotos.', divulgar: () => 'pouca visita, mas quem vê costuma pegar. Vale divulgar.' };
-const ORIGEM_NOME = { hub: 'Site Nosso Projeto 3D', instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', google: 'Google', tiktok: 'TikTok', youtube: 'YouTube', link: 'Link compartilhado', direto: 'Direto', outro: 'Outros' };
+const ORIGEM_NOME = { hub: 'Site Nosso Projeto 3D', calculadora: 'Calculadora', instagram: 'Instagram', whatsapp: 'WhatsApp', facebook: 'Facebook', google: 'Google', tiktok: 'TikTok', youtube: 'YouTube', link: 'Link compartilhado', direto: 'Direto', outro: 'Outros' };
 const INICIO_CONTAGEM = '2026-12-23'; // igual ao do Worker; é o começo do "Tudo"
 let perDes = 1;
 /* caminho da venda (opção A de 26/12/2026): da tela do produto até o download, só dos pagos; as contas vêm de fluxoVenda (loja.mjs) */

@@ -339,7 +339,7 @@ if (CHEGOU.ir) ['visita.', ...(CHEGOU.ir[1] === '/' ? ['viu.', 'tocou.', 'ficou.
 const ORIGEM = (() => {
   const guardada = sessionStorage.getItem('malha.origem'); if (guardada) return guardada;
   const q = new URLSearchParams(location.search), de = ((q.get('o') || q.get('utm_source') || '') + ' ' + document.referrer + ' ' + navigator.userAgent).toLowerCase();
-  const o = q.get('o') === 'hub' ? 'hub' : ['instagram', 'whatsapp', 'tiktok', 'youtube'].find((x) => de.includes(x)) || (/facebook|fban|fbav/.test(de) ? 'facebook' : /\/\/([a-z]+\.)*google\./.test(de) ? 'google'
+  const o = ['hub', 'calculadora'].includes(q.get('o')) ? q.get('o') : ['instagram', 'whatsapp', 'tiktok', 'youtube'].find((x) => de.includes(x)) || (/facebook|fban|fbav/.test(de) ? 'facebook' : /\/\/([a-z]+\.)*google\./.test(de) ? 'google'
     : q.get('o') === 'link' ? 'link' : document.referrer && !document.referrer.startsWith(location.origin) ? 'outro' : 'direto');
   sessionStorage.setItem('malha.origem', o); return o;
 })();
