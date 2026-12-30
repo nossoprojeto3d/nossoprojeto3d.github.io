@@ -260,11 +260,11 @@ function pintaMeu() {
     });
     return;
   }
-  const deve = meus.filter((j) => !j.pago).length, cola = deve && D.pix ? pixCopiaCola(D.pix, deve * D.cota) : '';
-  el.innerHTML = `<h2>${esc(nome)}, ${meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
-    <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? `<span class="ok">${j.registrado ? 'Registrado na Caixa' : 'Pago'}</span>` : ''}${D.aberto && !j.registrado ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
+  const deve = meus.filter((j) => !j.pago).length, fora = !D.aberto && deve, cola = deve && !fora && D.pix ? pixCopiaCola(D.pix, deve * D.cota) : '';
+  el.innerHTML = `<h2>${esc(nome)}, ${fora ? (meus.length === 1 ? 'veja seu jogo' : 'veja seus jogos') : meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
+    <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? `<span class="ok">${j.registrado ? 'Registrado na Caixa' : 'Pago'}</span>` : fora ? '<span class="nota">Não pago</span>' : ''}${D.aberto && !j.registrado ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
     ${!D.aberto ? '' : meus.length < MAX ? '<button class="bt s" id="mais">Fazer mais um jogo</button>' : `<p class="nota">Você já fez ${nJogos(meus.length)}, o limite por pessoa.</p>`}
-    <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `${qrPix(cola)}${cola ? `<button class="bt" id="cola">Copiar código Pix</button><p class="nota">No app do banco, escolha Pix copia e cola.${D.cota ? ' O valor já vai preenchido.' : ''}</p>` : ''}<p class="chave">Chave Pix: ${esc(D.pix)}</p><button class="bt${cola ? ' s' : ''}" id="pix">Copiar chave Pix</button><p class="nota">Já pagou? Não pague de novo, é só esperar a confirmação.</p>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto && meus.length < MAX ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
+    <div class="pix">${fora ? `<p><b>O prazo para pagar acabou</b></p><p>${deve === 1 ? (meus.length === 1 ? 'Este jogo não entrou no bolão.' : '1 jogo seu não foi pago e não entrou no bolão.') : `${deve} jogos seus não foram pagos e não entraram no bolão.`}</p><p class="nota">Se você já pagou, fale com quem organiza.</p>` : deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `${qrPix(cola)}${cola ? `<button class="bt" id="cola">Copiar código Pix</button><p class="nota">No app do banco, escolha Pix copia e cola.${D.cota ? ' O valor já vai preenchido.' : ''}</p>` : ''}<p class="chave">Chave Pix: ${esc(D.pix)}</p><button class="bt${cola ? ' s' : ''}" id="pix">Copiar chave Pix</button><p class="nota">Já pagou? Não pague de novo, é só esperar a confirmação.</p>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto && meus.length < MAX ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
     <p class="nota">${D.aberto ? `Você pode trocar os números até ${quando(D.fecha)}, neste mesmo aparelho. Jogo pago não pode ser excluído.` : 'O prazo para trocar já passou.'}</p>`;
   if ($('cola')) $('cola').onclick = (e) => copiar(cola, e.currentTarget);
   if ($('pix')) $('pix').onclick = (e) => copiar(D.pix, e.currentTarget);
@@ -323,6 +323,8 @@ async function atualizar() {
   } catch { /* sem internet: fica o que já estava na tela */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
+// página deixada aberta: quando o prazo vence, o Pix some sem precisar recarregar
+setInterval(() => { if (D?.aberto && Date.now() >= D.fecha) atualizar(); }, 15e3);
 
 /* ---------- organizador (#admin) ---------- */
 let senha = mem.ler('bolao.senha'), A = null;
