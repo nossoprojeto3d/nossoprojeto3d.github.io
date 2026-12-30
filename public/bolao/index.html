@@ -116,7 +116,7 @@ dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-heigh
 <header><div><h1>Bolão da Virada</h1><p id="sub">Carregando os jogos…</p><div id="premio" hidden></div></div></header>
 <main>
   <div id="aviso" role="alert" hidden><h2>Não consegui carregar o bolão</h2><p style="margin-bottom:1rem">Confira a internet e tente de novo.</p><button class="bt" id="denovo">Tentar de novo</button></div>
-  <div id="pub" hidden><section id="meu"></section><section id="todos"></section><p class="nota regra">O prêmio de qualquer jogo é dividido em partes iguais entre todos os jogos pagos. Quem pagou 2 jogos recebe 2 partes.</p></div>
+  <div id="pub" hidden><section id="meu"></section><section id="todos"></section><p class="nota regra">O prêmio de qualquer jogo é dividido em partes iguais entre todos os jogos pagos. Quem pagou 2 jogos recebe 2 partes. Cada pessoa pode fazer até 3 jogos.</p></div>
   <div id="adm" hidden></div>
 </main>
 <dialog id="zoom" aria-label="Comprovante ampliado"><button>Fechar</button><img alt=""></dialog>
@@ -124,6 +124,7 @@ dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-heigh
 <script src="qrcode.js"></script>
 <script>
 const API = location.hostname === 'localhost' ? 'http://localhost:8790' : 'https://bolao.auto-insta.workers.dev';
+const MAX = 3; // jogos por pessoa; o Worker (regras.mjs) é quem barra
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const dz = (n) => String(n).padStart(2, '0');
@@ -133,6 +134,7 @@ const mem = { ler(k) { try { return localStorage.getItem(k); } catch { return nu
 const ERROS = {
   nome: 'Escreva seu nome.', numeros: 'Escolha 6 números.', fechado: 'O prazo acabou. Fale com quem organiza o bolão.',
   'nome-usado': 'Já existe um jogo com esse nome. Se for outra pessoa, coloque o sobrenome. Se o jogo é seu, abra no aparelho em que você jogou ou fale com quem organiza.',
+  maximo: `O limite é de ${MAX} jogos por pessoa.`,
   pago: 'Jogo pago não pode ser excluído.', sumiu: 'Esse jogo não existe mais. Recarregue a página.',
   senha: 'Senha incorreta.', 'muitas-tentativas': 'Muitas tentativas. Espere uma hora e tente de novo.', config: 'Confira o valor e a data.',
   registrado: 'Esse jogo já foi registrado na Caixa e não muda mais.', aberto: 'Espere o prazo acabar: até lá ainda dá para trocar números.',
@@ -252,8 +254,8 @@ function pintaMeu() {
   const deve = meus.filter((j) => !j.pago).length, cola = deve && D.pix ? pixCopiaCola(D.pix, deve * D.cota) : '';
   el.innerHTML = `<h2>${esc(nome)}, ${meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
     <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? `<span class="ok">${j.registrado ? 'Registrado na Caixa' : 'Pago'}</span>` : ''}${D.aberto && !j.registrado ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
-    ${D.aberto ? '<button class="bt s" id="mais">Fazer mais um jogo</button>' : ''}
-    <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `${qrPix(cola)}${cola ? `<button class="bt" id="cola">Copiar código Pix</button><p class="nota">No app do banco, escolha Pix copia e cola.${D.cota ? ' O valor já vai preenchido.' : ''}</p>` : ''}<p class="chave">Chave Pix: ${esc(D.pix)}</p><button class="bt${cola ? ' s' : ''}" id="pix">Copiar chave Pix</button><p class="nota">Já pagou? Não pague de novo, é só esperar a confirmação.</p>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
+    ${!D.aberto ? '' : meus.length < MAX ? '<button class="bt s" id="mais">Fazer mais um jogo</button>' : `<p class="nota">Você já fez ${nJogos(meus.length)}, o limite por pessoa.</p>`}
+    <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `${qrPix(cola)}${cola ? `<button class="bt" id="cola">Copiar código Pix</button><p class="nota">No app do banco, escolha Pix copia e cola.${D.cota ? ' O valor já vai preenchido.' : ''}</p>` : ''}<p class="chave">Chave Pix: ${esc(D.pix)}</p><button class="bt${cola ? ' s' : ''}" id="pix">Copiar chave Pix</button><p class="nota">Já pagou? Não pague de novo, é só esperar a confirmação.</p>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto && meus.length < MAX ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
     <p class="nota">${D.aberto ? `Você pode trocar os números até ${quando(D.fecha)}, neste mesmo aparelho. Jogo pago não pode ser excluído.` : 'O prazo para trocar já passou.'}</p>`;
   if ($('cola')) $('cola').onclick = (e) => copiar(cola, e.currentTarget);
   if ($('pix')) $('pix').onclick = (e) => copiar(D.pix, e.currentTarget);

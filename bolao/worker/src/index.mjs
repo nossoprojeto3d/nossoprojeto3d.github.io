@@ -1,7 +1,7 @@
 /* Bolão da Virada (https://bolao.auto-insta.workers.dev), atende nossoprojeto3d.com.br/bolao/.
    Participante (código do aparelho em authorization: Bearer; o Pix só vai para quem já jogou):
    GET  /api/bolao                          prazo, cota (por jogo), jogos de todos e os meus
-   POST /api/jogo {nome, numeros, id | ref} troca o jogo id ou cria outro, até o prazo (pago também troca)
+   POST /api/jogo {nome, numeros, id | ref} troca o jogo id ou cria outro (no máximo 3 por pessoa), até o prazo (pago também troca)
    POST /api/apagar {id}                    só jogo não pago
    Organizador (senha em authorization: Bearer):
    GET  /api/admin                 tudo, com quem pagou
@@ -9,7 +9,7 @@
                                    /registrar {id, registrado} aposta feita na Caixa (só depois do prazo e só jogo pago)
                                    /foto (corpo = JPEG) · /foto-apagar {id} · /publicar {publicado}
    GET  /api/foto/ID               comprovante (id impossível de adivinhar; só sai na lista depois de publicado) */
-import { lerNumeros, lerNome, chaveNome } from './regras.mjs';
+import { lerNumeros, lerNome, chaveNome, MAX } from './regras.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321'];
 const cors = (req) => {
@@ -58,8 +58,11 @@ async function jogo(env, dono, b) {
     if (!(await roda(env, 'update jogos set numeros = ? where id = ? and dono = ?', n, b.id, dono)).meta.changes) return 'sumiu';
   } else {
     if (!/^[\w-]{16,64}$/.test(b.ref || '')) return 'codigo';
-    await roda(env, `insert into jogos (dono, ref, nome, chave, numeros, criado) values (?,?,?,?,?,?)
-      on conflict(ref) do update set numeros = excluded.numeros where dono = excluded.dono and registrado = 0`, dono, b.ref, nome, chave, n, Date.now());
+    // conta e cria numa instrução só: dois envios juntos não passam do limite. ref que já existe é reenvio, não jogo novo
+    await roda(env, `insert into jogos (dono, ref, nome, chave, numeros, criado) select ?1,?2,?3,?4,?5,?6
+      where (select count(*) from jogos where dono = ?1) < ?7 or exists (select 1 from jogos where ref = ?2)
+      on conflict(ref) do update set numeros = excluded.numeros where dono = excluded.dono and registrado = 0`, dono, b.ref, nome, chave, n, Date.now(), MAX);
+    if (!await um(env, 'select 1 from jogos where ref = ?', b.ref)) return 'maximo';
   }
   await roda(env, 'update jogos set nome = ?, chave = ? where dono = ?', nome, chave, dono);
 }
@@ -105,6 +108,7 @@ async function admin(req, env, tk, p) {
     const nome = lerNome(b.nome), numeros = lerNumeros(b.numeros);
     if (!nome) return erro(req, 'nome');
     if (!numeros) return erro(req, 'numeros');
+    if ((await um(env, 'select count(*) n from jogos where chave = ? and id <> ?', chaveNome(nome), b.id ?? 0)).n >= MAX) return erro(req, 'maximo', 409);
     if (b.id) {
       if (!(await roda(env, 'update jogos set nome = ?, chave = ?, numeros = ? where id = ? and registrado = 0', nome, chaveNome(nome), JSON.stringify(numeros), b.id)).meta.changes) return erro(req, 'registrado', 409);
     }

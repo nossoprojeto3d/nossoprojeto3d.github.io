@@ -12,4 +12,4 @@ test('nome sem espaço sobrando, e acento ou maiúscula não criam outra pessoa'
   assert.equal(lerNome(null), '');
   assert.equal(chaveNome('José Silva'), chaveNome('JOSE silva'));
 });
-test('prazo do schema é 30/12/2026 às 20h de Brasília', () => assert.equal(Date.parse('2026-12-30T20:00-03:00'), 1798671600000));
+test('prazo do schema é 31/12/2026 às 12h de Brasília', () => assert.equal(Date.parse('2026-12-31T12:00-03:00'), 1798729200000));
