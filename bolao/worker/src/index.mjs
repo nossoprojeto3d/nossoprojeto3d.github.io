@@ -1,6 +1,6 @@
 /* Bolão da Virada (https://bolao.auto-insta.workers.dev), atende nossoprojeto3d.com.br/bolao/.
    Participante (código do aparelho em authorization: Bearer; o Pix só vai para quem já jogou):
-   GET  /api/bolao                          prazo, cota (por jogo), jogos de todos e os meus
+   GET  /api/bolao                          prazo, cota (por jogo), jogos de todos e os meus; depois do prazo, só os pagos (e os meus) e os comprovantes publicados
    POST /api/jogo {nome, numeros, id | ref} troca o jogo id ou cria outro (no máximo 3 por pessoa), até o prazo (pago também troca)
    POST /api/apagar {id}                    só jogo não pago
    Organizador (senha em authorization: Bearer):
@@ -37,11 +37,13 @@ const fotos = async (env) => (await todos(env, 'select id from comprovantes orde
 
 async function bolao(req, env, tk) {
   const c = await um(env, 'select cota, pix, fecha, publicado from config where id = 1');
-  // prazo encerrado e comprovantes publicados: o site mostra só eles
-  if (c.publicado && Date.now() >= c.fecha) return json(req, { fecha: c.fecha, aberto: false, fotos: await fotos(env),
+  const dono = tk ? await sha256(tk) : '';
+  const meus = tk ? await todos(env, 'select id, pago, registrado from jogos where dono = ? order by id', dono) : [];
+  // prazo encerrado: só os jogos pagos contam; quem não pagou recebe só os próprios, para saber que ficaram de fora
+  if (Date.now() >= c.fecha) return json(req, { cota: c.cota, fecha: c.fecha, aberto: false, meus, pix: '', fotos: c.publicado ? await fotos(env) : null,
+    jogos: (await todos(env, 'select id, nome, numeros from jogos where pago = 1 or dono = ? order by id', dono)).map(comNumeros),
     registrados: (await um(env, 'select count(*) n from jogos where registrado = 1')).n });
   const jogos = (await todos(env, 'select id, nome, numeros from jogos order by id')).map(comNumeros);
-  const meus = tk ? await todos(env, 'select id, pago, registrado from jogos where dono = ? order by id', await sha256(tk)) : [];
   return json(req, { cota: c.cota, fecha: c.fecha, aberto: Date.now() < c.fecha, jogos, meus, pix: meus.length ? c.pix : '' });
 }
 
