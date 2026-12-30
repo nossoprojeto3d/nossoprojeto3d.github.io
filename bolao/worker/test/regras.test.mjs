@@ -10,6 +10,8 @@ test('aceita só 6 dezenas diferentes de 1 a 60', () => {
 test('nome sem espaço sobrando, e acento ou maiúscula não criam outra pessoa', () => {
   assert.equal(lerNome('  José   Silva '), 'José Silva');
   assert.equal(lerNome(null), '');
-  assert.equal(chaveNome('José Silva'), chaveNome('JOSE silva'));
+  for (const n of ['JOSE silva', 'José Silva.', 'José-Silva', 'JoséSilva', 'José Silva 😀', 'José S\u200bilva']) assert.equal(chaveNome(n), chaveNome('José Silva'));
+  assert.notEqual(chaveNome('José Silva'), chaveNome('José Souza'));
+  assert.equal(chaveNome('😀 .'), '');
 });
 test('prazo do schema é 31/12/2026 às 12h de Brasília', () => assert.equal(Date.parse('2026-12-31T12:00-03:00'), 1798729200000));
