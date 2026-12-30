@@ -99,7 +99,10 @@ dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-heigh
 /* dividir o registro com amigos */
 label.cx{display:flex;align-items:center;gap:.625rem;min-height:2.75rem}.cx input{width:1.375rem;height:1.375rem;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--verde)}
 a.bt{color:inherit;text-align:center;text-decoration:none}
-.amigo{display:block;padding:1rem 0}.amigo .bt{margin:.75rem 0 .5rem}.amigo .ok{display:block}
+.amigo{display:block;padding:1rem 0}.amigo .bt{margin:.75rem 0 .5rem}.amigo .ln{align-items:center}.envia{margin:.25rem 0 .625rem}.envia strong{font-size:1.25rem}
+.conta{display:flex;align-items:center;gap:1rem;margin:.625rem 0 .5rem}.conta button{width:3rem;height:3rem;border-radius:50%;background:#fff;border:1.5px solid var(--borda);font-size:1.5rem;font-weight:700;line-height:1}.conta button:disabled{opacity:.4;cursor:default}.conta output{min-width:2.5rem;text-align:center;font-size:2rem;font-weight:800}
+label.sobe{cursor:pointer;margin:.5rem 0}label.sobe:focus-within{outline:3px solid var(--ouro);outline-offset:2px}.sobe{position:relative;text-align:center}.sobe input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
+#previa{margin-bottom:1rem}
 /* organizador */
 .grupo{display:flex;justify-content:space-between;gap:.75rem;font-size:1.125rem;margin-top:1.5rem;padding-bottom:.375rem;border-bottom:2px solid var(--verde)}.grupo.deve{border-color:var(--ouro)}
 .entrou{background:#fff;border:1.5px solid var(--linha);border-radius:.875rem;padding:.875rem}.entrou .ln{align-items:baseline;flex-wrap:wrap}.entrou strong{font-size:1.5rem;line-height:1.2}.entrou .bar{height:.625rem;margin:.5rem 0}
@@ -344,16 +347,15 @@ const guardaDiv = (d) => mem.por('bolao.divisao', d.length ? JSON.stringify(d) :
 const amigoDe = (id) => lerDiv().find((a) => a.ids.includes(id));
 const jogosDo = (a) => A.jogos.filter((j) => j.pago && a.ids.includes(j.id));
 const meusReg = () => { const deles = new Set(lerDiv().flatMap((a) => a.ids)); return A.jogos.filter((j) => j.pago && !deles.has(j.id)); };
-const lerAmigos = (t) => t.split(/[,;\n]/).map((n) => n.replace(/\s+/g, ' ').trim()).filter((n, i, l) => n && l.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i);
 // partes iguais; o que sobra vai um a um para os primeiros amigos
 function reparte(ids, nomes, eu) {
   const p = nomes.length + (eu ? 1 : 0), base = Math.floor(ids.length / p), sobra = ids.length % p;
   let i = 0;
-  return nomes.map((nome, k) => ({ nome, ids: ids.slice(i, i += base + (k < sobra ? 1 : 0)) })).filter((a) => a.ids.length);
+  return nomes.map((nome, k) => ({ nome, fotos: [], ids: ids.slice(i, i += base + (k < sobra ? 1 : 0)) })).filter((a) => a.ids.length);
 }
 function msgAmigo(a) {
   const js = jogosDo(a).filter((j) => !j.registrado), n = js.length;
-  return `Oi, ${a.nome}! Me ajuda a registrar os jogos do nosso bolão? 🍀
+  return `Oi${a.semNome ? '' : `, ${a.nome}`}! Me ajuda a registrar os jogos do nosso bolão? 🍀
 
 ${n === 1 ? 'É *1 jogo*' : `São *${n} jogos*`} da *Mega da Virada*${A.cota ? `, total de *${real(n * A.cota)}*` : ''}:
 
@@ -365,39 +367,86 @@ ${js.map((j, i) => `*Jogo ${i + 1}:* ${j.numeros.map(dz).join(' - ')}`).join('\n
 
 Valeu demais! 🙏`;
 }
+// quem registra: total de pessoas, se o organizador é uma delas e os nomes já digitados (não se perdem ao mudar o total)
+const divide = { n: 2, eu: true, nomes: [] };
+const nomesDiv = () => Array.from({ length: divide.n - (divide.eu ? 1 : 0) }, (_, i) => (divide.nomes[i] || '').replace(/\s+/g, ' ').trim() || `Pessoa ${i + 1}`);
+const livresReg = () => meusReg().filter((j) => !j.registrado);
+const valorDe = (n) => A.cota ? real(n * A.cota) : nJogos(n);
 function secaoDividir() {
-  const div = lerDiv().filter((a) => jogosDo(a).length), livres = meusReg().filter((j) => !j.registrado).length;
-  if (div.length) return `<section><h2>Com os amigos</h2><p class="nota">Esta divisão fica só neste aparelho. Registre a sua parte por aqui também.</p><p class="msg" role="alert" id="erroDiv"></p><ul>${div.map((a) => {
-    const js = jogosDo(a), falta = js.filter((j) => !j.registrado).length;
-    return `<li class="amigo" data-amigo="${esc(a.nome)}"><b>${esc(a.nome)}</b><span class="nota"> · ${nJogos(js.length)}${A.cota ? ` · ${real(js.length * A.cota)}` : ''}</span>${!falta ? '<span class="ok">Tudo registrado</span>' : `<a class="bt${a.enviado ? ' s' : ''}" data-d="enviar" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgAmigo(a))}">${a.enviado ? 'Enviar de novo' : 'Enviar no WhatsApp'}</a>
-      <div class="acoes"><button data-d="copiar">Copiar</button><button data-d="feito">Já registrou</button><button data-d="volta">Passar para mim</button></div>`}</li>`;
+  const div = lerDiv().filter((a) => jogosDo(a).length), minha = meusReg();
+  if (div.length) return `<section><h2>Quem registra o quê</h2><p class="nota">Esta divisão fica só neste aparelho.${minha.length ? ` Com você: ${nJogos(minha.length)}${A.cota ? `, ${valorDe(minha.length)}` : ''}.` : ''}</p><p class="nota">No comprovante, esconda o CPF e o QR Code: depois de publicado, todo mundo com o link vai ver.</p><p class="msg" role="alert" id="erroDiv"></p><ul>${div.map((a) => {
+    const js = jogosDo(a), falta = js.filter((j) => !j.registrado).length, provas = (a.fotos || []).filter((f) => A.fotos.includes(f)), nome = esc(a.nome);
+    return `<li class="amigo" data-amigo="${nome}"><div class="ln"><b>${nome}</b><span class="nota">${nJogos(js.length)}</span></div>${A.cota ? `<p class="envia">Envie <strong>${valorDe(js.length)}</strong> para ${a.semNome ? 'essa pessoa' : nome}</p>` : ''}
+      <div class="pilha">${js.map((j) => `<div class="ln">${bolas(j.numeros)}${j.registrado ? '<span class="ok">Registrado</span>' : ''}</div>`).join('')}</div>
+      ${falta ? `<a class="bt${a.enviado ? ' s' : ''}" data-d="enviar" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgAmigo(a))}">${a.enviado ? 'Enviar números de novo' : 'Enviar números no WhatsApp'}</a>` : ''}
+      ${provas.length ? `<div class="grade">${provas.map((f, i) => foto(f, i, provas.length)).join('')}</div>` : ''}
+      <label class="bt sobe${a.enviado && !provas.length ? '' : ' s'}"><span>${provas.length ? 'Adicionar outro comprovante' : `Adicionar comprovante${a.semNome ? '' : ` de ${nome}`}`}</span><input type="file" accept="image/*" multiple data-prova></label>
+      ${falta ? '<div class="acoes"><button data-d="copiar">Copiar</button><button data-d="feito">Já registrou</button><button data-d="volta">Passar para mim</button></div>' : ''}</li>`;
   }).join('')}</ul></section>`;
+  const livres = livresReg().length;
   if (livres < 2) return '';
-  return `<section><h2>Dividir com amigos</h2><p class="nota" style="margin-bottom:1rem">Cada um recebe uma mensagem pronta com os jogos para registrar.</p><form id="divide" novalidate><label>Nomes dos amigos, separados por vírgula<input name="nomes" autocomplete="off" placeholder="Ex.: Ana, Pedro, Carlos"></label>
-    <label class="cx"><input type="checkbox" name="eu" checked>Eu também registro uma parte</label><p class="nota" id="conta" aria-live="polite" style="margin-bottom:1rem">${nJogos(livres)} para dividir</p><p class="msg" role="alert"></p><button class="bt s">Dividir jogos</button></form></section>`;
+  return `<section><h2>Dividir com amigos</h2><form id="divide" novalidate><p id="rotN"><b>Entre quantas pessoas vão ficar os registros?</b></p>
+    <div class="conta" role="group" aria-labelledby="rotN"><button type="button" data-n="-1" aria-label="Menos uma pessoa">−</button><output id="qtd" aria-live="polite"></output><button type="button" data-n="1" aria-label="Mais uma pessoa">+</button></div>
+    <label class="cx"><input type="checkbox" name="eu">Eu sou uma delas</label><div id="nomes"></div><ul id="previa"></ul><p class="msg" role="alert"></p><button class="bt s">Dividir jogos</button></form></section>`;
 }
 function ligaDividir() {
   const f = $('divide');
   if (f) {
-    const ids = () => meusReg().filter((j) => !j.registrado).map((j) => j.id), faz = () => reparte(ids(), lerAmigos(f.nomes.value), f.eu.checked);
-    f.oninput = () => {
-      const d = lerAmigos(f.nomes.value).length ? faz() : [], meus = ids().length - d.reduce((s, a) => s + a.ids.length, 0);
-      f.querySelector('.msg').textContent = '';
-      $('conta').textContent = d.length ? [...d.map((a) => `${a.nome}: ${a.ids.length}`), ...(meus ? [`você: ${meus}`] : [])].join(' · ') : `${nJogos(ids().length)} para dividir`;
+    const ids = livresReg().map((j) => j.id), msg = f.querySelector('.msg'), max = Math.min(ids.length, 20);
+    const previa = () => {
+      const d = reparte(ids, nomesDiv(), divide.eu), meus = ids.length - d.reduce((s, a) => s + a.ids.length, 0), linha = (q, n) => `<li><b>${esc(q)}</b><span class="nota">${nJogos(n)}${A.cota ? ` · ${valorDe(n)}` : ''}</span></li>`;
+      $('previa').innerHTML = d.map((a) => linha(a.nome, a.ids.length)).join('') + (divide.eu ? linha('Você', meus) : '');
+      msg.textContent = '';
     };
+    const desenha = () => {
+      const min = divide.eu ? 2 : 1;
+      divide.n = Math.max(min, Math.min(max, divide.n)); f.eu.checked = divide.eu; $('qtd').textContent = divide.n;
+      f.querySelector('[data-n="-1"]').disabled = divide.n <= min; f.querySelector('[data-n="1"]').disabled = divide.n >= max;
+      $('nomes').innerHTML = nomesDiv().map((_, i) => `<label>Nome ${divide.n - (divide.eu ? 1 : 0) === 1 ? 'do amigo' : `do ${i + 1}º amigo`}<input data-i="${i}" maxlength="40" autocomplete="off" placeholder="Pessoa ${i + 1}" value="${esc(divide.nomes[i] || '')}"></label>`).join('');
+      previa();
+    };
+    desenha();
+    f.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { divide.n += +b.dataset.n; desenha(); }; });
+    f.eu.onchange = () => { divide.eu = f.eu.checked; desenha(); };
+    $('nomes').oninput = (e) => { divide.nomes[e.target.dataset.i] = e.target.value; previa(); };
     f.onsubmit = (e) => {
       e.preventDefault();
-      if (!lerAmigos(f.nomes.value).length) { f.querySelector('.msg').textContent = 'Escreva o nome de pelo menos um amigo.'; f.nomes.focus(); return; }
+      const nomes = nomesDiv(), rep = nomes.find((n, i) => nomes.findIndex((x) => x.toLowerCase() === n.toLowerCase()) !== i);
+      if (rep) { msg.textContent = `O nome ${rep} está repetido. Coloque o sobrenome.`; return; }
+      const d = reparte(ids, nomes, divide.eu).map((a) => (divide.nomes[nomes.indexOf(a.nome)] || '').trim() ? a : { ...a, semNome: true });
       // sem guardar, os jogos dos amigos continuariam na fila do organizador e sairiam em dobro
-      if (!guardaDiv(faz())) { f.querySelector('.msg').textContent = 'Este navegador não deixa guardar a divisão. Abra fora da aba anônima.'; return; }
+      if (!guardaDiv(d)) { msg.textContent = 'Este navegador não deixa guardar a divisão. Abra fora da aba anônima.'; return; }
       pintaAdm();
     };
   }
+  const registra = async (nome) => {
+    try { for (const j of jogosDo(lerDiv().find((x) => x.nome === nome)).filter((j) => !j.registrado)) A = await api('/api/admin/registrar', senha, { id: j.id, registrado: true }); pintaAdm(); } catch (x) { pintaAdm(); $('erroDiv').textContent = textoErro(x); }
+  };
+  const quantos = (n) => n === 1 ? '1 jogo' : `${n} jogos`;
+  $('adm').querySelectorAll('[data-prova]').forEach((inp) => {
+    const nome = inp.closest('[data-amigo]').dataset.amigo;
+    inp.onchange = async () => {
+      const fs = [...inp.files], falhas = [], rot = inp.previousElementSibling; if (!fs.length) return;
+      inp.disabled = true;
+      for (const [i, arq] of fs.entries()) {
+        rot.textContent = `Enviando ${i + 1} de ${fs.length}…`;
+        try {
+          const antes = A.fotos; A = await api('/api/admin/foto', senha, await reduz(arq));
+          const novas = A.fotos.filter((x) => !antes.includes(x)); // a foto fica ligada ao amigo neste aparelho e entra na lista geral
+          guardaDiv(lerDiv().map((x) => x.nome === nome ? { ...x, fotos: [...(x.fotos || []), ...novas] } : x));
+        } catch (x) { falhas.push(textoErro(x)); }
+      }
+      pintaAdm();
+      if (falhas.length) { $('erroDiv').textContent = `${falhas.length} de ${fs.length} não ${falhas.length === 1 ? 'foi enviada' : 'foram enviadas'}. ${falhas[0]}`; $('erroDiv').scrollIntoView({ block: 'center' }); return; }
+      const n = jogosDo(lerDiv().find((x) => x.nome === nome)).filter((j) => !j.registrado).length;
+      if (n && confirm(`Comprovante guardado. Você conferiu os números? Toque em OK para marcar ${quantos(n)} de ${nome} como registrado${n === 1 ? '' : 's'}.`)) registra(nome);
+    };
+  });
   $('adm').querySelectorAll('[data-d]').forEach((b) => {
     const nome = b.closest('[data-amigo]').dataset.amigo, a = lerDiv().find((x) => x.nome === nome);
     b.onclick = async () => {
       if (b.dataset.d === 'copiar') return copiar(msgAmigo(a), b);
-      if (b.dataset.d === 'enviar') { guardaDiv(lerDiv().map((x) => x.nome === nome ? { ...x, enviado: true } : x)); b.classList.add('s'); setTimeout(() => { b.textContent = 'Enviar de novo'; }, 500); return; }
+      if (b.dataset.d === 'enviar') { guardaDiv(lerDiv().map((x) => x.nome === nome ? { ...x, enviado: true } : x)); b.classList.add('s'); setTimeout(() => { b.textContent = 'Enviar números de novo'; }, 500); return; }
       if (b.dataset.d === 'volta') {
         if (!confirm(`Passar para você os jogos que ${nome} não registrou? Avise ${nome} antes, para não registrar em dobro.`)) return;
         guardaDiv(lerDiv().map((x) => x.nome === nome ? { ...x, ids: jogosDo(x).filter((j) => j.registrado).map((j) => j.id) } : x).filter((x) => x.ids.length));
@@ -405,8 +454,7 @@ function ligaDividir() {
       }
       const js = jogosDo(a).filter((j) => !j.registrado);
       if (!confirm(`Marcar ${js.length === 1 ? '1 jogo' : `${js.length} jogos`} de ${nome} como registrado${js.length === 1 ? '' : 's'}? Confira os comprovantes antes.`)) return;
-      b.disabled = true;
-      try { for (const j of js) A = await api('/api/admin/registrar', senha, { id: j.id, registrado: true }); pintaAdm(); } catch (x) { pintaAdm(); $('erroDiv').textContent = textoErro(x); }
+      b.disabled = true; registra(nome);
     };
   });
 }
@@ -456,6 +504,7 @@ function secaoRegistro() {
   if ((pagos.length && !falta) || n) h += `<section id="provas"><h2>${falta ? 'Comprovantes' : pagos.length === 1 ? 'O jogo pago está registrado' : `Todos os ${pagos.length} jogos pagos estão registrados`}</h2>${falta ? '' : semPagar}<p class="nota">Envie as fotos ou os prints da Caixa. Antes, esconda o CPF e o QR Code: todo mundo com o link vai ver.</p>
     <div class="grade">${A.fotos.map((f, i) => `<div>${foto(f, i, n)}<button class="tira" data-tira="${f}" aria-label="Tirar comprovante ${i + 1}">Tirar</button></div>`).join('')}<label class="mais"><span id="txMais">+<br>Adicionar</span><input type="file" accept="image/*" multiple id="arq"></label></div>
     <p class="msg" role="alert" id="erroProva"></p>${A.publicado ? '<p class="ok" style="margin-bottom:1rem">No ar: o site mostra só os comprovantes.</p><button class="bt s" id="publicar">Tirar do ar e mostrar os jogos</button>' : n ? `<button class="bt" id="publicar">Publicar ${n === 1 ? 'comprovante' : `${n} comprovantes`}</button>` : ''}</section>`;
+  if (!falta) h += secaoDividir();
   if (pagos.length) h += `<section><h2>Conferir resultado</h2><p class="nota" style="margin-bottom:1rem">Quando sair o sorteio, coloque os 6 números e veja quem acertou mais. Só você vê.</p><button class="bt s" id="conferir">${lerRes() ? 'Ver acertos' : 'Colocar o resultado'}</button></section>`;
   return h;
 }
