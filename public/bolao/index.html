@@ -101,10 +101,14 @@ label.cx{display:flex;align-items:center;gap:.625rem;min-height:2.75rem}.cx inpu
 a.bt{color:inherit;text-align:center;text-decoration:none}
 .amigo{display:block;padding:1rem 0}.amigo .bt{margin:.75rem 0 .5rem}.amigo .ok{display:block}
 /* organizador */
-.grupo{font-size:1.125rem;margin-top:1.5rem;padding-bottom:.375rem;border-bottom:2px solid var(--verde)}.grupo.deve{border-color:var(--ouro)}
+.grupo{display:flex;justify-content:space-between;gap:.75rem;font-size:1.125rem;margin-top:1.5rem;padding-bottom:.375rem;border-bottom:2px solid var(--verde)}.grupo.deve{border-color:var(--ouro)}
+.entrou{background:#fff;border:1.5px solid var(--linha);border-radius:.875rem;padding:.875rem}.entrou .ln{align-items:baseline;flex-wrap:wrap}.entrou strong{font-size:1.5rem;line-height:1.2}.entrou .bar{height:.625rem;margin:.5rem 0}
+.quem-e{flex:1;min-width:0}.quem-e b{display:block}.ver{display:block;min-height:2.75rem;margin:-.375rem 0 -.625rem;padding:0;text-align:left;color:var(--tx2)}.ver span{text-decoration:underline;text-underline-offset:.15em}
+#adm .recebi{flex:none;width:auto;min-height:2.75rem;padding:.5rem .875rem;margin:0}.pg{flex:none;display:flex;align-items:center;gap:.625rem;min-height:2.75rem;color:var(--tx2)}.pg i{display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--verde);color:#fff;font-style:normal;font-weight:800}
+.extras{margin-top:1.5rem}
 .adm li{flex-wrap:wrap}
 .adm li b{flex:1 1 8rem}
-.adm .pessoa{padding:1rem 0;gap:.625rem}.jogo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;width:100%}.jogo .acoes{flex:1 1 8.5rem;width:auto}
+.adm .pessoa{padding:.625rem 0;gap:.625rem}.jogo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;width:100%}.jogo .acoes{flex:1 1 8.5rem;width:auto}
 .acoes{display:flex;gap:.5rem;width:100%}
 .acoes button{flex:1;min-height:2.75rem;border-radius:.625rem;border:1.5px solid var(--borda);background:#fff;font-weight:600}
 .acoes [aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#fff}
@@ -256,11 +260,11 @@ function pintaMeu() {
     });
     return;
   }
-  const deve = meus.filter((j) => !j.pago).length, cola = deve && D.pix ? pixCopiaCola(D.pix, deve * D.cota) : '';
-  el.innerHTML = `<h2>${esc(nome)}, ${meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
-    <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? `<span class="ok">${j.registrado ? 'Registrado na Caixa' : 'Pago'}</span>` : ''}${D.aberto && !j.registrado ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
+  const deve = meus.filter((j) => !j.pago).length, fora = !D.aberto && deve, cola = deve && !fora && D.pix ? pixCopiaCola(D.pix, deve * D.cota) : '';
+  el.innerHTML = `<h2>${esc(nome)}, ${fora ? (meus.length === 1 ? 'veja seu jogo' : 'veja seus jogos') : meus.length === 1 ? 'seu jogo está confirmado' : `seus ${meus.length} jogos estão confirmados`}</h2><p class="msg" role="alert" id="erroMeu"></p>
+    <ul class="meus">${meus.map((j) => `<li>${bolas(j.numeros, 'g')}${j.pago ? `<span class="ok">${j.registrado ? 'Registrado na Caixa' : 'Pago'}</span>` : fora ? '<span class="nota">Não pago</span>' : ''}${D.aberto && !j.registrado ? `<div class="acoes" data-id="${j.id}"><button data-m="editar">Trocar números</button>${j.pago ? '' : '<button data-m="excluir">Excluir</button>'}</div>` : ''}</li>`).join('')}</ul>
     ${!D.aberto ? '' : meus.length < MAX ? '<button class="bt s" id="mais">Fazer mais um jogo</button>' : `<p class="nota">Você já fez ${nJogos(meus.length)}, o limite por pessoa.</p>`}
-    <div class="pix">${deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `${qrPix(cola)}${cola ? `<button class="bt" id="cola">Copiar código Pix</button><p class="nota">No app do banco, escolha Pix copia e cola.${D.cota ? ' O valor já vai preenchido.' : ''}</p>` : ''}<p class="chave">Chave Pix: ${esc(D.pix)}</p><button class="bt${cola ? ' s' : ''}" id="pix">Copiar chave Pix</button><p class="nota">Já pagou? Não pague de novo, é só esperar a confirmação.</p>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto && meus.length < MAX ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
+    <div class="pix">${fora ? `<p><b>O prazo para pagar acabou</b></p><p>${deve === 1 ? (meus.length === 1 ? 'Este jogo não entrou no bolão.' : '1 jogo seu não foi pago e não entrou no bolão.') : `${deve} jogos seus não foram pagos e não entraram no bolão.`}</p><p class="nota">Se você já pagou, fale com quem organiza.</p>` : deve ? `<p><b>${D.cota ? `Total a pagar: ${real(deve * D.cota)}` : 'Pagamento pendente'}</b> (${nJogos(deve)})</p>${D.pix ? `${qrPix(cola)}${cola ? `<button class="bt" id="cola">Copiar código Pix</button><p class="nota">No app do banco, escolha Pix copia e cola.${D.cota ? ' O valor já vai preenchido.' : ''}</p>` : ''}<p class="chave">Chave Pix: ${esc(D.pix)}</p><button class="bt${cola ? ' s' : ''}" id="pix">Copiar chave Pix</button><p class="nota">Já pagou? Não pague de novo, é só esperar a confirmação.</p>` : '<p class="nota">A chave Pix ainda não foi cadastrada. Ela vai aparecer aqui.</p>'}${D.aberto && meus.length < MAX ? '<p class="nota">Vai fazer mais jogos? Faça todos e pague num Pix só.</p>' : ''}` : '<p class="ok">Pagamento confirmado</p>'}</div>
     <p class="nota">${D.aberto ? `Você pode trocar os números até ${quando(D.fecha)}, neste mesmo aparelho. Jogo pago não pode ser excluído.` : 'O prazo para trocar já passou.'}</p>`;
   if ($('cola')) $('cola').onclick = (e) => copiar(cola, e.currentTarget);
   if ($('pix')) $('pix').onclick = (e) => copiar(D.pix, e.currentTarget);
@@ -319,6 +323,8 @@ async function atualizar() {
   } catch { /* sem internet: fica o que já estava na tela */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
+// página deixada aberta: quando o prazo vence, o Pix some sem precisar recarregar
+setInterval(() => { if (D?.aberto && Date.now() >= D.fecha) atualizar(); }, 15e3);
 
 /* ---------- organizador (#admin) ---------- */
 let senha = mem.ler('bolao.senha'), A = null;
@@ -493,6 +499,7 @@ function ligaRegistro() {
     if (falhas.length) $('erroProva').textContent = `${falhas.length} de ${fs.length} não ${falhas.length === 1 ? 'foi enviada' : 'foram enviadas'}. ${falhas[0]}`;
   };
 }
+const abertos = new Set(); // quem está com os números à mostra na lista
 function pintaAdm() {
   const pagos = A.jogos.filter((j) => j.pago).length, n = A.jogos.length;
   $('sub').textContent = `Área de quem organiza · fecha ${quando(A.fecha)}`;
@@ -500,15 +507,15 @@ function pintaAdm() {
   // quem pagou só uma parte aparece nos dois grupos, cada um com os seus jogos
   const devem = porPessoa(A.jogos.filter((j) => !j.pago)), pessoas = [...devem, ...porPessoa(A.jogos.filter((j) => j.pago))];
   const local = new Date(A.fecha - 3 * 3600e3).toISOString().slice(0, 16); // horário de Brasília
-  $('adm').innerHTML = `<div class="adm">${secaoRegistro()}<section><h2>Jogos</h2><p class="resumo">${pessoasPagas} de ${todas.length} ${todas.length === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${A.cota ? ` · ${real(pagos * A.cota)} de ${real(n * A.cota)}` : ''}</p>
-    ${n ? '<button class="bt" id="lista">Copiar lista de apostas</button>' : ''}<button class="bt s" id="novo">Lançar jogo de alguém</button><p class="msg" role="alert" id="erroAdm"></p>
-    ${n ? [['Falta pagar', 0, devem.length, n - pagos], ['Pagos', devem.length, pessoas.length, pagos]].map(([titulo, de, ate, q]) => `<h3 class="grupo${titulo === 'Pagos' ? '' : ' deve'}">${titulo} (${nJogos(q)}${A.cota ? `, ${real(q * A.cota)}` : ''})</h3>${ate > de ? '' : `<p class="nota" style="margin-top:.75rem">${titulo === 'Pagos' ? 'Ninguém pagou ainda.' : 'Todo mundo pagou.'}</p>`}<ul>${pessoas.slice(de, ate).map(([nome, js], k) => {
-      const i = de + k;
-      const deve = js.filter((j) => !j.pago).length;
-      return `<li class="pessoa"><b>${esc(nome)}</b><span class="nota">${nJogos(js.length)}${A.cota ? ` · ${real(js.length * A.cota)}` : ''}</span>
-        <div class="acoes" data-p="${i}"><button data-a="pago" aria-pressed="${!deve}">${!deve ? 'Pago' : `Marcar pago${A.cota ? `: ${real(deve * A.cota)}` : ''}${deve < js.length ? ` (${nJogos(deve)})` : ''}`}</button></div>
-        ${js.map((j) => `<div class="jogo" data-id="${j.id}">${bolas(j.numeros)}<div class="acoes">${j.registrado ? '<button data-a="registrado" aria-pressed="true">Registrado</button>' : `<button data-a="editar">Editar</button>${j.pago ? '' : '<button data-a="apagar">Apagar</button>'}`}</div></div>`).join('')}</li>`;
-    }).join('')}</ul>`).join('') : '<p>Nenhum jogo ainda. Mande o link no grupo.</p>'}</section>
+  $('adm').innerHTML = `<div class="adm">${secaoRegistro()}<section><h2>Pagamentos</h2><p class="msg" role="alert" id="erroAdm"></p>
+    ${n ? `<div class="entrou"><div class="ln"><strong>${A.cota ? real(pagos * A.cota) : nJogos(pagos)}</strong><span class="nota">de ${A.cota ? real(n * A.cota) : nJogos(n)}</span></div><div class="bar"><i style="width:${pagos / n * 100}%"></i></div><p class="nota">${pessoasPagas} de ${todas.length} ${todas.length === 1 ? 'pessoa pagou' : 'pessoas pagaram'}</p></div>
+    ${[['Falta pagar', 0, devem.length, n - pagos], ['Pagos', devem.length, pessoas.length, pagos]].map(([titulo, de, ate, q]) => `<h3 class="grupo${titulo === 'Pagos' ? '' : ' deve'}"><span>${titulo} (${ate - de})</span><span>${A.cota ? real(q * A.cota) : nJogos(q)}</span></h3>${ate > de ? '' : `<p class="nota" style="margin-top:.75rem">${titulo === 'Pagos' ? 'Ninguém pagou ainda.' : 'Todo mundo pagou.'}</p>`}<ul>${pessoas.slice(de, ate).map(([nome, js], k) => {
+      const i = de + k, valor = A.cota ? real(js.length * A.cota) : '', chave = titulo + nome, aberto = abertos.has(chave);
+      return `<li class="pessoa"><div class="quem-e"><b>${esc(nome)}</b><button class="ver" data-v="${esc(chave)}" aria-expanded="${aberto}">${nJogos(js.length)} · <span>${aberto ? 'esconder' : 'ver números'}</span></button></div>
+        ${js[0].pago ? `<button class="pg" data-a="pago" data-p="${i}" aria-label="${esc(nome)} pagou ${valor}. Desmarcar">${valor}<i>✓</i></button>` : `<button class="bt recebi" data-a="pago" data-p="${i}">Recebi ${valor}</button>`}
+        ${aberto ? js.map((j) => `<div class="jogo" data-id="${j.id}">${bolas(j.numeros)}<div class="acoes">${j.registrado ? '<button data-a="registrado" aria-pressed="true">Registrado</button>' : `<button data-a="editar">Editar</button>${j.pago ? '' : '<button data-a="apagar">Apagar</button>'}`}</div></div>`).join('') : ''}</li>`;
+    }).join('')}</ul>`).join('')}` : '<p>Nenhum jogo ainda. Mande o link no grupo.</p>'}
+    <div class="extras">${n ? '<button class="bt s" id="lista">Copiar lista de apostas</button>' : ''}<button class="bt s" id="novo">Lançar jogo de alguém</button></div></section>
     <section><h2>Ajustes do bolão</h2><form id="cfg"><label>Valor de cada jogo (R$)<input name="cota" inputmode="decimal" placeholder="Ex.: 35,00" value="${A.cota ? (A.cota / 100).toFixed(2).replace('.', ',') : ''}"></label>
     <label>Chave Pix<input name="pix" maxlength="200" autocomplete="off" value="${esc(A.pix)}"></label><label>Aceitar jogos até (horário de Brasília)<input type="datetime-local" name="fecha" required value="${local}"></label>
     <p class="msg" role="alert"></p><button class="bt">Salvar ajustes</button></form><button class="bt s" id="sair">Sair</button></section></div>`;
@@ -518,11 +525,14 @@ function pintaAdm() {
   $('novo').onclick = () => { editar(); scrollTo(0, 0); };
   $('sair').onclick = () => { mem.por('bolao.senha', null); senha = null; pedeSenha(); };
   if (n) $('lista').onclick = (e) => copiar(A.jogos.map((j) => `${j.numeros.map(dz).join(' ')} - ${j.nome}${j.pago ? '' : ' (não pagou)'}`).join('\n'), e.currentTarget);
+  $('adm').querySelectorAll('[data-v]').forEach((b) => {
+    b.onclick = () => { const c = b.dataset.v; abertos.has(c) ? abertos.delete(c) : abertos.add(c); pintaAdm(); [...document.querySelectorAll('[data-v]')].find((x) => x.dataset.v === c)?.focus({ preventScroll: true }); };
+  });
   $('adm').querySelectorAll('[data-a]').forEach((b) => {
     b.onclick = () => {
       const j = A.jogos.find((x) => x.id === +b.closest('.jogo')?.dataset.id);
       if (b.dataset.a === 'pago') {
-        const [nome, js] = pessoas[b.parentNode.dataset.p], deve = js.filter((x) => !x.pago);
+        const [nome, js] = pessoas[b.dataset.p], deve = js.filter((x) => !x.pago);
         if (deve.length) tenta(adm('/pago', { ids: deve.map((x) => x.id), pago: true }));
         else if (confirm(`Desmarcar o pagamento de ${nome}?`)) tenta(adm('/pago', { ids: js.map((x) => x.id), pago: false }));
       }
