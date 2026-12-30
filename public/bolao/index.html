@@ -96,7 +96,12 @@ dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-heigh
 .premios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;text-align:center;margin-bottom:1.5rem}
 .premios div{background:#fff;border:1.5px solid var(--borda);border-radius:.75rem;padding:.375rem}.premios b{display:block;font-size:1.5rem;line-height:1.2}.premios .tem{background:var(--ouro);border-color:var(--ouro)}
 #res h3{font-size:1.125rem;margin-top:1.25rem}#res li strong{font-size:1.75rem;line-height:1}#res li>div{min-width:0}#res li .bs{margin-top:.375rem}#res .seis{margin:.75rem auto}#res .bt{margin-top:1rem}
+/* dividir o registro com amigos */
+label.cx{display:flex;align-items:center;gap:.625rem;min-height:2.75rem}.cx input{width:1.375rem;height:1.375rem;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--verde)}
+a.bt{color:inherit;text-align:center;text-decoration:none}
+.amigo{display:block;padding:1rem 0}.amigo .bt{margin:.75rem 0 .5rem}.amigo .ok{display:block}
 /* organizador */
+.grupo{font-size:1.125rem;margin-top:1.5rem;padding-bottom:.375rem;border-bottom:2px solid var(--verde)}.grupo.deve{border-color:var(--ouro)}
 .adm li{flex-wrap:wrap}
 .adm li b{flex:1 1 8rem}
 .adm .pessoa{padding:1rem 0;gap:.625rem}.jogo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;width:100%}.jogo .acoes{flex:1 1 8.5rem;width:auto}
@@ -326,11 +331,84 @@ function pedeSenha(msg = '') {
     try { await adm(''); mem.por('bolao.senha', senha); } catch (x) { $('adm').querySelector('.msg').textContent = x.message === 'rede' || x instanceof TypeError ? 'Sem conexão. Tente de novo.' : textoErro(x); }
   };
 }
+/* divisão do registro: [{nome, ids, enviado}] só dos amigos, guardada neste aparelho. O que não está com amigo é do organizador,
+   então jogo marcado pago depois da divisão cai sozinho na parte dele */
+const lerDiv = () => { try { const d = JSON.parse(mem.ler('bolao.divisao')); return Array.isArray(d) ? d : []; } catch { return []; } };
+const guardaDiv = (d) => mem.por('bolao.divisao', d.length ? JSON.stringify(d) : null);
+const amigoDe = (id) => lerDiv().find((a) => a.ids.includes(id));
+const jogosDo = (a) => A.jogos.filter((j) => j.pago && a.ids.includes(j.id));
+const meusReg = () => { const deles = new Set(lerDiv().flatMap((a) => a.ids)); return A.jogos.filter((j) => j.pago && !deles.has(j.id)); };
+const lerAmigos = (t) => t.split(/[,;\n]/).map((n) => n.replace(/\s+/g, ' ').trim()).filter((n, i, l) => n && l.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i);
+// partes iguais; o que sobra vai um a um para os primeiros amigos
+function reparte(ids, nomes, eu) {
+  const p = nomes.length + (eu ? 1 : 0), base = Math.floor(ids.length / p), sobra = ids.length % p;
+  let i = 0;
+  return nomes.map((nome, k) => ({ nome, ids: ids.slice(i, i += base + (k < sobra ? 1 : 0)) })).filter((a) => a.ids.length);
+}
+function msgAmigo(a) {
+  const js = jogosDo(a).filter((j) => !j.registrado), n = js.length;
+  return `Oi, ${a.nome}! Me ajuda a registrar os jogos do nosso bolão? 🍀
+
+${n === 1 ? 'É *1 jogo*' : `São *${n} jogos*`} da *Mega da Virada*${A.cota ? `, total de *${real(n * A.cota)}*` : ''}:
+
+${js.map((j, i) => `*Jogo ${i + 1}:* ${j.numeros.map(dz).join(' - ')}`).join('\n')}
+
+⚠️ ${n === 1 ? 'Marque só esses 6 números' : 'Cada jogo é uma aposta separada, só com esses 6 números'}. Confira antes de pagar.
+⏰ A Caixa aceita até as 22h de 31/12. Lotérica pode fechar antes.
+📸 Depois me mande a foto ou o print ${n === 1 ? 'do comprovante' : 'dos comprovantes'} e guarde o original.
+
+Valeu demais! 🙏`;
+}
+function secaoDividir() {
+  const div = lerDiv().filter((a) => jogosDo(a).length), livres = meusReg().filter((j) => !j.registrado).length;
+  if (div.length) return `<section><h2>Com os amigos</h2><p class="nota">Esta divisão fica só neste aparelho. Registre a sua parte por aqui também.</p><p class="msg" role="alert" id="erroDiv"></p><ul>${div.map((a) => {
+    const js = jogosDo(a), falta = js.filter((j) => !j.registrado).length;
+    return `<li class="amigo" data-amigo="${esc(a.nome)}"><b>${esc(a.nome)}</b><span class="nota"> · ${nJogos(js.length)}${A.cota ? ` · ${real(js.length * A.cota)}` : ''}</span>${!falta ? '<span class="ok">Tudo registrado</span>' : `<a class="bt${a.enviado ? ' s' : ''}" data-d="enviar" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgAmigo(a))}">${a.enviado ? 'Enviar de novo' : 'Enviar no WhatsApp'}</a>
+      <div class="acoes"><button data-d="copiar">Copiar</button><button data-d="feito">Já registrou</button><button data-d="volta">Passar para mim</button></div>`}</li>`;
+  }).join('')}</ul></section>`;
+  if (livres < 2) return '';
+  return `<section><h2>Dividir com amigos</h2><p class="nota" style="margin-bottom:1rem">Cada um recebe uma mensagem pronta com os jogos para registrar.</p><form id="divide" novalidate><label>Nomes dos amigos, separados por vírgula<input name="nomes" autocomplete="off" placeholder="Ex.: Ana, Pedro, Carlos"></label>
+    <label class="cx"><input type="checkbox" name="eu" checked>Eu também registro uma parte</label><p class="nota" id="conta" aria-live="polite" style="margin-bottom:1rem">${nJogos(livres)} para dividir</p><p class="msg" role="alert"></p><button class="bt s">Dividir jogos</button></form></section>`;
+}
+function ligaDividir() {
+  const f = $('divide');
+  if (f) {
+    const ids = () => meusReg().filter((j) => !j.registrado).map((j) => j.id), faz = () => reparte(ids(), lerAmigos(f.nomes.value), f.eu.checked);
+    f.oninput = () => {
+      const d = lerAmigos(f.nomes.value).length ? faz() : [], meus = ids().length - d.reduce((s, a) => s + a.ids.length, 0);
+      f.querySelector('.msg').textContent = '';
+      $('conta').textContent = d.length ? [...d.map((a) => `${a.nome}: ${a.ids.length}`), ...(meus ? [`você: ${meus}`] : [])].join(' · ') : `${nJogos(ids().length)} para dividir`;
+    };
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      if (!lerAmigos(f.nomes.value).length) { f.querySelector('.msg').textContent = 'Escreva o nome de pelo menos um amigo.'; f.nomes.focus(); return; }
+      // sem guardar, os jogos dos amigos continuariam na fila do organizador e sairiam em dobro
+      if (!guardaDiv(faz())) { f.querySelector('.msg').textContent = 'Este navegador não deixa guardar a divisão. Abra fora da aba anônima.'; return; }
+      pintaAdm();
+    };
+  }
+  $('adm').querySelectorAll('[data-d]').forEach((b) => {
+    const nome = b.closest('[data-amigo]').dataset.amigo, a = lerDiv().find((x) => x.nome === nome);
+    b.onclick = async () => {
+      if (b.dataset.d === 'copiar') return copiar(msgAmigo(a), b);
+      if (b.dataset.d === 'enviar') { guardaDiv(lerDiv().map((x) => x.nome === nome ? { ...x, enviado: true } : x)); b.classList.add('s'); setTimeout(() => { b.textContent = 'Enviar de novo'; }, 500); return; }
+      if (b.dataset.d === 'volta') {
+        if (!confirm(`Passar para você os jogos que ${nome} não registrou? Avise ${nome} antes, para não registrar em dobro.`)) return;
+        guardaDiv(lerDiv().map((x) => x.nome === nome ? { ...x, ids: jogosDo(x).filter((j) => j.registrado).map((j) => j.id) } : x).filter((x) => x.ids.length));
+        return pintaAdm();
+      }
+      const js = jogosDo(a).filter((j) => !j.registrado);
+      if (!confirm(`Marcar ${js.length === 1 ? '1 jogo' : `${js.length} jogos`} de ${nome} como registrado${js.length === 1 ? '' : 's'}? Confira os comprovantes antes.`)) return;
+      b.disabled = true;
+      try { for (const j of js) A = await api('/api/admin/registrar', senha, { id: j.id, registrado: true }); pintaAdm(); } catch (x) { pintaAdm(); $('erroDiv').textContent = textoErro(x); }
+    };
+  });
+}
 /* modo registrar: um número por vez. O passo fica no aparelho, porque o iPhone recarrega a página ao voltar do app da Caixa */
 const guardaReg = (r) => mem.por('bolao.registrar', r && JSON.stringify(r));
 const lerReg = () => { try { return JSON.parse(mem.ler('bolao.registrar')); } catch { return null; } };
 function pintaReg() {
-  const pagos = A.jogos.filter((j) => j.pago), feitos = pagos.filter((j) => j.registrado).length, j = pagos.find((x) => !x.registrado);
+  const pagos = meusReg(), feitos = pagos.filter((j) => j.registrado).length, j = pagos.find((x) => !x.registrado);
   if (!j) { guardaReg(null); pintaAdm(); $('provas')?.scrollIntoView(); return; }
   const salvo = lerReg(), k = salvo?.id === j.id ? salvo.passo : 0, pos = pagos.indexOf(j), ant = pagos.slice(0, pos).filter((x) => x.registrado).at(-1), n = j.numeros[k];
   guardaReg({ id: j.id, passo: k });
@@ -364,9 +442,10 @@ async function reduz(arq) {
 function secaoRegistro() {
   const pagos = A.jogos.filter((j) => j.pago), falta = pagos.filter((j) => !j.registrado).length, fora = A.jogos.length - pagos.length, n = A.fotos.length, fechou = Date.now() >= A.fecha;
   const semPagar = fora ? `<p class="nota" style="margin-bottom:1rem">${fora === 1 ? '1 jogo não pago fica de fora.' : `${fora} jogos não pagos ficam de fora.`}</p>` : '';
-  if (!fechou) return `<section><h2>Registrar na Caixa</h2><p class="nota">Abre ${quando(A.fecha)}, quando ninguém mais puder trocar os números.</p></section>`;
+  if (!fechou) return `<section><h2>Registrar na Caixa</h2><p class="nota">Abre ${quando(A.fecha)}, quando ninguém mais puder trocar os números. Aí você também pode dividir os jogos com amigos.</p></section>`;
   let h = '';
-  if (falta) h += `<section><h2>Registrar na Caixa</h2><p class="resumo">${pagos.length - falta} de ${pagos.length} registrados</p>${semPagar}<button class="bt" id="registrar">${falta < pagos.length ? 'Continuar registrando' : 'Começar a registrar'}</button></section>`;
+  const minha = meusReg(), meuFalta = minha.filter((j) => !j.registrado).length, dividido = minha.length < pagos.length;
+  if (falta) h += `<section><h2>Registrar na Caixa</h2><p class="resumo">${pagos.length - falta} de ${pagos.length} registrados</p>${semPagar}${meuFalta ? `<button class="bt" id="registrar">${dividido ? `Registrar a minha parte (${meuFalta})` : falta < pagos.length ? 'Continuar registrando' : 'Começar a registrar'}</button>` : '<p class="nota">A sua parte acabou. O que falta está com os amigos.</p>'}</section>${secaoDividir()}`;
   else if (!pagos.length) h += `<section><h2>Registrar na Caixa</h2><p class="nota">Nenhum jogo pago ainda. Marque quem pagou na lista abaixo.</p></section>`;
   if ((pagos.length && !falta) || n) h += `<section id="provas"><h2>${falta ? 'Comprovantes' : pagos.length === 1 ? 'O jogo pago está registrado' : `Todos os ${pagos.length} jogos pagos estão registrados`}</h2>${falta ? '' : semPagar}<p class="nota">Envie as fotos ou os prints da Caixa. Antes, esconda o CPF e o QR Code: todo mundo com o link vai ver.</p>
     <div class="grade">${A.fotos.map((f, i) => `<div>${foto(f, i, n)}<button class="tira" data-tira="${f}" aria-label="Tirar comprovante ${i + 1}">Tirar</button></div>`).join('')}<label class="mais"><span id="txMais">+<br>Adicionar</span><input type="file" accept="image/*" multiple id="arq"></label></div>
@@ -394,6 +473,7 @@ function pintaRes(r) {
   $('corrige').onclick = pedeRes; $('volta').onclick = () => { pintaAdm(); scrollTo(0, 0); }; scrollTo(0, 0);
 }
 function ligaRegistro() {
+  ligaDividir();
   if ($('conferir')) $('conferir').onclick = () => { const r = lerRes(); r ? pintaRes(r) : pedeRes(); };
   if ($('registrar')) $('registrar').onclick = () => { pintaReg(); scrollTo(0, 0); };
   const tenta = (p) => p.catch((x) => { $('erroProva').textContent = textoErro(x); });
@@ -416,16 +496,19 @@ function ligaRegistro() {
 function pintaAdm() {
   const pagos = A.jogos.filter((j) => j.pago).length, n = A.jogos.length;
   $('sub').textContent = `Área de quem organiza · fecha ${quando(A.fecha)}`;
-  const pessoas = porPessoa(A.jogos), pessoasPagas = pessoas.filter(([, js]) => js.every((j) => j.pago)).length;
+  const todas = porPessoa(A.jogos), pessoasPagas = todas.filter(([, js]) => js.every((j) => j.pago)).length;
+  // quem pagou só uma parte aparece nos dois grupos, cada um com os seus jogos
+  const devem = porPessoa(A.jogos.filter((j) => !j.pago)), pessoas = [...devem, ...porPessoa(A.jogos.filter((j) => j.pago))];
   const local = new Date(A.fecha - 3 * 3600e3).toISOString().slice(0, 16); // horário de Brasília
-  $('adm').innerHTML = `<div class="adm">${secaoRegistro()}<section><h2>Jogos</h2><p class="resumo">${pessoasPagas} de ${pessoas.length} ${pessoas.length === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${A.cota ? ` · ${real(pagos * A.cota)} de ${real(n * A.cota)}` : ''}</p>
+  $('adm').innerHTML = `<div class="adm">${secaoRegistro()}<section><h2>Jogos</h2><p class="resumo">${pessoasPagas} de ${todas.length} ${todas.length === 1 ? 'pessoa pagou' : 'pessoas pagaram'}${A.cota ? ` · ${real(pagos * A.cota)} de ${real(n * A.cota)}` : ''}</p>
     ${n ? '<button class="bt" id="lista">Copiar lista de apostas</button>' : ''}<button class="bt s" id="novo">Lançar jogo de alguém</button><p class="msg" role="alert" id="erroAdm"></p>
-    ${n ? `<ul>${pessoas.map(([nome, js], i) => {
+    ${n ? [['Falta pagar', 0, devem.length, n - pagos], ['Pagos', devem.length, pessoas.length, pagos]].map(([titulo, de, ate, q]) => `<h3 class="grupo${titulo === 'Pagos' ? '' : ' deve'}">${titulo} (${nJogos(q)}${A.cota ? `, ${real(q * A.cota)}` : ''})</h3>${ate > de ? '' : `<p class="nota" style="margin-top:.75rem">${titulo === 'Pagos' ? 'Ninguém pagou ainda.' : 'Todo mundo pagou.'}</p>`}<ul>${pessoas.slice(de, ate).map(([nome, js], k) => {
+      const i = de + k;
       const deve = js.filter((j) => !j.pago).length;
       return `<li class="pessoa"><b>${esc(nome)}</b><span class="nota">${nJogos(js.length)}${A.cota ? ` · ${real(js.length * A.cota)}` : ''}</span>
         <div class="acoes" data-p="${i}"><button data-a="pago" aria-pressed="${!deve}">${!deve ? 'Pago' : `Marcar pago${A.cota ? `: ${real(deve * A.cota)}` : ''}${deve < js.length ? ` (${nJogos(deve)})` : ''}`}</button></div>
         ${js.map((j) => `<div class="jogo" data-id="${j.id}">${bolas(j.numeros)}<div class="acoes">${j.registrado ? '<button data-a="registrado" aria-pressed="true">Registrado</button>' : `<button data-a="editar">Editar</button>${j.pago ? '' : '<button data-a="apagar">Apagar</button>'}`}</div></div>`).join('')}</li>`;
-    }).join('')}</ul>` : '<p>Nenhum jogo ainda. Mande o link no grupo.</p>'}</section>
+    }).join('')}</ul>`).join('') : '<p>Nenhum jogo ainda. Mande o link no grupo.</p>'}</section>
     <section><h2>Ajustes do bolão</h2><form id="cfg"><label>Valor de cada jogo (R$)<input name="cota" inputmode="decimal" placeholder="Ex.: 35,00" value="${A.cota ? (A.cota / 100).toFixed(2).replace('.', ',') : ''}"></label>
     <label>Chave Pix<input name="pix" maxlength="200" autocomplete="off" value="${esc(A.pix)}"></label><label>Aceitar jogos até (horário de Brasília)<input type="datetime-local" name="fecha" required value="${local}"></label>
     <p class="msg" role="alert"></p><button class="bt">Salvar ajustes</button></form><button class="bt s" id="sair">Sair</button></section></div>`;
@@ -444,7 +527,7 @@ function pintaAdm() {
         else if (confirm(`Desmarcar o pagamento de ${nome}?`)) tenta(adm('/pago', { ids: js.map((x) => x.id), pago: false }));
       }
       else if (b.dataset.a === 'registrado') { if (confirm(`Desmarcar o registro do jogo de ${j.nome}?`)) tenta(adm('/registrar', { id: j.id, registrado: false })); }
-      else if (b.dataset.a === 'editar') { editar(j); scrollTo(0, 0); }
+      else if (b.dataset.a === 'editar') { const am = amigoDe(j.id); if (am && !confirm(`Este jogo está com ${am.nome}. Se mudar os números, mande a mensagem de novo. Continuar?`)) return; editar(j); scrollTo(0, 0); }
       else if (confirm(`Apagar o jogo de ${j.nome}? Não dá para desfazer.`)) tenta(adm('/apagar', { id: j.id }));
     };
   });
