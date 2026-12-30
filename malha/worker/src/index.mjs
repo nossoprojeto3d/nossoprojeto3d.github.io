@@ -883,6 +883,7 @@ const rotaLimpa = (c) => c.startsWith('/api/') ? c.replace(/[^a-z/-]/gi, '').sli
 /* Entrada interna (service binding): só o Worker da calculadora chama; não existe endereço público para ela.
    Assim a chave da Brevo fica só aqui, e os e-mails dela contam no mesmo teto do dia. */
 export class Correio extends WorkerEntrypoint {
+  humano(token, ip) { return humano({ headers: new Headers({ 'cf-connecting-ip': ip }) }, this.env, token); }
   async codigoCalculadora(email, codigo) {
     if (!emailValido(email) || !/^\d{6}$/.test(codigo)) throw new Error('dados');
     // os últimos e-mails do dia (e do mês, no plano pago) são das compras
