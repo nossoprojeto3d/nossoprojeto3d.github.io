@@ -90,6 +90,14 @@ ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first
 dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#0b1712;overflow:auto}
 dialog img{display:block;width:100%;max-width:45rem;margin:0 auto}
 dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-height:3rem;padding-top:env(safe-area-inset-top);box-sizing:content-box;background:var(--escuro);color:#fff;font-weight:700}
+/* bolão fechado (opção B): a parte de quem abriu vem primeiro */
+.her{background:var(--escuro);margin:-1rem -1rem 1rem;padding:.5rem 1rem 1.5rem;color:#d3eade;overflow-wrap:anywhere}.her strong{display:block;color:var(--ouro);font-size:2.625rem;font-weight:800;line-height:1.05;margin:.25rem 0 .75rem}.her .pilha{margin-top:.5rem}.her .b{background:#ffffff22;color:#fff}
+.fr{background:#fff;border:1.5px solid var(--linha);border-radius:.875rem;padding:.875rem;margin-bottom:1.5rem}.fr .grande{font-size:2rem;font-weight:800;line-height:1.2}
+.parte{border-bottom:1px solid var(--linha)}.parte summary{list-style:none;cursor:pointer;padding:.625rem 0}.parte summary::-webkit-details-marker{display:none}.parte .ln b{overflow-wrap:anywhere;min-width:0}.parte .ln strong{white-space:nowrap}
+.parte u{display:block;height:.625rem;border-radius:1rem;background:var(--verde);margin:.25rem 0}.parte.minha u{background:var(--ouro)}.parte .nota{font-size:.9375rem}.parte .nota i{font-style:normal;text-decoration:underline;text-underline-offset:.15em}.parte .pilha{padding-bottom:.875rem}
+#meu .fim{margin-top:1.75rem}
+/* atualizar o painel: só na lista, para não apagar um jogo que está sendo digitado */
+header>div{position:relative}#atualiza{display:none;position:absolute;right:0;top:0;width:2.75rem;height:2.75rem;place-items:center;border:1.5px solid #ffffff80;border-radius:50%}#atualiza svg{width:1.375rem;height:1.375rem}#atualiza.gira svg{animation:roda .7s linear infinite}body:has(#adm:not([hidden])>.adm) #atualiza{display:grid}body:has(#adm:not([hidden])>.adm) header p{padding-right:3.5rem}
 /* resultado */
 .b.f{background:var(--verde);color:#fff}
 .placar{background:var(--escuro);color:#fff;border-radius:.875rem;padding:.875rem;text-align:center;margin:1rem 0 .625rem;overflow-wrap:anywhere}.placar b{display:block;font-size:2rem;line-height:1.2}
@@ -128,7 +136,7 @@ label.sobe{cursor:pointer;margin:.5rem 0}label.sobe:focus-within{outline:3px sol
 </style>
 </head>
 <body data-aba="meu">
-<header><div><h1>Bolão da Virada</h1><p id="sub">Carregando os jogos…</p><div id="premio" hidden></div></div></header>
+<header><div><h1>Bolão da Virada</h1><p id="sub">Carregando os jogos…</p><div id="premio" hidden></div><button type="button" id="atualiza" aria-label="Atualizar painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.6M20 3.5v5.1h-5.1"/></svg></button></div></header>
 <main>
   <div id="aviso" role="alert" hidden><h2>Não consegui carregar o bolão</h2><p style="margin-bottom:1rem">Confira a internet e tente de novo.</p><button class="bt" id="denovo">Tentar de novo</button></div>
   <div id="pub" hidden><section id="meu"></section><section id="todos"></section><p class="nota regra">O prêmio de qualquer jogo é dividido em partes iguais entre todos os jogos pagos. Quem pagou 2 jogos recebe 2 partes. Cada pessoa pode fazer até 3 jogos.</p></div>
@@ -300,16 +308,25 @@ function pintaTodos() {
   const l = porPessoa(D.jogos).sort((a, b) => (b[0] === eu) - (a[0] === eu));
   $('todos').innerHTML = '<h2>Todos os jogos</h2>' + (n ? `<ul>${l.map(([nome, js]) => `<li class="${nome === eu ? 'eu' : ''}"><b>${esc(nome)}${nome === eu ? ' (você)' : ''}</b><div class="pilha">${js.map((j) => bolas(j.numeros)).join('')}</div></li>`).join('')}</ul>` : `<p>${D.aberto ? 'Ninguém jogou ainda. Seja a primeira pessoa.' : 'Ninguém enviou jogo.'}</p>`);
 }
-// depois do prazo, com os comprovantes publicados, o site mostra só eles
-function pintaFotos() {
-  const n = D.fotos.length;
+// depois do prazo: a parte de quem abriu, o resumo, a parte de cada um e os comprovantes. Só jogo pago conta
+function pintaFechado() {
   form = null; $('abas').hidden = true; document.body.classList.add('sem-abas'); document.body.dataset.aba = 'meu'; $('todos').innerHTML = '';
-  pintaPremio(D.registrados);
-  $('sub').textContent = `Fechado · ${D.registrados} ${D.registrados === 1 ? 'jogo registrado' : 'jogos registrados'}`;
-  $('meu').innerHTML = `<h2>Jogos registrados na Caixa</h2><p class="nota">Toque no comprovante para ampliar.</p><div class="grade">${D.fotos.map((f, i) => foto(f, i, n)).join('')}</div>`;
+  $('premio').hidden = true;
+  const naoPagos = new Set(D.meus.filter((m) => !m.pago).map((m) => m.id)), jogos = D.jogos.filter((j) => !naoPagos.has(j.id)), n = jogos.length;
+  const meus = jogos.filter((j) => D.meus.some((m) => m.id === j.id)), eu = D.jogos.find((j) => j.id === D.meus[0]?.id)?.nome, deve = naoPagos.size;
+  const antes = Date.now() < SORTEIO, valor = (q) => ESTIMATIVA / n * q, curto = (q) => porExtenso(valor(q)).replace(/ milh(ão|ões)$/, ' mi');
+  const l = porPessoa(jogos).sort((a, b) => (b[0] === eu) - (a[0] === eu) || b[1].length - a[1].length || a[0].localeCompare(b[0], 'pt-BR')), maior = Math.max(...l.map(([, js]) => js.length));
+  $('sub').textContent = antes ? 'Fechado · sorteio 1º de janeiro, às 11h' : 'Fechado';
+  const resumo = `Nosso bolão teve ${l.length} ${l.length === 1 ? 'pessoa' : 'pessoas'} e ${nJogos(n)}`;
+  $('meu').innerHTML = `${meus.length ? `<div class="her"><p>${esc(eu)}, ${antes ? 'se a gente acertar, você leva' : meus.length === 1 ? 'este é o seu jogo' : 'estes são os seus jogos'}</p>${antes ? `<strong>${porExtenso(valor(meus.length))}</strong><p>${meus.length === 1 ? 'Seu jogo' : `Seus ${meus.length} jogos`}:</p>` : ''}<div class="pilha">${meus.map((j) => bolas(j.numeros)).join('')}</div></div>` : ''}
+    ${deve ? `<div class="fr"><p><b>${esc(eu)}, o prazo para pagar acabou</b></p><p>${deve === 1 ? (meus.length ? '1 jogo seu não foi pago e não entrou no bolão.' : 'Seu jogo não foi pago e não entrou no bolão.') : `${deve} jogos seus não foram pagos e não entraram no bolão.`}</p><p class="nota">Se você já pagou, fale com quem organiza.</p></div>` : ''}
+    ${n ? `<div class="fr"><p><b>${resumo}.</b></p>${antes ? `<p class="nota">Prêmio estimado:</p><p class="grande">${porExtenso(ESTIMATIVA)}</p>` : ''}</div>
+    <h2>${antes ? 'Quanto fica para cada um' : 'Quem jogou'}</h2>${l.map(([nome, js]) => `<details class="parte${nome === eu ? ' minha' : ''}"><summary><div class="ln"><b>${esc(nome)}${nome === eu ? ' (você)' : ''}</b>${antes ? `<strong>${curto(js.length)}</strong>` : ''}</div>${antes ? `<u style="width:${js.length / maior * 100}%"></u>` : ''}<span class="nota">${nJogos(js.length)} · <i>ver números</i></span></summary><div class="pilha">${js.map((j) => bolas(j.numeros)).join('')}</div></details>`).join('')}
+    ${antes ? '<p class="nota" style="margin-top:.75rem">Valor se só o nosso bolão acertar os 6 números. Se outros ganharem, o prêmio é dividido.</p>' : ''}
+    <h2 class="fim">Comprovantes</h2>${D.fotos?.length ? `<p class="nota">Toque no comprovante para ampliar.</p><div class="grade">${D.fotos.map((f, i) => foto(f, i, D.fotos.length)).join('')}</div>` : `<p>${D.registrados >= n ? 'Todos os jogos já foram registrados na Caixa.' : 'Estamos registrando os jogos na Caixa.'} Os comprovantes vão aparecer aqui.</p>`}` : '<div class="fr"><p><b>O prazo acabou</b></p><p>Nenhum jogo pago ainda.</p></div>'}`;
 }
 const pinta = () => {
-  if (D.fotos) return pintaFotos();
+  if (!D.aberto) return pintaFechado();
   $('abas').hidden = false; document.body.classList.remove('sem-abas'); pintaMeu(); pintaTodos();
 };
 async function carregar() {
@@ -321,11 +338,13 @@ document.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => { abri
 async function atualizar() {
   if (!D || location.hash === '#admin') return;
   try {
-    const abertoAntes = D.aberto, tinhaFotos = !!D.fotos, preenchendo = !!document.querySelector('#meu form');
+    const antes = D, preenchendo = !!document.querySelector('#meu form');
     D = await api('/api/bolao', codigo);
-    if (D.fotos || tinhaFotos) return pinta();
+    // fechado e sem novidade: não mexe na tela, para não fechar os números que a pessoa abriu
+    if (!D.aberto && JSON.stringify(D) === JSON.stringify(antes)) return;
+    if (!D.aberto || !antes.aberto) return pinta();
     pintaTodos();
-    if (!preenchendo || abertoAntes !== D.aberto) pintaMeu();
+    if (!preenchendo) pintaMeu();
   } catch { /* sem internet: fica o que já estava na tela */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
@@ -506,7 +525,7 @@ function secaoRegistro() {
   else if (!pagos.length) h += `<section><h2>Registrar na Caixa</h2><p class="nota">Nenhum jogo pago ainda. Marque quem pagou na lista abaixo.</p></section>`;
   if ((pagos.length && !falta) || n) h += `<section id="provas"><h2>${falta ? 'Comprovantes' : pagos.length === 1 ? 'O jogo pago está registrado' : `Todos os ${pagos.length} jogos pagos estão registrados`}</h2>${falta ? '' : semPagar}<p class="nota">Envie as fotos ou os prints da Caixa. Antes, esconda o CPF e o QR Code: todo mundo com o link vai ver.</p>
     <div class="grade">${A.fotos.map((f, i) => `<div>${foto(f, i, n)}<button class="tira" data-tira="${f}" aria-label="Tirar comprovante ${i + 1}">Tirar</button></div>`).join('')}<label class="mais"><span id="txMais">+<br>Adicionar</span><input type="file" accept="image/*" multiple id="arq"></label></div>
-    <p class="msg" role="alert" id="erroProva"></p>${A.publicado ? '<p class="ok" style="margin-bottom:1rem">No ar: o site mostra só os comprovantes.</p><button class="bt s" id="publicar">Tirar do ar e mostrar os jogos</button>' : n ? `<button class="bt" id="publicar">Publicar ${n === 1 ? 'comprovante' : `${n} comprovantes`}</button>` : ''}</section>`;
+    <p class="msg" role="alert" id="erroProva"></p>${A.publicado ? '<p class="ok" style="margin-bottom:1rem">No ar: os comprovantes aparecem na página do bolão.</p><button class="bt s" id="publicar">Tirar os comprovantes do ar</button>' : n ? `<button class="bt" id="publicar">Publicar ${n === 1 ? 'comprovante' : `${n} comprovantes`}</button>` : ''}</section>`;
   if (!falta) h += secaoDividir();
   if (pagos.length) h += `<section><h2>Conferir resultado</h2><p class="nota" style="margin-bottom:1rem">Quando sair o sorteio, coloque os 6 números e veja quem acertou mais. Só você vê.</p><button class="bt s" id="conferir">${lerRes() ? 'Ver acertos' : 'Colocar o resultado'}</button></section>`;
   return h;
@@ -537,7 +556,7 @@ function ligaRegistro() {
   const tenta = (p) => p.catch((x) => { $('erroProva').textContent = textoErro(x); });
   if ($('publicar')) $('publicar').onclick = () => {
     const falta = A.jogos.filter((j) => j.pago && !j.registrado).length;
-    if (A.publicado ? confirm('Tirar os comprovantes do ar? O site volta a mostrar a lista de jogos.') : confirm(`${falta ? `Atenção: ${falta === 1 ? 'falta registrar 1 jogo pago' : `faltam registrar ${falta} jogos pagos`}. ` : ''}Publicar? O site passa a mostrar só os comprovantes.`)) tenta(adm('/publicar', { publicado: !A.publicado }));
+    if (A.publicado ? confirm('Tirar os comprovantes do ar?') : confirm(`${falta ? `Atenção: ${falta === 1 ? 'falta registrar 1 jogo pago' : `faltam registrar ${falta} jogos pagos`}. ` : ''}Publicar? Todo mundo com o link vai ver os comprovantes.`)) tenta(adm('/publicar', { publicado: !A.publicado }));
   };
   $('adm').querySelectorAll('[data-tira]').forEach((b) => { b.onclick = () => { if (confirm('Tirar este comprovante? Não dá para desfazer.')) tenta(adm('/foto-apagar', { id: b.dataset.tira })); }; });
   if ($('arq')) $('arq').onchange = async (e) => {
@@ -568,6 +587,14 @@ async function mudaPago(b, nome, ids, pago) {
   catch (x) { b.classList.remove('roda'); b.innerHTML = antes; b.removeAttribute('aria-busy'); recado(textoErro(x), true); }
   setTimeout(() => { pagando = false; $('adm').classList.remove('ocupado'); }, 700);
 }
+$('atualiza').onclick = async (e) => {
+  if (pagando) return;
+  const b = e.currentTarget;
+  pagando = true; b.classList.add('gira'); $('adm').classList.add('ocupado');
+  try { await adm(''); recado('Painel atualizado'); } catch (x) { recado(textoErro(x), true); }
+  b.classList.remove('gira');
+  setTimeout(() => { pagando = false; $('adm').classList.remove('ocupado'); }, 700);
+};
 const abertos = new Set(); // quem está com os números à mostra na lista
 function pintaAdm() {
   const pagos = A.jogos.filter((j) => j.pago).length, n = A.jogos.length;
