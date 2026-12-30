@@ -191,6 +191,14 @@ export function emailCodigo(codigo, loja) {
   return { assunto: `Seu código da Malha: ${codigo}`, html, texto: `Seu código para entrar na Malha é ${codigo}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail e não passe o código para ninguém.` };
 }
 
+/* código da conta da calculadora (repositório calculadora, worker/): marca Nosso Projeto 3D, não Malha */
+export function emailCodigoCalculadora(codigo) {
+  const html = `<div style="background:#e9e6f5;padding:24px 12px;font-family:Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f1147"><div style="max-width:480px;margin:auto;background:#ffffff;border-radius:16px;padding:28px 20px;text-align:center"><div style="font-size:14px;font-weight:700">Nosso Projeto 3D · Calculadora</div><div style="margin-top:14px;font-size:24px;line-height:1.2;font-weight:700">Seu código para entrar</div>
+<div style="margin:18px 0;padding:16px 8px;background:#e9e6f5;border-radius:12px;font-size:36px;line-height:1.2;font-weight:700;letter-spacing:6px">${codigo}</div>
+<div>Ele vale por <b>10 minutos</b>.</div><div style="margin-top:6px;font-size:14px;color:#5b5273">Se não foi você, ignore este e-mail e não passe o código para ninguém.</div></div></div>`;
+  return { assunto: `Seu código da calculadora: ${codigo}`, html, texto: `Seu código para entrar na calculadora do Nosso Projeto 3D é ${codigo}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail e não passe o código para ninguém.` };
+}
+
 export function emailCompra(m, { id, valor, loja, imagem, baixar }) {
   const f = m.ficha || {}, so3mf = m.conteudo && m.conteudo.length === 1 && /\.3mf$/i.test(m.conteudo[0].nome);
   const zap = 'https://wa.me/5562993152843?text=' + encodeURIComponent(`Oi! Comprei na Malha e preciso de ajuda com o arquivo.\nModelo: ${m.nome}\nPedido: ${id}`);

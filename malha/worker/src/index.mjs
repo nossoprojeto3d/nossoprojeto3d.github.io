@@ -41,10 +41,11 @@
    POST /api/painel/og?id=&foto=   corpo = JPEG da prévia do link do modelo (feito no painel a partir da 1ª foto)
    Robô do WhatsApp (x-robo-chave, a mesma do espelho do Achadinhos):
    GET  /api/avisos                avisos de venda, erros e limites grátis ainda não mandados, com os números que recebem (e marca como mandados; os alertas saem de alertas.mjs no cron) */
+import { WorkerEntrypoint } from 'cloudflare:workers';
 import { infoArquivo, listaArquivos, pedaco } from './drive.mjs';
 import { alertas, usoAtual, planoBrevo, tetos, limitesAgora, RESERVA_COMPRAS } from './alertas.mjs';
 import { lerFim, emendaLicenca, conteudoDoCD } from './zip.mjs';
-import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, aparelhoDe, fluxoVenda, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCodigo, emailCompra, emailLancamento, paginaBaixar, paginaSair } from './loja.mjs';
+import { emailValido, normalizaEmail, aleatorio, codigoEntrada, idPedido, eventoValido, aparelhoDe, fluxoVenda, dicas, nomeDoArquivo, arquivoAberto, sha256, reais, esperaCodigo, statusDaOrder, textoLicenca, nomeZip, slug, idDrive, linkMakerWorld, precoComercial, codigoLicenca, tipoArquivo, paginaCompartilhar, limpaTextoCliente, codigoCupom, comCupom, emailCodigo, emailCodigoCalculadora, emailCompra, emailLancamento, paginaBaixar, paginaSair } from './loja.mjs';
 
 const ORIGENS = ['https://nossoprojeto3d.com.br', 'http://localhost:4321', 'http://localhost:8788'];
 const DIA = 86400e3; // tetos de e-mail e de códigos por dia seguem o plano da Brevo (TETOS em alertas.mjs)
@@ -98,7 +99,7 @@ async function emailDoDia(env) {
   const r = await um(env, 'select qtd from emails where dia = ?', dia);
   return { dia, qtd: r ? r.qtd : 0 };
 }
-async function mandaEmail(env, para, assunto, html, texto, headers) {
+async function mandaEmail(env, para, assunto, html, texto, headers, nome = 'Malha') {
   // reserva a vaga antes de enviar (atômico); se a Brevo falhar, devolve
   const dia = new Date().toISOString().slice(0, 10), teto = tetos(await planoBrevo(env, { um }));
   const vaga = await um(env, 'insert into emails (dia, qtd) values (?, 1) on conflict(dia) do update set qtd = qtd + 1 where qtd < ? returning qtd', dia, teto.emails);
@@ -106,7 +107,7 @@ async function mandaEmail(env, para, assunto, html, texto, headers) {
   const t0 = agora();
   const r = await fetch((env.BREVO_URL || 'https://api.brevo.com') + '/v3/smtp/email', {
     method: 'POST', headers: { 'api-key': env.BREVO_KEY, 'content-type': 'application/json' },
-    body: JSON.stringify({ sender: { name: 'Malha', email: env.REMETENTE }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto, headers }),
+    body: JSON.stringify({ sender: { name: nome, email: env.REMETENTE }, to: [{ email: para }], subject: assunto, htmlContent: html, textContent: texto, headers }),
   });
   await saude(env, 'brevo', r.ok, agora() - t0, r.ok ? '' : await r.text());
   if (!r.ok) { await roda(env, 'update emails set qtd = qtd - 1 where dia = ?', dia); throw new Error('brevo ' + r.status); }
@@ -878,6 +879,19 @@ async function confereTodos(env) {
 
 // rota sem o que o visitante digitou: /api/... só com letras e barras, o resto vira /x/…
 const rotaLimpa = (c) => c.startsWith('/api/') ? c.replace(/[^a-z/-]/gi, '').slice(0, 40) : '/' + (c.split('/')[1] || '').replace(/[^a-z]/gi, '').slice(0, 10) + '/…';
+
+/* Entrada interna (service binding): só o Worker da calculadora chama; não existe endereço público para ela.
+   Assim a chave da Brevo fica só aqui, e os e-mails dela contam no mesmo teto do dia. */
+export class Correio extends WorkerEntrypoint {
+  async codigoCalculadora(email, codigo) {
+    if (!emailValido(email) || !/^\d{6}$/.test(codigo)) throw new Error('dados');
+    // os últimos e-mails do dia (e do mês, no plano pago) são das compras
+    const plano = tetos(await planoBrevo(this.env, { um }));
+    if ((await emailDoDia(this.env)).qtd >= plano.emails - RESERVA_COMPRAS || (plano.restam != null && plano.restam <= RESERVA_COMPRAS)) throw new Error('reserva');
+    const e = emailCodigoCalculadora(codigo);
+    await mandaEmail(this.env, email, e.assunto, e.html, e.texto, undefined, 'Nosso Projeto 3D');
+  }
+}
 
 export default {
   async fetch(req, env, ctx) {
