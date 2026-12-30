@@ -48,7 +48,7 @@ async function bolao(req, env, tk) {
 // cria (com ref) ou troca (com id) um jogo da pessoa; o nome vale para todos os jogos dela
 async function jogo(env, dono, b) {
   const nome = lerNome(b.nome), chave = chaveNome(nome), numeros = lerNumeros(b.numeros);
-  if (!nome) return 'nome';
+  if (!chave) return 'nome';
   if (!numeros) return 'numeros';
   if (await um(env, 'select 1 from jogos where chave = ? and dono is not ? limit 1', chave, dono)) return 'nome-usado';
   const n = JSON.stringify(numeros);
@@ -106,7 +106,7 @@ async function admin(req, env, tk, p) {
     await roda(env, 'update config set cota = ?, pix = ?, fecha = ? where id = 1', b.cota, String(b.pix ?? '').trim().slice(0, 200), b.fecha);
   } else if (p === '/api/admin/jogo') {
     const nome = lerNome(b.nome), numeros = lerNumeros(b.numeros);
-    if (!nome) return erro(req, 'nome');
+    if (!chaveNome(nome)) return erro(req, 'nome');
     if (!numeros) return erro(req, 'numeros');
     if ((await um(env, 'select count(*) n from jogos where chave = ? and id <> ?', chaveNome(nome), b.id ?? 0)).n >= MAX) return erro(req, 'maximo', 409);
     if (b.id) {

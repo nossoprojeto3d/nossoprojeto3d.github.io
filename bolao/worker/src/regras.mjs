@@ -6,6 +6,7 @@ export function lerNumeros(v) {
 }
 export const lerNome = (v) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
 // "José  Silva" e "jose silva" são a mesma pessoa
-export const chaveNome = (nome) => nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// só letras e números: acento, maiúscula, espaço, ponto ou emoji não criam outra pessoa
+export const chaveNome = (nome) => nome.normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
 // jogos por pessoa, para ninguém levar mais de 3 partes do prêmio (a página tem o mesmo número em MAX)
 export const MAX = 3;
