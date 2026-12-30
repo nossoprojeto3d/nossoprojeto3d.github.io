@@ -109,6 +109,9 @@ label.sobe{cursor:pointer;margin:.5rem 0}label.sobe:focus-within{outline:3px sol
 .quem-e{flex:1;min-width:0}.quem-e b{display:block}.ver{display:block;min-height:2.75rem;margin:-.375rem 0 -.625rem;padding:0;text-align:left;color:var(--tx2)}.ver span{text-decoration:underline;text-underline-offset:.15em}
 #adm .recebi{flex:none;width:auto;min-height:2.75rem;padding:.5rem .875rem;margin:0}.pg{flex:none;display:flex;align-items:center;gap:.625rem;min-height:2.75rem;color:var(--tx2)}.pg i{display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--verde);color:#fff;font-style:normal;font-weight:800}
 .extras{margin-top:1.5rem}
+.roda::before{content:'';display:inline-block;width:1em;height:1em;margin-right:.5em;vertical-align:-.15em;border:.15em solid currentColor;border-right-color:transparent;border-radius:50%;animation:roda .7s linear infinite}@keyframes roda{to{transform:rotate(1turn)}}
+#adm.ocupado [data-a=pago]:not(.roda){opacity:.45}
+#recado{position:fixed;z-index:9;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 2rem);padding:.75rem 1.125rem;border-radius:.75rem;background:#0b3d2a;color:#fff;font-weight:600;text-align:center;pointer-events:none}#recado:empty{display:none}#recado.erro{background:var(--erro)}
 .adm li{flex-wrap:wrap}
 .adm li b{flex:1 1 8rem}
 .adm .pessoa{padding:.625rem 0;gap:.625rem}.jogo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;width:100%}.jogo .acoes{flex:1 1 8.5rem;width:auto}
@@ -548,6 +551,23 @@ function ligaRegistro() {
     if (falhas.length) $('erroProva').textContent = `${falhas.length} de ${fs.length} não ${falhas.length === 1 ? 'foi enviada' : 'foram enviadas'}. ${falhas[0]}`;
   };
 }
+let tRecado;
+const recado = (texto, erro) => {
+  let r = $('recado');
+  if (!r) { r = document.createElement('p'); r.id = 'recado'; r.setAttribute('role', 'status'); document.body.append(r); }
+  r.textContent = texto; r.classList.toggle('erro', !!erro);
+  clearTimeout(tRecado); tRecado = setTimeout(() => { r.textContent = ''; }, erro ? 6000 : 3000);
+};
+// quando alguém muda de lista, a próxima pessoa sobe para o mesmo lugar: um segundo toque marcaria a pessoa errada
+let pagando = false;
+async function mudaPago(b, nome, ids, pago) {
+  pagando = true;
+  const antes = b.innerHTML;
+  b.classList.add('roda'); b.textContent = pago ? 'Salvando…' : 'Desfazendo…'; b.setAttribute('aria-busy', 'true'); $('adm').classList.add('ocupado');
+  try { await adm('/pago', { ids, pago }); recado(pago ? `Pagamento de ${nome} confirmado` : `${nome} voltou para Falta pagar`); }
+  catch (x) { b.classList.remove('roda'); b.innerHTML = antes; b.removeAttribute('aria-busy'); recado(textoErro(x), true); }
+  setTimeout(() => { pagando = false; $('adm').classList.remove('ocupado'); }, 700);
+}
 const abertos = new Set(); // quem está com os números à mostra na lista
 function pintaAdm() {
   const pagos = A.jogos.filter((j) => j.pago).length, n = A.jogos.length;
@@ -581,9 +601,10 @@ function pintaAdm() {
     b.onclick = () => {
       const j = A.jogos.find((x) => x.id === +b.closest('.jogo')?.dataset.id);
       if (b.dataset.a === 'pago') {
+        if (pagando) return;
         const [nome, js] = pessoas[b.dataset.p], deve = js.filter((x) => !x.pago);
-        if (deve.length) tenta(adm('/pago', { ids: deve.map((x) => x.id), pago: true }));
-        else if (confirm(`Desmarcar o pagamento de ${nome}?`)) tenta(adm('/pago', { ids: js.map((x) => x.id), pago: false }));
+        if (deve.length) mudaPago(b, nome, deve.map((x) => x.id), true);
+        else if (confirm(`Desmarcar o pagamento de ${nome}?`)) mudaPago(b, nome, js.map((x) => x.id), false);
       }
       else if (b.dataset.a === 'registrado') { if (confirm(`Desmarcar o registro do jogo de ${j.nome}?`)) tenta(adm('/registrar', { id: j.id, registrado: false })); }
       else if (b.dataset.a === 'editar') { const am = amigoDe(j.id); if (am && !confirm(`Este jogo está com ${am.nome}. Se mudar os números, mande a mensagem de novo. Continuar?`)) return; editar(j); scrollTo(0, 0); }
