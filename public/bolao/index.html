@@ -304,7 +304,7 @@ const porExtenso = (v) => `R$ ${v.toLocaleString('pt-BR', { notation: 'compact',
 function pintaPremio(n) {
   const q = D.meus.length, deve = D.meus.some((m) => !m.pago);
   $('premio').hidden = Date.now() >= SORTEIO;
-  $('premio').innerHTML = `<p>Prêmio estimado: <b>${porExtenso(ESTIMATIVA)}</b></p>${n ? `<p>${!q ? 'Se a gente ganhar, cada jogo leva' : deve ? 'Se você pagar e a gente ganhar, você leva' : 'Se a gente ganhar, você leva'} <b class="leva">${porExtenso(ESTIMATIVA / n * (q || 1))}</b></p><p class="conta">Prêmio dividido ${n === 1 ? 'por 1 jogo' : `pelos ${n} jogos`} do bolão. ${q ? `Você tem ${q}.` : 'Quem faz 2 leva o dobro.'} Diminui se alguém de fora também ganhar.</p>` : ''}`;
+  $('premio').innerHTML = `<p>Prêmio estimado: <b>${porExtenso(ESTIMATIVA)}</b></p>${n ? `<p>${!q ? 'Se a gente ganhar, cada jogo leva' : deve ? 'Se você pagar e a gente ganhar, você leva' : 'Se a gente ganhar, você leva'} <b class="leva">${porExtenso(ESTIMATIVA / n * (q || 1))}</b></p><p class="conta">Prêmio dividido ${n === 1 ? 'por 1 jogo' : `pelos ${n} jogos`} do bolão. ${q ? `Você tem ${q}.` : 'Quem faz 2 leva o dobro.'}</p>` : ''}`;
 }
 function pintaTodos() {
   const n = D.jogos.length, eu = D.jogos.find((j) => j.id === D.meus[0]?.id)?.nome;
