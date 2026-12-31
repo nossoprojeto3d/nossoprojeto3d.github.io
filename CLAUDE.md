@@ -272,9 +272,22 @@ App de celular para boxes de CrossFit que treinam prova híbrida (estilo HYROX; 
 
 Bolão da Mega da Virada do Junior: cada pessoa marca 6 números pelo link, vê os próprios jogos e os de todos; cada jogo = uma aposta, e a pessoa pode fazer vários e pagar tudo num Pix só (25/12/2026). https://nossoprojeto3d.com.br/bolao/ (página) e https://bolao.auto-insta.workers.dev (Worker).
 
+### Próxima edição: Mega da Virada 2027/2028
+
+**Claude: ao começar a mexer neste projeto para a nova edição, lembre o Junior destes pontos antes de fazer qualquer coisa** (decisão dele, 31/12/2026):
+
+- **O projeto não será apagado.** Ele fica guardado e será reaproveitado.
+- **2 jogos fixos por pessoa**, nem 1 nem 3. Todos fazem 2 apostas simples, de 6 números (R$ 6 cada em 2026; conferir o preço do ano), e a pessoa só fica confirmada com os 2 jogos pagos.
+- **Prêmio dividido por igual entre as pessoas**, já que todas têm 2 jogos.
+- **Reformular tudo com o que houver de mais novo na época**: back-end, BFF, infraestrutura e layout, usando as skills de design e de desenvolvimento que o Junior tiver. Pesquisar as versões atuais antes de escolher. Lib, serviço ou plano pago só com autorização, e layout com opções para ele escolher.
+- **O resto continua igual**: Pix com valor, confirmação manual do pagamento, link sem login, números aleatórios, prazo, registro na Caixa, comprovantes, resultado e ranking.
+- **Trocar o que é de cada ano**: prazo, data do sorteio, prêmio estimado, valor da aposta, imagem da prévia do link e textos. Começar com a lista de jogos vazia.
+
+### Como funciona hoje (edição 2026/2027)
+
 - **Página** `public/bolao/index.html` (fora do Astro, HTML/CSS/JS puro, `noindex`). **Só layout de celular** (pedido do Junior): no computador é a mesma coluna no meio. Abas Meu jogo e Todos; sem login, um código no aparelho (`bolao.codigo`) diz quais jogos são da pessoa. O nome não repete entre pessoas (`chaveNome`: só letras e números contam; acento, espaço, ponto e emoji não criam outra pessoa). Até o prazo dá para trocar os números de qualquer jogo, mas **jogo pago nunca é excluído** (nem pelo organizador, que antes precisa desmarcar o pagamento); não pago, sim.
-- **Limite de 3 jogos por pessoa** (30/12/2026, pedido do Junior, para ninguém levar mais de 3 partes do prêmio): quem barra é o Worker (`MAX` em `regras.mjs`, erro `maximo`; a página repete o número em `MAX` e na frase da regra). Conta por aparelho e, no que o organizador lança ou edita, por nome. Quem usar outro aparelho com outro nome passa: o Junior confere pela lista.
-- **Prazo**: 31/12/2026 às 12h (mudado em 30/12/2026); vale o `fecha` do D1, que se troca na área do organizador.
+- **Limite de 3 jogos por pessoa** (só na edição 2026/2027; na próxima são 2 fixos; 30/12/2026, pedido do Junior, para ninguém levar mais de 3 partes do prêmio): quem barra é o Worker (`MAX` em `regras.mjs`, erro `maximo`; a página repete o número em `MAX` e na frase da regra). Conta por aparelho e, no que o organizador lança ou edita, por nome. Quem usar outro aparelho com outro nome passa: o Junior confere pela lista.
+- **Prazo**: o bolão fechou em 31/12/2026 às 12h30; vale o `fecha` do D1, que se troca na área do organizador.
 - **Pix com valor** (25/12/2026): quem tem jogo a pagar vê QR Code e copia e cola (`pixCopiaCola`, BR Code montado na página com o total em aberto) e a chave; `qrcode.js` é a lib qrcode-generator (MIT). Chave em formato desconhecido mostra só o copiar chave. Depois do prazo o Pix some e o jogo não pago aparece como fora do bolão (30/12/2026); o organizador ainda pode aceitar um atrasado em "Recebi".
 - **Prévia do link** (opção A, 25/12/2026): `public/bolao/og.jpg` (1200×630), com o preço escrito. Mudou o valor do jogo: refaça a imagem e aumente o `?v=`.
 - **Sorteio** (25/12/2026): botão em cima do volante sorteia os 6 números ou só os que faltam; nada é salvo até Confirmar. Não aparece ao digitar o resultado.
@@ -290,7 +303,7 @@ Bolão da Mega da Virada do Junior: cada pessoa marca 6 números pelo link, vê 
 - **Nada se perde** (25/12/2026): gatilhos no D1 gravam em `historico` cada jogo criado, mudado ou apagado (`migra-historico.sql`, já aplicada), e o cron copia tudo de hora em hora para o KV (`copia:<dia>T<hora>`, só quando muda).
 - **Resultado e ranking** (opção A, 31/12/2026; antes só o Junior via): no painel, "Conferir resultado" abre em 1º/1 às 11h; os 6 números vão para `config.resultado` no D1 (`/api/admin/resultado {numeros}`; `null` tira do ar; `migra-resultado.sql` já aplicada) e a página de todo mundo passa a mostrar os sorteados, o lugar de quem abriu, o ranking (`ranking()`: vale o melhor jogo, a soma desempata, empate nos dois divide o lugar) e os comprovantes. Só jogo pago conta. Se o Junior mandar os números no chat, confira com a Caixa e publique por essa rota, com a senha lida do arquivo, sem mostrar.
 - **Limite da Caixa**: na conta do Junior, a Loterias Online mostra "Limite diário de apostas R$ 945,00" (visto na tela em 31/12/2026, com o carrinho vazio); a R$ 6 por jogo, dá 157 jogos por dia numa conta só. Confira o valor na tela antes de usar, pode mudar.
-- **Exclusão completa** (escolha do Junior: tudo, até o sistema): `bolao/apagar-tudo.command`, **só ele roda**, depois do sorteio (travado até 1º/1/2027 às 11h). Salva uma cópia em `~/Documents/Bolao-da-Virada-2026`, pede para digitar APAGAR TUDO e apaga página, Worker, D1, KV, senha e esta seção. Com `ensaio` só copia e mostra.
+- **Exclusão completa: não rodar.** Em 31/12/2026 o Junior decidiu guardar o projeto para a próxima edição. O que o script faz: `bolao/apagar-tudo.command`, **só ele roda**, depois do sorteio (travado até 1º/1/2027 às 11h). Salva uma cópia em `~/Documents/Bolao-da-Virada-2026`, pede para digitar APAGAR TUDO e apaga página, Worker, D1, KV, senha e esta seção. Com `ensaio` só copia e mostra.
 - **Teste local**: `bolao/worker/.dev.vars` com `SENHA=...`, `npx wrangler d1 execute bolao --local --file schema.sql`, `npx wrangler dev --port 8790` e `python3 -m http.server 4321` em `public/`.
 
 ## A fazer
@@ -298,7 +311,8 @@ Bolão da Mega da Virada do Junior: cada pessoa marca 6 números pelo link, vê 
 Levantado em 28/12/2026. Ao concluir um item, apague a linha daqui.
 
 - [ ] **Bolão, antes do sorteio (Junior):** conferir se a estimativa da página (`ESTIMATIVA`, R$ 1 bilhão) ainda é a da Caixa. Depois do prazo, registrar os jogos pagos e publicar os comprovantes.
-- [ ] **Bolão, depois do sorteio (Junior; a página marca 1º/1/2027, 11h):** usar "Conferir resultado" primeiro e só então rodar `bolao/apagar-tudo.command`, que apaga tudo. Só ele roda.
+- [ ] **Bolão, depois do sorteio (1º/1/2027, 11h):** publicar os 6 números em "Conferir resultado" ou mandar no chat.
+- [ ] **Bolão 2027/2028:** reformular o projeto, seguindo "Próxima edição" na seção do bolão.
 - [ ] **Junior:** depois de marcar os queridinhos e cadastrar brindes no catálogo, conferir como aparecem aqui.
 - [ ] Robô do Achadinhos: conferir com o Junior se a lista "Falta, em ordem" ainda vale (o robô do Mac virou o único aparelho conectado em 5/12/2026) e apagar o que já passou.
 - [ ] Servidor 24 h: adiado pelo Junior até ter caixa. Quando contratar, levar `achadinhos-robo-local/` para lá e criar o vigia na nuvem, que avisa quando o robô cai.
