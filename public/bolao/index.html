@@ -87,6 +87,8 @@ ul.meus{margin-bottom:1rem}.meus li{flex-wrap:wrap;padding:1rem 0}.meus li:first
 .tira{width:100%;min-height:2.75rem;font-weight:600;text-decoration:underline}
 .mais{display:grid;place-content:center;text-align:center;aspect-ratio:4/5;margin:0;border:2px dashed var(--borda);border-radius:.625rem;font-weight:700;cursor:pointer}
 .mais:focus-within{outline:3px solid var(--ouro);outline-offset:2px}.mais input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
+.provas{margin-bottom:1.5rem}.provas h2{display:flex;align-items:center;gap:.5rem;margin-bottom:.375rem}.provas h2 i{display:grid;place-items:center;flex:none;width:1.625rem;height:1.625rem;border-radius:50%;background:var(--verde);color:#fff;font-style:normal;font-size:1rem}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.625rem;margin-top:.75rem;text-align:center;font-weight:600;font-size:.875rem}.tres .foto{aspect-ratio:auto;height:7.5rem;margin-bottom:.25rem}.tres .foto img{width:16rem;max-width:none;height:auto}
 dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#0b1712;overflow:auto}
 dialog img{display:block;width:54rem;max-width:none;margin:0 auto} /* largura fixa: no celular o comprovante da Caixa só dá para ler arrastando para o lado */
 dialog button{position:sticky;z-index:1;top:0;left:0;display:block;width:100%;min-height:3rem;padding-top:env(safe-area-inset-top);box-sizing:content-box;background:var(--escuro);color:#fff;font-weight:700}
@@ -98,7 +100,7 @@ dialog button{position:sticky;z-index:1;top:0;left:0;display:block;width:100%;mi
 .fr{background:#fff;border:1.5px solid var(--linha);border-radius:.875rem;padding:.875rem;margin-bottom:1.5rem}.fr .grande{font-size:2rem;font-weight:800;line-height:1.2}
 .parte{border-bottom:1px solid var(--linha)}.parte summary{list-style:none;cursor:pointer;padding:.625rem 0}.parte summary::-webkit-details-marker{display:none}.parte .ln b{overflow-wrap:anywhere;min-width:0}.parte .ln strong{white-space:nowrap}
 .parte u{display:block;height:.625rem;border-radius:1rem;background:var(--verde);margin:.25rem 0}.parte.minha u{background:var(--ouro)}.parte .nota{font-size:.9375rem}.parte .nota i{font-style:normal;text-decoration:underline;text-underline-offset:.15em}.parte .pilha{padding-bottom:.875rem}
-#meu .fim{margin-top:1.75rem}
+.parte+.provas{margin-top:1.75rem}
 /* atualizar o painel: só na lista, para não apagar um jogo que está sendo digitado */
 header>div{position:relative}#atualiza{display:none;position:absolute;right:0;top:0;width:2.75rem;height:2.75rem;place-items:center;border:1.5px solid #ffffff80;border-radius:50%}#atualiza svg{width:1.375rem;height:1.375rem}#atualiza.gira svg{animation:roda .7s linear infinite}body:has(#adm:not([hidden])>.adm) #atualiza{display:grid}body:has(#adm:not([hidden])>.adm) header p{padding-right:3.5rem}
 /* resultado */
@@ -347,12 +349,14 @@ function pintaFechado() {
   $('sub').textContent = r ? 'Resultado do sorteio de 1º de janeiro' : antes ? 'Fechado · sorteio 1º de janeiro, às 11h' : 'Fechado';
   const resumo = `Nosso bolão teve ${l.length} ${l.length === 1 ? 'pessoa' : 'pessoas'} e ${nJogos(n)}`;
   const aviso = deve ? `<div class="fr"><p><b>${esc(eu)}, o prazo para pagar acabou</b></p><p>${deve === 1 ? (meus.length ? '1 jogo seu não foi pago e não entrou no bolão.' : 'Seu jogo não foi pago e não entrou no bolão.') : `${deve} jogos seus não foram pagos e não entraram no bolão.`}</p><p class="nota">Se você já pagou, fale com quem organiza.</p></div>` : '';
+  // antes do sorteio os comprovantes vêm no topo; depois, o ranking é o assunto e eles descem para o fim
+  const feitos = D.registrados >= n, provas = `<section class="provas"><h2>${feitos ? `<i aria-hidden="true">✓</i>${nJogos(n)} ${n === 1 ? 'registrado' : 'registrados'} na Caixa` : 'Comprovantes'}</h2>${D.fotos?.length ? `<p class="nota">Toque no comprovante para ampliar.</p><div class="tres">${D.fotos.map((f, i) => `<div>${foto(f, i, D.fotos.length)}<span aria-hidden="true">Comprovante ${i + 1}</span></div>`).join('')}</div>` : `<p>${feitos ? '' : 'Estamos registrando os jogos na Caixa. '}Os comprovantes vão aparecer aqui.</p>`}</section>`;
   $('meu').innerHTML = `${r ? aviso + htmlRanking(jogos, r, meus.length && eu) : meus.length ? `<div class="her"><p>${esc(eu)}, ${antes ? 'se a gente acertar, você leva' : meus.length === 1 ? 'este é o seu jogo' : 'estes são os seus jogos'}</p>${antes ? `<strong>${porExtenso(valor(meus.length))}</strong><p>${meus.length === 1 ? 'Seu jogo' : `Seus ${meus.length} jogos`}:</p>` : ''}<div class="pilha">${meus.map((j) => bolas(j.numeros)).join('')}</div></div>` : ''}
     ${r ? '' : aviso}
-    ${n ? `${r ? '' : `<div class="fr"><p><b>${resumo}.</b></p>${antes ? `<p class="nota">Prêmio estimado:</p><p class="grande">${porExtenso(ESTIMATIVA)}</p>` : ''}</div>
+    ${n ? `${r ? '' : `${provas}<div class="fr"><p><b>${resumo}.</b></p>${antes ? `<p class="nota">Prêmio estimado:</p><p class="grande">${porExtenso(ESTIMATIVA)}</p>` : ''}</div>
     <h2>${antes ? 'Quanto fica para cada um' : 'Quem jogou'}</h2>${l.map(([nome, js]) => `<details class="parte${nome === eu ? ' minha' : ''}"><summary><div class="ln"><b>${esc(nome)}${nome === eu ? ' (você)' : ''}</b>${antes ? `<strong>${curto(js.length)}</strong>` : ''}</div>${antes ? `<u style="width:${js.length / maior * 100}%"></u>` : ''}<span class="nota">${nJogos(js.length)} · <i>ver números</i></span></summary><div class="pilha">${js.map((j) => bolas(j.numeros)).join('')}</div></details>`).join('')}
     ${antes ? '<p class="nota" style="margin-top:.75rem">Valor se só o nosso bolão acertar os 6 números. Se outros ganharem, o prêmio é dividido.</p>' : ''}`}
-    <h2 class="fim">Comprovantes</h2>${D.fotos?.length ? `<p class="nota">Toque no comprovante para ampliar.</p><div class="grade">${D.fotos.map((f, i) => foto(f, i, D.fotos.length)).join('')}</div>` : `<p>${D.registrados >= n ? 'Todos os jogos já foram registrados na Caixa.' : 'Estamos registrando os jogos na Caixa.'} Os comprovantes vão aparecer aqui.</p>`}` : '<div class="fr"><p><b>O prazo acabou</b></p><p>Nenhum jogo pago ainda.</p></div>'}`;
+    ${r ? provas : ''}` : '<div class="fr"><p><b>O prazo acabou</b></p><p>Nenhum jogo pago ainda.</p></div>'}`;
 }
 const pinta = () => {
   if (!D.aberto) return pintaFechado();
