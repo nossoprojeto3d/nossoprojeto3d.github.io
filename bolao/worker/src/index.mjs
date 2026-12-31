@@ -1,13 +1,13 @@
 /* Bolão da Virada (https://bolao.auto-insta.workers.dev), atende nossoprojeto3d.com.br/bolao/.
    Participante (código do aparelho em authorization: Bearer; o Pix só vai para quem já jogou):
-   GET  /api/bolao                          prazo, cota (por jogo), jogos de todos e os meus; depois do prazo, só os pagos (e os meus) e os comprovantes publicados
+   GET  /api/bolao                          prazo, cota (por jogo), jogos de todos e os meus; depois do prazo, só os pagos (e os meus), os comprovantes publicados e os números sorteados
    POST /api/jogo {nome, numeros, id | ref} troca o jogo id ou cria outro (no máximo 3 por pessoa), até o prazo (pago também troca)
    POST /api/apagar {id}                    só jogo não pago
    Organizador (senha em authorization: Bearer):
    GET  /api/admin                 tudo, com quem pagou
    POST /api/admin/config {cota, pix, fecha} · /jogo {id?, nome, numeros} · /pago {ids, pago} · /apagar {id}
                                    /registrar {id, registrado} aposta feita na Caixa (só depois do prazo e só jogo pago)
-                                   /foto (corpo = JPEG) · /foto-apagar {id} · /publicar {publicado}
+                                   /foto (corpo = JPEG) · /foto-apagar {id} · /publicar {publicado} · /resultado {numeros} (todo mundo vê; null tira do ar)
    GET  /api/foto/ID               comprovante (id impossível de adivinhar; só sai na lista depois de publicado) */
 import { lerNumeros, lerNome, chaveNome, MAX } from './regras.mjs';
 
@@ -23,6 +23,7 @@ const um = (env, sql, ...p) => env.DB.prepare(sql).bind(...p).first();
 const todos = async (env, sql, ...p) => (await env.DB.prepare(sql).bind(...p).all()).results;
 const roda = (env, sql, ...p) => env.DB.prepare(sql).bind(...p).run();
 const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+const lerRes = (r) => (r ? JSON.parse(r) : null);
 const comNumeros = (j) => ({ ...j, numeros: JSON.parse(j.numeros) });
 
 // tipo separa envio de jogo e senha errada: um não gasta o limite do outro
@@ -36,11 +37,11 @@ async function passou(req, env, tipo, max, soma = 1) {
 const fotos = async (env) => (await todos(env, 'select id from comprovantes order by criado, id')).map((f) => f.id);
 
 async function bolao(req, env, tk) {
-  const c = await um(env, 'select cota, pix, fecha, publicado from config where id = 1');
+  const c = await um(env, 'select cota, pix, fecha, publicado, resultado from config where id = 1');
   const dono = tk ? await sha256(tk) : '';
   const meus = tk ? await todos(env, 'select id, pago, registrado from jogos where dono = ? order by id', dono) : [];
   // prazo encerrado: só os jogos pagos contam; quem não pagou recebe só os próprios, para saber que ficaram de fora
-  if (Date.now() >= c.fecha) return json(req, { cota: c.cota, fecha: c.fecha, aberto: false, meus, pix: '', fotos: c.publicado ? await fotos(env) : null,
+  if (Date.now() >= c.fecha) return json(req, { cota: c.cota, fecha: c.fecha, aberto: false, meus, pix: '', resultado: lerRes(c.resultado), fotos: c.publicado ? await fotos(env) : null,
     jogos: (await todos(env, 'select id, nome, numeros from jogos where pago = 1 or dono = ? order by id', dono)).map(comNumeros),
     registrados: (await um(env, 'select count(*) n from jogos where registrado = 1')).n });
   const jogos = (await todos(env, 'select id, nome, numeros from jogos order by id')).map(comNumeros);
@@ -86,6 +87,7 @@ async function apaga(env, id, dono) {
 }
 
 const painel = async (req, env) => json(req, { ...(await um(env, 'select cota, pix, fecha, publicado from config where id = 1')), fotos: await fotos(env),
+  resultado: lerRes((await um(env, 'select resultado from config where id = 1')).resultado),
   jogos: (await todos(env, 'select id, nome, numeros, pago, registrado from jogos order by id')).map(comNumeros) });
 
 async function admin(req, env, tk, p) {
@@ -133,6 +135,11 @@ async function admin(req, env, tk, p) {
     if (b.publicado && !(await fechado())) return erro(req, 'aberto', 409);
     if (b.publicado && !(await fotos(env)).length) return erro(req, 'sem-foto', 409);
     await roda(env, 'update config set publicado = ? where id = 1', b.publicado ? 1 : 0);
+  } else if (p === '/api/admin/resultado') {
+    if (!(await fechado())) return erro(req, 'aberto', 409);
+    const r = b.numeros === null ? '' : lerNumeros(b.numeros);
+    if (r === null) return erro(req, 'numeros');
+    await roda(env, 'update config set resultado = ? where id = 1', r && JSON.stringify(r));
   } else return erro(req, 'nao-achei', 404);
   return painel(req, env);
 }

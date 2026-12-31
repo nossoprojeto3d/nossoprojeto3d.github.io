@@ -102,6 +102,7 @@ dialog button{position:sticky;z-index:1;top:0;display:block;width:100%;min-heigh
 /* atualizar o painel: só na lista, para não apagar um jogo que está sendo digitado */
 header>div{position:relative}#atualiza{display:none;position:absolute;right:0;top:0;width:2.75rem;height:2.75rem;place-items:center;border:1.5px solid #ffffff80;border-radius:50%}#atualiza svg{width:1.375rem;height:1.375rem}#atualiza.gira svg{animation:roda .7s linear infinite}body:has(#adm:not([hidden])>.adm) #atualiza{display:grid}body:has(#adm:not([hidden])>.adm) header p{padding-right:3.5rem}
 /* resultado */
+.ac{align-items:center}.parte .ac b,.her .ac b{flex:none}.her.res{margin-top:1.25rem}.her.res .b.f{background:var(--ouro);color:var(--tx)}
 .b.f{background:var(--verde);color:#fff}
 .placar{background:var(--escuro);color:#fff;border-radius:.875rem;padding:.875rem;text-align:center;margin:1rem 0 .625rem;overflow-wrap:anywhere}.placar b{display:block;font-size:2rem;line-height:1.2}
 .premios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;text-align:center;margin-bottom:1.5rem}
@@ -177,7 +178,8 @@ const quando = (ms) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).formatToParts(ms).map((x) => [x.type, x.value]));
   return `${p.day}/${p.month} às ${+p.hour}h${p.minute === '00' ? '' : p.minute}`;
 };
-const bolas = (ns, g = '') => `<span class="bs ${g}">${ns.map((n) => `<span class="b">${dz(n)}</span>`).join('')}</span>`;
+// r: números sorteados, para destacar os acertos
+const bolas = (ns, g = '', r = []) => `<span class="bs ${g}">${ns.map((n) => `<span class="b${r.includes(n) ? ' f' : ''}">${dz(n)}</span>`).join('')}</span>`;
 /* código do Pix copia e cola (BR Code do Banco Central), já com o valor; o app do banco mostra o nome real do dono da chave */
 function pixCopiaCola(chave, centavos) {
   if (!/^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[^\s@]+@[^\s@]+|\d{11}|\d{14}|\+55\d{10,11})$/i.test(chave)) return ''; // chave em outro formato: fica só o copiar chave
@@ -314,21 +316,41 @@ function pintaTodos() {
   const l = porPessoa(D.jogos).sort((a, b) => (b[0] === eu) - (a[0] === eu));
   $('todos').innerHTML = '<h2>Todos os jogos</h2>' + (n ? `<ul>${l.map(([nome, js]) => `<li class="${nome === eu ? 'eu' : ''}"><b>${esc(nome)}${nome === eu ? ' (você)' : ''}</b><div class="pilha">${js.map((j) => bolas(j.numeros)).join('')}</div></li>`).join('')}</ul>` : `<p>${D.aberto ? 'Ninguém jogou ainda. Seja a primeira pessoa.' : 'Ninguém enviou jogo.'}</p>`);
 }
+// lugar no ranking: vale o melhor jogo de cada um, a soma desempata, e quem empata nos dois divide o lugar
+function ranking(jogos, r) {
+  const l = porPessoa(jogos).map(([nome, js]) => {
+    const js2 = js.map((j) => ({ ...j, a: j.numeros.filter((n) => r.includes(n)).length })).sort((a, b) => b.a - a.a);
+    return { nome, js: js2, melhor: js2[0].a, soma: js2.reduce((s, j) => s + j.a, 0) };
+  }).sort((a, b) => b.melhor - a.melhor || b.soma - a.soma || a.nome.localeCompare(b.nome, 'pt-BR'));
+  l.forEach((p, i) => { const q = l[i - 1]; p.lugar = q && q.melhor === p.melhor && q.soma === p.soma ? q.lugar : i + 1; });
+  return l;
+}
+const PREMIO = { 6: 'sena', 5: 'quina', 4: 'quadra' }, nAcertos = (n) => `${n} ${n === 1 ? 'acerto' : 'acertos'}`;
+function htmlRanking(jogos, r, eu) {
+  const l = ranking(jogos, r), p = l.find((x) => x.nome === eu), topo = l[0].melhor;
+  const linhas = (x) => `<div class="pilha">${x.js.map((j) => `<div class="ln ac">${bolas(j.numeros, '', r)}<b>${nAcertos(j.a)}</b></div>`).join('')}</div>`;
+  const ganhou = [6, 5, 4].map((k) => [k, l.flatMap((x) => x.js).filter((j) => j.a === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} ${PREMIO[k]}${n > 1 ? 's' : ''}`);
+  return `<h2>Números sorteados</h2><div class="seis">${r.map((n) => `<span class="b f">${dz(n)}</span>`).join('')}</div>
+    ${p ? `<div class="her res"><p>${esc(eu)}, você ficou em</p><strong>${p.lugar}º lugar</strong><p>${p.js.length === 1 ? 'Seu jogo' : `Seus ${p.js.length} jogos`}:</p>${linhas(p)}</div>` : ''}
+    ${ganhou.length ? `<div class="fr"><p><b>Nosso bolão fez ${ganhou.join(' e ')}!</b></p></div>` : ''}
+    <h2>Ranking</h2><p class="nota">Vale o melhor jogo de cada um. A soma dos acertos desempata.</p>${l.map((x) => `<details class="parte${x === p ? ' minha' : ''}"><summary><div class="ln"><b>${x.lugar}º ${esc(x.nome)}${x === p ? ' (você)' : ''}</b><strong>${nAcertos(x.melhor)}</strong></div>${x.melhor ? `<u style="width:${x.melhor / topo * 100}%"></u>` : ''}<span class="nota">${nJogos(x.js.length)}${x.js.length > 1 ? ` · ${x.soma} no total` : ''} · <i>ver números</i></span></summary>${linhas(x)}</details>`).join('')}`;
+}
 // depois do prazo: a parte de quem abriu, o resumo, a parte de cada um e os comprovantes. Só jogo pago conta
 function pintaFechado() {
   form = null; $('abas').hidden = true; document.body.classList.add('sem-abas'); document.body.dataset.aba = 'meu'; $('todos').innerHTML = '';
   $('premio').hidden = true;
   const naoPagos = new Set(D.meus.filter((m) => !m.pago).map((m) => m.id)), jogos = D.jogos.filter((j) => !naoPagos.has(j.id)), n = jogos.length;
   const meus = jogos.filter((j) => D.meus.some((m) => m.id === j.id)), eu = D.jogos.find((j) => j.id === D.meus[0]?.id)?.nome, deve = naoPagos.size;
-  const antes = Date.now() < SORTEIO, valor = (q) => ESTIMATIVA / n * q, curto = (q) => porExtenso(valor(q)).replace(/ milh(ão|ões)$/, ' mi');
+  const r = n && D.resultado, antes = !r && Date.now() < SORTEIO, valor = (q) => ESTIMATIVA / n * q, curto = (q) => porExtenso(valor(q)).replace(/ milh(ão|ões)$/, ' mi');
   const l = porPessoa(jogos).sort((a, b) => (b[0] === eu) - (a[0] === eu) || b[1].length - a[1].length || a[0].localeCompare(b[0], 'pt-BR')), maior = Math.max(...l.map(([, js]) => js.length));
-  $('sub').textContent = antes ? 'Fechado · sorteio 1º de janeiro, às 11h' : 'Fechado';
+  $('sub').textContent = r ? 'Resultado do sorteio de 1º de janeiro' : antes ? 'Fechado · sorteio 1º de janeiro, às 11h' : 'Fechado';
   const resumo = `Nosso bolão teve ${l.length} ${l.length === 1 ? 'pessoa' : 'pessoas'} e ${nJogos(n)}`;
-  $('meu').innerHTML = `${meus.length ? `<div class="her"><p>${esc(eu)}, ${antes ? 'se a gente acertar, você leva' : meus.length === 1 ? 'este é o seu jogo' : 'estes são os seus jogos'}</p>${antes ? `<strong>${porExtenso(valor(meus.length))}</strong><p>${meus.length === 1 ? 'Seu jogo' : `Seus ${meus.length} jogos`}:</p>` : ''}<div class="pilha">${meus.map((j) => bolas(j.numeros)).join('')}</div></div>` : ''}
-    ${deve ? `<div class="fr"><p><b>${esc(eu)}, o prazo para pagar acabou</b></p><p>${deve === 1 ? (meus.length ? '1 jogo seu não foi pago e não entrou no bolão.' : 'Seu jogo não foi pago e não entrou no bolão.') : `${deve} jogos seus não foram pagos e não entraram no bolão.`}</p><p class="nota">Se você já pagou, fale com quem organiza.</p></div>` : ''}
-    ${n ? `<div class="fr"><p><b>${resumo}.</b></p>${antes ? `<p class="nota">Prêmio estimado:</p><p class="grande">${porExtenso(ESTIMATIVA)}</p>` : ''}</div>
+  const aviso = deve ? `<div class="fr"><p><b>${esc(eu)}, o prazo para pagar acabou</b></p><p>${deve === 1 ? (meus.length ? '1 jogo seu não foi pago e não entrou no bolão.' : 'Seu jogo não foi pago e não entrou no bolão.') : `${deve} jogos seus não foram pagos e não entraram no bolão.`}</p><p class="nota">Se você já pagou, fale com quem organiza.</p></div>` : '';
+  $('meu').innerHTML = `${r ? aviso + htmlRanking(jogos, r, meus.length && eu) : meus.length ? `<div class="her"><p>${esc(eu)}, ${antes ? 'se a gente acertar, você leva' : meus.length === 1 ? 'este é o seu jogo' : 'estes são os seus jogos'}</p>${antes ? `<strong>${porExtenso(valor(meus.length))}</strong><p>${meus.length === 1 ? 'Seu jogo' : `Seus ${meus.length} jogos`}:</p>` : ''}<div class="pilha">${meus.map((j) => bolas(j.numeros)).join('')}</div></div>` : ''}
+    ${r ? '' : aviso}
+    ${n ? `${r ? '' : `<div class="fr"><p><b>${resumo}.</b></p>${antes ? `<p class="nota">Prêmio estimado:</p><p class="grande">${porExtenso(ESTIMATIVA)}</p>` : ''}</div>
     <h2>${antes ? 'Quanto fica para cada um' : 'Quem jogou'}</h2>${l.map(([nome, js]) => `<details class="parte${nome === eu ? ' minha' : ''}"><summary><div class="ln"><b>${esc(nome)}${nome === eu ? ' (você)' : ''}</b>${antes ? `<strong>${curto(js.length)}</strong>` : ''}</div>${antes ? `<u style="width:${js.length / maior * 100}%"></u>` : ''}<span class="nota">${nJogos(js.length)} · <i>ver números</i></span></summary><div class="pilha">${js.map((j) => bolas(j.numeros)).join('')}</div></details>`).join('')}
-    ${antes ? '<p class="nota" style="margin-top:.75rem">Valor se só o nosso bolão acertar os 6 números. Se outros ganharem, o prêmio é dividido.</p>' : ''}
+    ${antes ? '<p class="nota" style="margin-top:.75rem">Valor se só o nosso bolão acertar os 6 números. Se outros ganharem, o prêmio é dividido.</p>' : ''}`}
     <h2 class="fim">Comprovantes</h2>${D.fotos?.length ? `<p class="nota">Toque no comprovante para ampliar.</p><div class="grade">${D.fotos.map((f, i) => foto(f, i, D.fotos.length)).join('')}</div>` : `<p>${D.registrados >= n ? 'Todos os jogos já foram registrados na Caixa.' : 'Estamos registrando os jogos na Caixa.'} Os comprovantes vão aparecer aqui.</p>`}` : '<div class="fr"><p><b>O prazo acabou</b></p><p>Nenhum jogo pago ainda.</p></div>'}`;
 }
 const pinta = () => {
@@ -533,17 +555,15 @@ function secaoRegistro() {
     <div class="grade">${A.fotos.map((f, i) => `<div>${foto(f, i, n)}<button class="tira" data-tira="${f}" aria-label="Tirar comprovante ${i + 1}">Tirar</button></div>`).join('')}<label class="mais"><span id="txMais">+<br>Adicionar</span><input type="file" accept="image/*" multiple id="arq"></label></div>
     <p class="msg" role="alert" id="erroProva"></p>${A.publicado ? '<p class="ok" style="margin-bottom:1rem">No ar: os comprovantes aparecem na página do bolão.</p><button class="bt s" id="publicar">Tirar os comprovantes do ar</button>' : n ? `<button class="bt" id="publicar">Publicar ${n === 1 ? 'comprovante' : `${n} comprovantes`}</button>` : ''}</section>`;
   if (!falta) h += secaoDividir();
-  if (pagos.length) h += `<section><h2>Conferir resultado</h2><p class="nota" style="margin-bottom:1rem">Quando sair o sorteio, coloque os 6 números e veja quem acertou mais. Só você vê.</p><button class="bt s" id="conferir">${lerRes() ? 'Ver acertos' : 'Colocar o resultado'}</button></section>`;
+  if (pagos.length) h += `<section><h2>Conferir resultado</h2><p class="nota" style="margin-bottom:1rem">Quando sair o sorteio, coloque os 6 números para publicar os acertos e o ranking na página do bolão. ${Date.now() < SORTEIO ? 'Abre em 1º de janeiro, às 11h.</p>' : `Todo mundo com o link vê.</p>${A.resultado ? '<p class="ok" style="margin-bottom:1rem">No ar: o ranking aparece na página do bolão.</p>' : ''}<button class="bt s" id="conferir">${A.resultado ? 'Ver acertos' : 'Colocar o resultado'}</button>`}</section>`;
   return h;
 }
-/* validador: o resultado fica só no aparelho do organizador; contam os jogos pagos */
-const lerRes = () => { try { const r = JSON.parse(mem.ler('bolao.resultado')); return r?.length === 6 ? r : null; } catch { return null; } };
+/* validador: o resultado vai para o servidor e a página de todo mundo passa a mostrar o ranking; contam os jogos pagos */
 function pedeRes() {
   scrollTo(0, 0);
-  formJogo($('adm'), { titulo: 'Quais números saíram?', nome: 'resultado', soNumeros: true, numeros: lerRes() || [], botao: 'Ver acertos', sorteio: false, cancelar: pintaAdm,
-    salvar: async ({ numeros }) => { mem.por('bolao.resultado', JSON.stringify(numeros.sort((a, b) => a - b))); pintaRes(numeros); } });
+  formJogo($('adm'), { titulo: 'Quais números saíram?', nome: 'resultado', soNumeros: true, numeros: A.resultado || [], botao: 'Publicar para todo mundo', sorteio: false, cancelar: pintaAdm,
+    salvar: async ({ numeros }) => { await adm('/resultado', { numeros }); pintaRes(A.resultado); } });
 }
-const PREMIO = { 6: 'sena', 5: 'quina', 4: 'quadra' }, nAcertos = (n) => `${n} ${n === 1 ? 'acerto' : 'acertos'}`;
 function pintaRes(r) {
   const js = A.jogos.filter((j) => j.pago).map((j) => ({ ...j, a: j.numeros.filter((n) => r.includes(n)).length })).sort((a, b) => b.a - a.a || a.nome.localeCompare(b.nome, 'pt-BR'));
   const max = js[0].a, nomes = [...new Set(js.filter((j) => j.a === max).map((j) => j.nome))], fora = A.jogos.length - js.length;
@@ -557,7 +577,7 @@ function pintaRes(r) {
 }
 function ligaRegistro() {
   ligaDividir();
-  if ($('conferir')) $('conferir').onclick = () => { const r = lerRes(); r ? pintaRes(r) : pedeRes(); };
+  if ($('conferir')) $('conferir').onclick = () => { A.resultado ? pintaRes(A.resultado) : pedeRes(); };
   if ($('registrar')) $('registrar').onclick = () => { pintaReg(); scrollTo(0, 0); };
   const tenta = (p) => p.catch((x) => { $('erroProva').textContent = textoErro(x); });
   if ($('publicar')) $('publicar').onclick = () => {
